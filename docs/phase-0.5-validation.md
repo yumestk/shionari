@@ -25,15 +25,9 @@
 
 ## 交接产物与源码
 
-- Phase 0.5 交接提供的 Windows 测试包含两种架构的 Job 测试、Wails 便携应用、NSIS 安装器和 SHA-256 清单。
+- [GitHub 预发布中的 Windows 测试包](https://github.com/yumestk/shionari/releases/tag/phase-0.5-windows-validation)含两种架构的 Job 测试、Wails 便携应用、NSIS 安装器和 SHA-256 清单。
 - [Wails Spike 源码目录](../spikes/wails/README.md)含生成绑定、锁文件、SQLite 测试和重建说明。
 
 ## Windows 回填
 
-| 项目 | 记录 |
-| --- | --- |
-| Windows 版本、WebView2 版本 | 待填 |
-| Job 六项用例及退出码 | 待填 |
-| Wails 便携 EXE 的交互与重启持久化 | 待填 |
-| NSIS 安装、开始菜单启动及卸载 | 待填 |
-| 首条失败日志及文件哈希 | 待填 |
+Windows QA 在 [验收交接](handoff/validation.md) 维护实机结果。

@@ -1,6 +1,6 @@
 # Windows x64 人工验收
 
-将 Phase 0.5 交接提供的 Windows 测试包解压到一个新目录，也可按 [Job Object 构建说明](../spikes/README.md)和 [Wails 构建说明](../spikes/wails/README.md)自建产物并放在同一目录，在该目录打开普通权限 PowerShell。任选 Windows 11 x64 测试机，保持系统防护和现有策略。两项探针均随包提供可执行文件，目标机器无需 Go、Node.js 或 NSIS。Wails 应用需要系统 WebView2 Runtime。
+从 [GitHub 预发布](https://github.com/yumestk/shionari/releases/tag/phase-0.5-windows-validation) 下载 Windows 测试包并解压到新目录，也可按 [Job Object 构建说明](../spikes/README.md)和 [Wails 构建说明](../spikes/wails/README.md)自建产物并放在同一目录，在该目录打开普通权限 PowerShell。任选 Windows 11 x64 测试机，保持系统防护和现有策略。两项探针均随包提供可执行文件，目标机器无需 Go、Node.js 或 NSIS。Wails 应用需要系统 WebView2 Runtime。
 
 记录 Windows 版本、WebView2 版本、步骤及首条错误。优先测普通权限下的典型桌面环境。若由 CI 或沙箱启动，顺带记录该环境，因为外层 Job 可影响进程归属。
 
@@ -57,4 +57,4 @@ Start-Process -FilePath .\wails-spike.exe -Wait
 3. 使用安装版重复「读取、写入、退出、重开、读取」。从开始菜单启动时会使用默认数据目录，界面应显示 `%APPDATA%\GalgamePhase05Spike\probe.sqlite` 的实际展开路径。
 4. 从 Windows 的已安装应用中卸载，检查开始菜单入口和安装文件被移除。本地测试数据库供人工核查，卸载后若仍存在，可按界面记录的路径单独清理。
 
-如果安装器顺利结束但开始菜单无法启动，或装机后写入／重启回读失败，记录为安装分发失败，保留错误和所用文件哈希。窗口和 SQLite 测试均通过后，把 Windows 结果回填到 [Phase 0.5 验证报告](phase-0.5-validation.md)。
+如果安装器顺利结束但开始菜单无法启动，或装机后写入／重启回读失败，记录为安装分发失败，保留错误和所用文件哈希。窗口和 SQLite 测试均通过后，把 Windows 结果回填到 [Windows QA 交接](handoff/validation.md)。
