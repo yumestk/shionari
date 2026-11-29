@@ -1,11 +1,11 @@
-# Shionari
+# Shionari（潮鳴り）
 
-Galgame 管理器的 Phase 0.5 验证仓库。开始新会话时，请先让 Codex 读取 [双端协作规范](.codex/AGENTS.md)。
+> Some stories never leave us.
 
+Shionari 是本地优先的 Galgame 管理器和个人作品档案馆。开始新会话时，请先让 Codex 读取 [双端协作规范](.codex/AGENTS.md)。
+
+- [MVP 需求](docs/mvp-scope.md) · [应用架构](docs/application-architecture.md) · [数据模型](docs/data-model.md) · [桌面技术选型 ADR](docs/adr/0001-desktop-stack.md)
 - [开发交接](docs/development.md) · [Windows QA 交接](docs/validation.md)
-- [Windows 人工验收](docs/windows-acceptance.md)
-- [Phase 0.5 验证报告](docs/phase-0.5-validation.md)
-- [Job Object 和 Wails 探针](spikes/README.md)
-- [MVP 范围](docs/mvp-scope.md) · [桌面技术选型 ADR](docs/adr/0001-desktop-stack.md)
+- [Phase 0.5 验证报告](docs/phase-0.5-validation.md) · [Windows 验收指南](docs/windows-acceptance.md) · [探针源码](spikes/README.md)
 
-Windows 实机验收待完成，ADR 保持 Proposed。Windows EXE 和安装包见 [Phase 0.5 预发布](https://github.com/yumestk/shionari/releases/tag/phase-0.5-windows-validation)。源码构建命令在各探针的说明中。
+当前为 Phase 1 设计阶段。正式工程初始化等待项目负责人接受 ADR 0001。已有 Windows 探针产物见 [Phase 0.5 预发布](https://github.com/yumestk/shionari/releases/tag/phase-0.5-windows-validation)。

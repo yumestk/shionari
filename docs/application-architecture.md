@@ -1,0 +1,72 @@
+# Shionari 应用架构
+
+状态为 Phase 1 设计。`ADR 0001` 由项目负责人接受后才能初始化正式工程。采用已提议的 Wails 3.1.0、Go、React/TypeScript、SQLite 与 modernc.org/sqlite。Phase 0.5 的 `spikes/` 供对照和独立验收。 [MVP 需求](mvp-scope.md) · [ADR 0001](adr/0001-desktop-stack.md)
+
+## 进程与依赖边界
+
+Shionari 是单进程、单窗口的模块化单体。Wails 承载本地打包的 React 界面。Go 是应用数据和系统操作的入口，SQLite 是作品与会话的持久化来源。
+
+```text
+React UI
+    │ Wails 生成的 TypeScript 绑定
+    ▼
+Go 应用入口与绑定服务 ── 生命周期 ── SQLite 打开与迁移
+    │ 执行 CreateWork / ListWorks
+    ▼
+作品业务（校验、事务、查询） ─────────► SQLite
+```
+
+| 边界 | 职责 |
+| --- | --- |
+| Wails 入口与生命周期 | 解析应用数据目录，打开 SQLite，完成迁移后注册服务和创建窗口。崩溃或初始化失败给出启动错误，保留文件。退出时停止新操作并关闭数据库。正式库与探针库使用不同目录。 |
+| 绑定服务 | 只注册明确的 Go 业务方法，生成 TypeScript DTO 和调用绑定。校验请求类型，映射领域错误，限制本地能力。 |
+| 作品业务 | 校验作品名称、解释可选启动路径，协调保存、查询和关联约束。业务和存储测试直接调用 Go，均不依赖 Wails runtime。 |
+| SQLite | 用 `database/sql` 和 `modernc.org/sqlite` 打开库。使用参数化 SQL、事务、显式迁移及外键。作品字段、启动配置和历史按[数据模型](data-model.md)演进。 |
+| 文件和封面 | 后续由 Go 管理应用数据目录下的封面，UI 通过受控资源标识读取。导入文件选择或拖拽只向业务交出待验证路径。游戏目录与存档由用户和游戏维护。 |
+| Windows 原生能力 | 后续的 EXE 启动、Job Object、进程句柄和窗口相关代码放在对应的 Go `*_windows.go` 文件中。按业务需求定义很窄的边界，把测试用的进程观察与计时替换放在实际接入时完成。通用模块不调用 Win32。 |
+
+前端只收发 DTO。路径、SQL 和 Win32 句柄保留在各自的边界，前端没有通用 SQL、命令执行或文件系统接口。VNDB 由后续的导入功能处理，网络请求失败仍可手动添加。
+
+## 建议目录
+
+```text
+main.go                    Wails 桌面入口、服务组装与退出
+app.go                     Go 绑定服务、请求和响应
+internal/
+  library/                 作品业务及其具体 SQL 读写
+  storage/
+    migrations/            嵌入的版本化 SQL，首轮仅一个迁移
+frontend/
+  src/                     导航、游戏库、表单和显示状态
+  bindings/                Wails 生成的 TypeScript 绑定
+docs/                      需求、架构、数据设计和交接
+spikes/                    Phase 0.5 的独立实验
+```
+
+`storage` 负责连接和应用迁移，作品查询与写入放在 `library`，避免把业务拆成通用 Repository、接口包和多层 DTO。走到本地资源、导入和启动会话时再增加实际用到的目录。
+
+## Walking Skeleton
+
+| IPC | 输入与输出 |
+| --- | --- |
+| `CreateWork` | 请求为 `title` 和可空 `launchPath`。Go 校验后在一个事务内写作品及可选启动配置。提交成功后返回正式 `WorkSummary`。 |
+| `ListWorks` | 返回稳定排序的 `WorkSummary[]`，供首次打开、重新加载和重启后恢复。默认按添加时间降序，以 ID 打破同时间的并列。 |
+| `WorkSummary` | 含字符串形式的 `id`、`title`、可空 `launchPath` 和 UTC Unix 毫秒 `createdAtUtcMs`。按 Wails 生成的类型消费，不手写出入参的第二套类型。 |
+
+1. 启动后显示首页、游戏库和设置的朴素导航，进入游戏库时查询列表。列表用加载、空库、加载失败和成功四种可识别状态。
+2. 表单提交期间禁用再次提交。后端将 Unicode 空白标题判为错误。未填路径时只建立作品记录，已填路径以 Unicode 文本原样持久化。
+3. 事务成功后用返回记录更新列表。字段错误保留用户输入并显示反馈。存储失败提示可重试，日志保留技术原因，面向用户的响应避免输出敏感路径或 SQL。
+4. IPC 响应中断时重新查询 SQLite，以真实列表判断是否已有记录。关闭和重开时再次调用 `ListWorks`，无需前端缓存参与恢复。
+5. 本轮骨架只写入与列出作品并保留可选路径。详情编辑、封面与 VNDB、实际启动、会话和热力图、评分感想、备份恢复按验收闭环逐步接入。
+
+错误契约使用稳定错误码和字段信息，例如 `INVALID_TITLE` 关联 `title`，`INVALID_LAUNCH_PATH` 关联 `launchPath`，`STORAGE_UNAVAILABLE` 代表存储失败。前端根据错误码映射文案，并为未识别错误提供通用反馈。
+
+## 文件选择取消
+
+按 Wails v3.1.0 源码，Windows 的取消 HRESULT 映射为内部 `ErrorCancelled`，单选流程会把该错误返回，现有探针遇到任何错误都会直接返回 IPC 错误，因此无法按空路径分支统一得到 `cancelled: true`。macOS 探针已确认取消可返回结构化结果。这是可在对话框适配层统一的行为，Walking Skeleton 使用手输路径。后续接文件选择时，只把已识别的取消结果映射为无操作，保留原输入且不显示错误。真实打开或访问错误照常传递。Wails 的取消哨兵在内部包中，后续适配只依赖确认过的固定版本行为，由 Windows QA 核对，并用成功选择、取消和非取消错误验证。 [Wails HRESULT 映射](https://github.com/wailsapp/wails/blob/4b454e443f6f11ccb64679c5c3d3f3bf5e6fb440/v3/internal/go-common-file-dialog/cfd/hresult.go#L5) · [Windows 单选返回](https://github.com/wailsapp/wails/blob/4b454e443f6f11ccb64679c5c3d3f3bf5e6fb440/v3/pkg/application/dialogs_windows.go#L411) · [现有探针](../spikes/wails/probe.go#L90)
+
+## 验收计划
+
+- Go 测试使用临时数据库。覆盖有效写入、Unicode 空白标题拒绝、可选启动路径、Unicode 标题和 Windows 路径、事务失败时无半条记录、关闭重开回读、迁移重复执行后旧数据保留。
+- macOS 验证绑定生成、TypeScript 类型检查、前端构建和实际界面的结构化错误及重开回读，再交叉编译 Windows x64。区分构建和实际运行记录。
+- Windows QA 使用后续待验收源码对应的构建产物，在独立测试数据目录以普通权限运行。确认空库、拒绝空白标题、成功添加无路径和带 Unicode 路径的作品、关闭重开后使用同一 ID 回读，并在 `docs/validation.md` 记录版本、源码提交和实际结果。
