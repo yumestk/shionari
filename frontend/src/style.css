@@ -1,0 +1,53 @@
+:root {
+  color-scheme: light dark;
+  font: 16px/1.5 system-ui, sans-serif;
+}
+
+body {
+  margin: 0 auto;
+  padding: 1.5rem;
+  max-width: 52rem;
+}
+
+nav {
+  display: flex;
+  flex-wrap: wrap;
+  gap: .5rem;
+  padding-block: .5rem;
+}
+
+button, input {
+  font: inherit;
+  padding: .35rem .55rem;
+}
+
+nav [aria-current="page"] {
+  font-weight: bold;
+}
+
+fieldset {
+  display: grid;
+  gap: .5rem;
+  border: 0;
+  margin: 0;
+  padding: 0;
+  max-width: 32rem;
+}
+
+fieldset button {
+  justify-self: start;
+  margin-block-start: .5rem;
+}
+
+[aria-invalid="true"] {
+  border-color: #c75b54;
+}
+
+li {
+  margin-block: .55rem;
+}
+
+.path {
+  display: block;
+  overflow-wrap: anywhere;
+}

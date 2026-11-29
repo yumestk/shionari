@@ -1,0 +1,71 @@
+package main
+
+import (
+	"context"
+	"embed"
+	"log"
+	"os"
+	"path/filepath"
+
+	"github.com/wailsapp/wails/v3/pkg/application"
+	"github.com/yumestk/shionari/internal/library"
+	"github.com/yumestk/shionari/internal/storage"
+)
+
+//go:embed all:frontend/dist
+var assets embed.FS
+
+func main() {
+	if err := run(); err != nil {
+		log.Fatal(err)
+	}
+}
+
+func run() error {
+	service := &App{}
+	dataDir, err := dataDirectory()
+	if err == nil {
+		err = os.MkdirAll(dataDir, 0700)
+	}
+	if err == nil {
+		db, openErr := storage.Open(context.Background(), filepath.Join(dataDir, "shionari.sqlite"))
+		err = openErr
+		if err == nil {
+			defer db.Close()
+			service.library = library.New(db)
+		}
+	}
+	if err != nil {
+		// Keep the window available to explain the problem without exposing the local path.
+		log.Printf("open Shionari data: %v", err)
+	}
+
+	app := application.New(application.Options{
+		Name: "Shionari",
+		Assets: application.AssetOptions{
+			Handler: application.AssetFileServerFS(assets),
+		},
+		Services: []application.Service{application.NewService(service)},
+		Mac: application.MacOptions{
+			ApplicationShouldTerminateAfterLastWindowClosed: true,
+		},
+	})
+	app.Window.NewWithOptions(application.WebviewWindowOptions{
+		Title:  "Shionari（潮鳴り）",
+		Width:  860,
+		Height: 640,
+		URL:    "/",
+	})
+	return app.Run()
+}
+
+func dataDirectory() (string, error) {
+	if override := os.Getenv("SHIONARI_DATA_DIR"); override != "" {
+		return filepath.Abs(override)
+	}
+	root, err := os.UserConfigDir()
+	if err != nil {
+		return "", err
+	}
+	return filepath.Join(root, "Shionari"), nil
+}

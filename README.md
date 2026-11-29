@@ -8,4 +8,4 @@ Shionari 是本地优先的 Galgame 管理器和个人作品档案馆。开始�
 - [开发交接](docs/development.md) · [Windows QA 交接](docs/validation.md)
 - [Phase 0.5 验证报告](docs/phase-0.5-validation.md) · [Windows 验收指南](docs/windows-acceptance.md) · [探针源码](spikes/README.md)
 
-当前为 Phase 1 设计阶段。正式工程初始化等待项目负责人接受 ADR 0001。已有 Windows 探针产物见 [Phase 0.5 预发布](https://github.com/yumestk/shionari/releases/tag/phase-0.5-windows-validation)。
+Phase 1 Walking Skeleton 提供添加作品、可选启动路径及重启回读。Windows 验收产物和构建命令见 [开发交接](docs/development.md)。早期独立探针产物见 [Phase 0.5 预发布](https://github.com/yumestk/shionari/releases/tag/phase-0.5-windows-validation)。

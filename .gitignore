@@ -1,2 +1,6 @@
 .DS_Store
 /spikes/windows/
+/bin/
+/frontend/dist/
+/frontend/node_modules/
+/*_windows_*.syso
