@@ -1,6 +1,135 @@
 # macOS 主开发端交接
 
-## 当前交接 · Phase 1 Windows 渲染复验
+## 当前交接 · Phase 2 本地游戏库
+
+源码为 `04ea33bb56b9989e38b193c8170927dd2a057097`。Phase 1 的 Windows 实机复验基线为 `bce3900fd7f808d82e1168da50c34a29d8094f3b`。Phase 2 实现作品 CRUD、详情、独立收藏、游玩进度、名称搜索、五个常驻分类和两种排序。SQLite v2 增量迁移保留旧作品 ID、创建时间和启动路径。封面由本地原生选图导入并保存受管副本，受控资源入口按 SQLite 引用和 SHA-256 提供读取。 [源码](https://github.com/yumestk/shionari/commit/04ea33bb56b9989e38b193c8170927dd2a057097) · [Phase 1 QA](validation.md#phase-1-windows-渲染复验) · [数据模型](data-model.md#phase-2-本地游戏库)
+
+| 验证 | 实际结果 |
+| --- | --- |
+| Go 自动化 | `go test -count=1 -v ./...` 和 `go vet ./...` 通过。覆盖 v1 原 SQL 升级、ID 及自增序列、CRUD、进度校验、收藏独立性、配置回滚、封面及资源路由、图片限制、目录失效、SQLite COMMIT 失败、缺失或损坏封面、原始文件保护。对话框适配覆盖模拟的 Windows 取消与真正的非取消错误。 |
+| 前端自动化 | `npm --prefix frontend test` 两项通过，覆盖 Unicode 名称搜索、五类筛选和两种排序。`npm --prefix frontend run build` 的 TypeScript 和 Vite 生产构建通过。绑定由 Wails v3.1.0 生成。 |
+| macOS 实际窗口 | macOS 26.4 ARM64 深色模式，实际 Wails 生产窗口。加载 v1 测试库，旧 ID 5、9 保留。空名称校验和 Unicode 表单录入通过，编辑后清空路径、收藏独立性、搜索和收藏筛选通过。原生对话框选择 PNG、取消、替换 WebP 和选中无效图片均按预期处理。暂移源 WebP 后重开，窗口截图仍显示受管副本。两次关窗退出码为 0。删除取消保留记录，确认删除只清理该记录和受管副本，原始文件字节一致。 |
+| Windows x64 | macOS 交叉编译通过。EXE 为 PE32+ x86-64 GUI，ZIP 完整性已校验。 |
+| Windows 实机 | Phase 2 待验收。重点实测原生选择和 Esc、浅色和深色系统模式、旧库升级、重开回读及原始文件保护。真正的原生对话框 API 故障由 Go 注入用例覆盖。 |
+
+### 安装前准备
+
+在普通 Windows x64 桌面会话使用现成 WebView2 和 PowerShell。下载两个预发布 ZIP 并放在同一目录。Phase 1 ZIP 用于创建独立的旧库。打开 PowerShell 并切换到下载目录，执行下方命令。 [Phase 2 Windows 预发布](https://github.com/yumestk/shionari/releases/tag/phase-2-local-library) · [Phase 1 对照包](https://github.com/yumestk/shionari/releases/tag/phase-1-windows-render-fix)
+
+| Phase 2 产物 | SHA-256 |
+| --- | --- |
+| `shionari-phase2-windows-x64.zip` | `9d97cf631ef5fa010d7f7f9b697a45fc6600fb56bf7f3d0903336dea11054e56` |
+| `shionari.exe` | `20721ceae7fc261c00c03ead54bf9a0f7937f26744cc16465fe78136b6aa207f` |
+
+```powershell
+$phase1 = (Resolve-Path .\shionari-phase1-windows-render-fix-x64.zip).Path
+$phase2 = (Resolve-Path .\shionari-phase2-windows-x64.zip).Path
+if ((Get-FileHash $phase1).Hash -ne '750cb5cbdf1b229019103b70555e57f7b68669bb7633ff40299dda61f37687b6') { throw 'Phase 1 ZIP hash mismatch' }
+if ((Get-FileHash $phase2).Hash -ne '9d97cf631ef5fa010d7f7f9b697a45fc6600fb56bf7f3d0903336dea11054e56') { throw 'Phase 2 ZIP hash mismatch' }
+
+$qa = Join-Path $env:TEMP ('Shionari-Phase2-QA-' + [guid]::NewGuid())
+$source = New-Item -ItemType Directory -Path (Join-Path $qa 'originals')
+Expand-Archive -LiteralPath $phase1 -DestinationPath (Join-Path $qa 'phase1')
+Expand-Archive -LiteralPath $phase2 -DestinationPath (Join-Path $qa 'phase2')
+$oldExe = Join-Path $qa 'phase1\shionari.exe'
+$exe = Join-Path $qa 'phase2\shionari.exe'
+if ((Get-FileHash $exe).Hash -ne '20721ceae7fc261c00c03ead54bf9a0f7937f26744cc16465fe78136b6aa207f') { throw 'Phase 2 EXE hash mismatch' }
+$env:SHIONARI_DATA_DIR = Join-Path $qa 'data'
+$oldData = Join-Path $env:SHIONARI_DATA_DIR 'shionari.sqlite'
+$runGame = Join-Path $source.FullName '起動 ファイル.exe'
+Set-Content -LiteralPath $runGame -Value 'Phase 2 file protection test' -Encoding Ascii
+Set-Content -LiteralPath (Join-Path $source.FullName '存档.sav') -Value 'Phase 2 save test' -Encoding Ascii
+Set-Content -LiteralPath (Join-Path $source.FullName '无效.png') -Value 'This is not an image' -Encoding Ascii
+Add-Type -AssemblyName System.Drawing
+$picture = [System.Drawing.Bitmap]::new(80, 48)
+$brush = [System.Drawing.Graphics]::FromImage($picture)
+try {
+    $brush.Clear([System.Drawing.Color]::SteelBlue)
+    $picture.Save((Join-Path $source.FullName '蓝色封面.png'), [System.Drawing.Imaging.ImageFormat]::Png)
+    $brush.Clear([System.Drawing.Color]::Coral)
+    $picture.Save((Join-Path $source.FullName '橙色封面.jpg'), [System.Drawing.Imaging.ImageFormat]::Jpeg)
+} finally {
+    $brush.Dispose()
+    $picture.Dispose()
+}
+$originalFiles = Get-ChildItem -LiteralPath $source.FullName -File | Get-FileHash
+$source.FullName
+$runGame
+
+# 用 Phase 1 建库。输入「旧库 潮鳴り」，粘贴上方 $runGame，保存后关窗。
+(Start-Process -FilePath $oldExe -Wait -PassThru).ExitCode
+```
+
+### 记录旧库 ID
+
+下面的命令用 Windows 自带 SQLite 只读访问隔离库。Phase 1 关窗后执行一次，应记录版本 1、旧作品 ID、标题、创建时间和路径。Phase 2 首次关窗后重跑 `Get-QAWorks`，版本应为 2，原有四项保持一致。
+
+```powershell
+Add-Type -TypeDefinition @'
+using System;
+using System.Collections.Generic;
+using System.Runtime.InteropServices;
+using System.Text;
+
+public static class ShionariQADB {
+    [DllImport("winsqlite3.dll", CallingConvention = CallingConvention.Cdecl)]
+    static extern int sqlite3_open_v2(byte[] path, out IntPtr db, int flags, IntPtr vfs);
+    [DllImport("winsqlite3.dll", CallingConvention = CallingConvention.Cdecl)]
+    static extern int sqlite3_prepare_v2(IntPtr db, byte[] sql, int size, out IntPtr stmt, IntPtr tail);
+    [DllImport("winsqlite3.dll", CallingConvention = CallingConvention.Cdecl)]
+    static extern int sqlite3_step(IntPtr stmt);
+    [DllImport("winsqlite3.dll", CallingConvention = CallingConvention.Cdecl)]
+    static extern int sqlite3_column_count(IntPtr stmt);
+    [DllImport("winsqlite3.dll", CallingConvention = CallingConvention.Cdecl)]
+    static extern IntPtr sqlite3_column_text16(IntPtr stmt, int col);
+    [DllImport("winsqlite3.dll", CallingConvention = CallingConvention.Cdecl)]
+    static extern int sqlite3_finalize(IntPtr stmt);
+    [DllImport("winsqlite3.dll", CallingConvention = CallingConvention.Cdecl)]
+    static extern int sqlite3_close(IntPtr db);
+
+    public static string[] Query(string path, string query) {
+        IntPtr db = IntPtr.Zero, stmt = IntPtr.Zero;
+        var result = new List<string>();
+        try {
+            if (sqlite3_open_v2(Encoding.UTF8.GetBytes(path + "\0"), out db, 1, IntPtr.Zero) != 0)
+                throw new Exception("Could not open the QA database read-only.");
+            if (sqlite3_prepare_v2(db, Encoding.UTF8.GetBytes(query + "\0"), -1, out stmt, IntPtr.Zero) != 0)
+                throw new Exception("Could not prepare the SQLite query.");
+            int rc;
+            while ((rc = sqlite3_step(stmt)) == 100) {
+                var cells = new string[sqlite3_column_count(stmt)];
+                for (int i = 0; i < cells.Length; i++)
+                    cells[i] = Marshal.PtrToStringUni(sqlite3_column_text16(stmt, i)) ?? "NULL";
+                result.Add(String.Join(" | ", cells));
+            }
+            if (rc != 101) throw new Exception("SQLite step failed: " + rc);
+            return result.ToArray();
+        } finally {
+            if (stmt != IntPtr.Zero) sqlite3_finalize(stmt);
+            if (db != IntPtr.Zero) sqlite3_close(db);
+        }
+    }
+}
+'@
+function Get-QAWorks {
+    [ShionariQADB]::Query($oldData, 'PRAGMA user_version;')
+    [ShionariQADB]::Query($oldData, 'SELECT id,title,created_at_utc_ms,exe_path FROM works LEFT JOIN launch_configs ON work_id=id ORDER BY id;')
+}
+Get-QAWorks
+```
+
+### Phase 2 验收步骤
+
+每轮启动执行 `(Start-Process -FilePath $exe -Wait -PassThru).ExitCode`。保留同一 PowerShell 和隔离数据目录，以便退出后执行 PowerShell 和 SQLite 检查。日常安装的数据目录不参与验收。
+
+1. **迁移及进度。** 在首个 Phase 2 进程中打开「旧库 潮鳴り」详情，确认先前路径可读，新字段为未游玩、未收藏和无封面。添加「Alpha 10」「Alpha 2」「同じ海」三部测试作品，依次设为游玩中、已通关和已搁置。收藏「Alpha 2」和「同じ海」。用空白名称提交，界面应显示校验提示且不产生记录。关闭后执行 `Get-QAWorks` 核对旧记录及版本，下轮继续。
+2. **检索、排序、详情。** 全部能找到四部作品，未游玩只显示旧库作品，游玩中只显示 Alpha 10，已通关只显示 Alpha 2，收藏含 Alpha 2 和同じ海。搜索 `alpha` 并按作品名称排序时 Alpha 2 位于 Alpha 10 之前。按最近添加时同じ海位于首位。编辑旧库作品简介，将路径先改成另一条带空格和 Unicode 的文本，再清空，记录 ID 保持，路径最终为 NULL。详情页、卡片和列表中的状态一致。
+3. **选图成功、取消及失败。** 在旧库作品详情添加「蓝色封面.png」，可看到蓝色封面。按 Esc 取消下一次选择，封面保留且无业务错误。选「无效.png」，应显示验证错误并保留蓝色封面。换成「橙色封面.jpg」，界面显示橙色，`Get-ChildItem (Join-Path $env:SHIONARI_DATA_DIR 'covers') -File` 应仅有一个受管副本。暂时把源 JPG 改名后重启，应仍能显示橙色，再恢复源文件名。
+4. **占位、删除和源文件保护。** 仅移动或损坏隔离目录内的受管副本，重开后应显示「无封面」。重新选原始图片恢复显示。点「移除封面」，作品保留且受管副本清理。再添加封面，点「删除作品」后先选「保留作品」验证档案及封面保留，再明确确认删除旧库作品。余下三条保留，旧库记录与受管封面移除。关闭后执行 `$originalFiles | ForEach-Object { if ((Get-FileHash -LiteralPath $_.Path).Hash -ne $_.Hash) { throw "Original changed: $($_.Path)" } }`，合成原始游戏、图片和存档的哈希应一致。
+5. **渲染回归。** 用浅色和深色各启动一次。在普通及最大化窗口用 Windows 自带截图工具核对标题、表单控件、校验提示、网格、详情、删除确认和键盘焦点可读。重开使用同一数据目录，并记录退出码。复验后恢复原系统主题。
+6. **回填。** 在 [Windows 验收记录](validation.md) 增补版本、SHA、实际用例、首条失败及截图。区分系统对话框本身返回的错误、选中后验证失败，以及主动取消。系统对话框没有自然失败时记录该项实机未触发。测试完成后运行 `Remove-Item Env:SHIONARI_DATA_DIR`。
+
+## 上一轮 · Phase 1 Windows 渲染复验（历史开发交接）
 
 复验源码为 `1f8285a28f10d5b7f8d5a68c14ea77137094ca5c`。 [源码](https://github.com/yumestk/shionari/commit/1f8285a28f10d5b7f8d5a68c14ea77137094ca5c) · [Windows x64 复验包](https://github.com/yumestk/shionari/releases/tag/phase-1-windows-render-fix)
 
