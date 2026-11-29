@@ -51,10 +51,12 @@ func run() error {
 		},
 	})
 	app.Window.NewWithOptions(application.WebviewWindowOptions{
-		Title:  "Shionari（潮鳴り）",
-		Width:  860,
-		Height: 640,
-		URL:    "/",
+		Title:            "Shionari（潮鳴り）",
+		Width:            860,
+		Height:           640,
+		URL:              "/",
+		BackgroundType:   application.BackgroundTypeSolid,
+		BackgroundColour: application.NewRGB(255, 255, 255), // Match the CSS page background.
 	})
 	return app.Run()
 }
