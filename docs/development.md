@@ -1,6 +1,51 @@
 # macOS 主开发端交接
 
-## 当前交接 · Phase 1 Walking Skeleton
+## 当前交接 · Phase 1 Windows 渲染复验
+
+复验源码为 `1f8285a28f10d5b7f8d5a68c14ea77137094ca5c`。 [源码](https://github.com/yumestk/shionari/commit/1f8285a28f10d5b7f8d5a68c14ea77137094ca5c) · [Windows x64 复验包](https://github.com/yumestk/shionari/releases/tag/phase-1-windows-render-fix)
+
+- **已确认。** Windows QA 在普通窗口、最大化和重开后都观察到 WebView 内容区黑底，标题、标签、反馈和列表不可读。Windows 自带截图工具独立复现。导航、IPC、校验、写入和重开回读已有通过证据。 [QA 提交 fdaf7ac](https://github.com/yumestk/shionari/blob/fdaf7ac29b58aa0c8ad24896fb313d8c542ec37f/docs/validation.md#phase-1-walking-skeleton-实机验收)
+- **根因假设。** 原版 CSS 声明 `color-scheme: light dark`，页面前景和背景依赖默认值。Wails v3.1.0 的 `NewWindow` 未补默认颜色，Windows 路径把 `BackgroundColour` 零值传给 WebView2，Alpha 为 0。WebView2 会将透明内容画在宿主表面上。页面与宿主的颜色可能不一致。原始黑底的具体触发条件仍待确认。 [Wails 窗口初始化](https://github.com/wailsapp/wails/blob/4b454e443f6f11ccb64679c5c3d3f3bf5e6fb440/v3/pkg/application/webview_window.go#L343-L371) · [Wails Windows 背景传递](https://github.com/wailsapp/wails/blob/4b454e443f6f11ccb64679c5c3d3f3bf5e6fb440/v3/pkg/application/webview_window_windows.go#L455-L462) · [WebView2 背景 API](https://learn.microsoft.com/en-us/microsoft-edge/webview2/reference/win32/icorewebview2controller2#put_defaultbackgroundcolor)
+- **改动。** CSS 根元素固定为 `only light`，显式指定白底和深色文字、按钮和输入框的背景与边框，以及禁用状态配色。Wails 窗口指定同色不透明白底。提交只修改 `frontend/src/style.css` 和 `main.go` 的窗口配置。原有校验提示和 ARIA 属性继续由原组件提供。
+
+| 验证 | 实际结果 |
+| --- | --- |
+| Go 和前端 | macOS ARM64 上 `go test -count=1 -v ./...`、`go vet ./...`、`npm --prefix frontend run build` 通过。 |
+| macOS 实际渲染 | macOS 26.4 ARM64，系统为深色。Wails 发布构建运行在实际窗口，截图确认首页、游戏库、设置、表单和空库提示可读。提交空表单后可读到「请输入有效的作品名称。」，无效字段红边框可见，数据库保持空库。往隔离库写入两条合成记录后重开，截图确认标题和 Unicode 路径可读。两个进程均正常退出，退出码为 0。 |
+| Windows x64 构建 | macOS 交叉编译通过。静态检查确认 EXE 为 x86-64 GUI PE，ZIP 完整性和 EXE SHA-256 已校验。 |
+| Windows 实机 | 新包待复验。`fdaf7ac` 记录的旧包渲染结果仍为 FAIL。 |
+
+### Windows 复验
+
+拉取 `main`，从标签 `phase-1-windows-render-fix` 的预发布下载 `shionari-phase1-windows-render-fix-x64.zip`。旧标签 `phase-1-walking-skeleton` 对应首次验收。复验包为未签名的便携 EXE，使用普通用户桌面会话和系统 WebView2 Runtime。
+
+| 文件 | SHA-256 |
+| --- | --- |
+| `shionari-phase1-windows-render-fix-x64.zip` | `750cb5cbdf1b229019103b70555e57f7b68669bb7633ff40299dda61f37687b6` |
+| `shionari.exe` | `e95ab4bcffb46e87c46a10c96af148f252df4377d6927e99097877b1360347e8` |
+
+```powershell
+$zip = (Resolve-Path .\shionari-phase1-windows-render-fix-x64.zip).Path
+Get-FileHash $zip -Algorithm SHA256
+$qa = Join-Path $env:TEMP ('Shionari-RenderQA-' + [guid]::NewGuid())
+Expand-Archive -LiteralPath $zip -DestinationPath $qa
+$exe = Join-Path $qa 'shionari.exe'
+Get-FileHash $exe -Algorithm SHA256
+$env:SHIONARI_DATA_DIR = Join-Path $qa 'data'
+
+# 核对上表两个哈希后启动。关窗后记录退出码。
+(Start-Process -FilePath $exe -Wait -PassThru).ExitCode
+
+# 同一 PowerShell 和数据目录内重开。
+(Start-Process -FilePath $exe -Wait -PassThru).ExitCode
+```
+
+1. 在原失败机器和桌面主题下测试。启动时核对游戏库标题、字段标签、按钮、空库提示均可直接看到。切换首页、游戏库和设置，最大化再还原。用 Windows 自带截图工具留存可视证据。
+2. 空白提交后应看见校验反馈，列表保持为空。分别添加无路径的 `潮鳴り`，以及路径为 `C:\作品\潮鳴り\起動 ファイル.exe` 的 `同じ海`。核对成功反馈、两个标题与完整路径在窗口画面上可读。
+3. 退出并从同一个 PowerShell 重开，核对两条记录、顺序和路径一致，两次退出码均为 `0`。可切换 Windows 浅色和深色设置时，补测两种环境并记录；测试后还原原主题。
+4. 将截图、Windows 与 WebView2 版本、测试主题、源码 SHA、ZIP 哈希和各用例的实际结果写入 [Windows 验收记录](validation.md)。任一步出现黑底文字不可读，渲染仍记为 FAIL，保留首次失败截图和可获得的日志。完成后可运行 `Remove-Item Env:SHIONARI_DATA_DIR` 清除当前 PowerShell 的测试覆盖。
+
+## 上一轮 · Phase 1 Walking Skeleton（首次实机验收基线）
 
 待验收源码为 `cddf726cfd98be2a141e0342e1c7b7e93601b5fb`。ADR 0001 已由项目负责人接受，依据为 [Phase 0.5 Windows QA 记录](https://github.com/yumestk/shionari/blob/7b6da686f282a5e3e30909c126497c3d9d9b45be/docs/validation.md)。 [源码](https://github.com/yumestk/shionari/commit/cddf726cfd98be2a141e0342e1c7b7e93601b5fb) · [ADR](adr/0001-desktop-stack.md)
 
