@@ -32,7 +32,10 @@ func run() error {
 		err = openErr
 		if err == nil {
 			defer db.Close()
-			service.library = library.New(db)
+			service.library = library.New(db, dataDir)
+			if err := service.library.CleanCovers(context.Background()); err != nil {
+				log.Printf("clean managed covers: %v", err)
+			}
 		}
 	}
 	if err != nil {
@@ -43,14 +46,15 @@ func run() error {
 	app := application.New(application.Options{
 		Name: "Shionari",
 		Assets: application.AssetOptions{
-			Handler: application.AssetFileServerFS(assets),
+			Handler:    application.AssetFileServerFS(assets),
+			Middleware: service.assets,
 		},
 		Services: []application.Service{application.NewService(service)},
 		Mac: application.MacOptions{
 			ApplicationShouldTerminateAfterLastWindowClosed: true,
 		},
 	})
-	app.Window.NewWithOptions(application.WebviewWindowOptions{
+	service.window = app.Window.NewWithOptions(application.WebviewWindowOptions{
 		Title:            "Shionari（潮鳴り）",
 		Width:            860,
 		Height:           640,

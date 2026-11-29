@@ -9,10 +9,34 @@ import { Call as $Call, CancellablePromise as $CancellablePromise } from "@wails
 // @ts-ignore: Unused imports
 import * as library$0 from "./internal/library/models.js";
 
-export function CreateWork(input: library$0.CreateWorkInput): $CancellablePromise<library$0.WorkSummary> {
+export function ChooseCover(id: string): $CancellablePromise<library$0.WorkSummary | null> {
+    return $Call.ByID(2753365347, id);
+}
+
+export function CreateWork(input: library$0.WorkInput): $CancellablePromise<library$0.WorkSummary> {
     return $Call.ByID(1621868736, input);
+}
+
+export function DeleteWork(id: string): $CancellablePromise<void> {
+    return $Call.ByID(1362830759, id);
+}
+
+export function GetWork(id: string): $CancellablePromise<library$0.WorkSummary> {
+    return $Call.ByID(1440385242, id);
 }
 
 export function ListWorks(): $CancellablePromise<library$0.WorkSummary[] | null> {
     return $Call.ByID(3838281429);
+}
+
+export function RemoveCover(id: string): $CancellablePromise<library$0.WorkSummary> {
+    return $Call.ByID(528557408, id);
+}
+
+export function SetFavorite(id: string, favorite: boolean): $CancellablePromise<library$0.WorkSummary> {
+    return $Call.ByID(3182990819, id, favorite);
+}
+
+export function UpdateWork(id: string, input: library$0.WorkInput): $CancellablePromise<library$0.WorkSummary> {
+    return $Call.ByID(4221174537, id, input);
 }

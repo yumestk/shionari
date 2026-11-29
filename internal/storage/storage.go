@@ -15,6 +15,11 @@ import (
 //go:embed migrations/001_create_works.sql
 var createWorks string
 
+//go:embed migrations/002_library_details.sql
+var libraryDetails string
+
+var migrations = []string{createWorks, libraryDetails}
+
 func Open(ctx context.Context, path string) (*sql.DB, error) {
 	absolute, err := filepath.Abs(path)
 	if err != nil {
@@ -52,18 +57,17 @@ func migrate(ctx context.Context, db *sql.DB) error {
 	if err := tx.QueryRowContext(ctx, "PRAGMA user_version").Scan(&version); err != nil {
 		return err
 	}
-	switch version {
-	case 0:
-		if _, err := tx.ExecContext(ctx, createWorks); err != nil {
-			return err
-		}
-		if _, err := tx.ExecContext(ctx, "PRAGMA user_version = 1"); err != nil {
-			return err
-		}
-	case 1:
-		// The database is already at the supported version.
-	default:
+	if version < 0 || version > len(migrations) {
 		return fmt.Errorf("unsupported schema version %d", version)
+	}
+	for version < len(migrations) {
+		if _, err := tx.ExecContext(ctx, migrations[version]); err != nil {
+			return fmt.Errorf("apply schema version %d: %w", version+1, err)
+		}
+		version++
+		if _, err := tx.ExecContext(ctx, fmt.Sprintf("PRAGMA user_version = %d", version)); err != nil {
+			return err
+		}
 	}
 	return tx.Commit()
 }

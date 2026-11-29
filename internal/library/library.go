@@ -3,6 +3,7 @@ package library
 import (
 	"context"
 	"database/sql"
+	"errors"
 	"fmt"
 	"strconv"
 	"strings"
@@ -11,22 +12,30 @@ import (
 )
 
 type Library struct {
-	db *sql.DB
+	db      *sql.DB
+	dataDir string
 }
 
-func New(db *sql.DB) *Library {
-	return &Library{db: db}
+func New(db *sql.DB, dataDir string) *Library {
+	return &Library{db: db, dataDir: dataDir}
 }
 
-type CreateWorkInput struct {
+type WorkInput struct {
 	Title      string  `json:"title"`
+	Synopsis   string  `json:"synopsis"`
 	LaunchPath *string `json:"launchPath"`
+	Progress   string  `json:"progress"`
+	Favorite   bool    `json:"favorite"`
 }
 
 type WorkSummary struct {
 	ID             string  `json:"id"`
 	Title          string  `json:"title"`
+	Synopsis       string  `json:"synopsis"`
 	LaunchPath     *string `json:"launchPath"`
+	Progress       string  `json:"progress"`
+	Favorite       bool    `json:"favorite"`
+	CoverRef       *string `json:"coverRef"`
 	CreatedAtUtcMs int64   `json:"createdAtUtcMs"`
 }
 
@@ -38,24 +47,42 @@ type InputError struct {
 
 func (e InputError) Error() string { return e.Message }
 
-func (l *Library) Create(ctx context.Context, input CreateWorkInput) (WorkSummary, error) {
-	title := strings.TrimSpace(input.Title)
-	if title == "" || strings.ContainsRune(title, 0) || !utf8.ValidString(title) {
-		return WorkSummary{}, InputError{
-			Code: "INVALID_TITLE", Field: "title", Message: "请输入有效的作品名称。",
+var ErrWorkNotFound = errors.New("work not found")
+
+func validateWork(input *WorkInput) error {
+	input.Title = strings.TrimSpace(input.Title)
+	if input.Title == "" || invalidText(input.Title) {
+		return InputError{Code: "INVALID_TITLE", Field: "title", Message: "请输入有效的作品名称。"}
+	}
+	if invalidText(input.Synopsis) {
+		return InputError{Code: "INVALID_SYNOPSIS", Field: "synopsis", Message: "请输入有效的简介。"}
+	}
+	if input.LaunchPath != nil {
+		switch {
+		case strings.TrimSpace(*input.LaunchPath) == "":
+			input.LaunchPath = nil
+		case invalidText(*input.LaunchPath):
+			return InputError{Code: "INVALID_LAUNCH_PATH", Field: "launchPath", Message: "请输入有效的启动路径。"}
 		}
 	}
+	switch input.Progress {
+	case "unplayed", "playing", "completed", "on_hold":
+		return nil
+	default:
+		return InputError{Code: "INVALID_PROGRESS", Field: "progress", Message: "请选择有效的游玩进度。"}
+	}
+}
 
-	path := input.LaunchPath
-	if path != nil {
-		switch {
-		case strings.TrimSpace(*path) == "":
-			path = nil
-		case strings.ContainsRune(*path, 0) || !utf8.ValidString(*path):
-			return WorkSummary{}, InputError{
-				Code: "INVALID_LAUNCH_PATH", Field: "launchPath", Message: "请输入有效的启动路径。",
-			}
-		}
+func invalidText(value string) bool {
+	return strings.ContainsRune(value, 0) || !utf8.ValidString(value)
+}
+
+func (l *Library) Create(ctx context.Context, input WorkInput) (WorkSummary, error) {
+	if input.Progress == "" {
+		input.Progress = "unplayed"
+	}
+	if err := validateWork(&input); err != nil {
+		return WorkSummary{}, err
 	}
 
 	now := time.Now().UnixMilli()
@@ -67,28 +94,98 @@ func (l *Library) Create(ctx context.Context, input CreateWorkInput) (WorkSummar
 
 	var id int64
 	err = tx.QueryRowContext(ctx, `
-		INSERT INTO works (title, created_at_utc_ms) VALUES (?, ?) RETURNING id
-	`, title, now).Scan(&id)
+		INSERT INTO works (title, synopsis, progress, favorite, created_at_utc_ms)
+		VALUES (?, ?, ?, ?, ?) RETURNING id
+	`, input.Title, input.Synopsis, input.Progress, input.Favorite, now).Scan(&id)
 	if err != nil {
 		return WorkSummary{}, fmt.Errorf("insert work: %w", err)
 	}
-	if path != nil {
-		if _, err := tx.ExecContext(ctx, "INSERT INTO launch_configs (work_id, exe_path) VALUES (?, ?)", id, *path); err != nil {
-			return WorkSummary{}, fmt.Errorf("insert launch config: %w", err)
+	if input.LaunchPath != nil {
+		if err := saveLaunchPath(ctx, tx, id, input.LaunchPath); err != nil {
+			return WorkSummary{}, err
 		}
 	}
-	if err := tx.Commit(); err != nil {
+	work, err := getWork(ctx, tx, id)
+	if err != nil {
 		return WorkSummary{}, err
 	}
-	return WorkSummary{ID: strconv.FormatInt(id, 10), Title: title, LaunchPath: path, CreatedAtUtcMs: now}, nil
+	return work, tx.Commit()
 }
 
+func (l *Library) Update(ctx context.Context, workID string, input WorkInput) (WorkSummary, error) {
+	id, err := parseID(workID)
+	if err != nil {
+		return WorkSummary{}, err
+	}
+	if err := validateWork(&input); err != nil {
+		return WorkSummary{}, err
+	}
+	tx, err := l.db.BeginTx(ctx, nil)
+	if err != nil {
+		return WorkSummary{}, err
+	}
+	defer tx.Rollback()
+	if err := expectWork(tx.ExecContext(ctx, `
+		UPDATE works SET title = ?, synopsis = ?, progress = ?, favorite = ? WHERE id = ?
+	`, input.Title, input.Synopsis, input.Progress, input.Favorite, id)); err != nil {
+		return WorkSummary{}, err
+	}
+	if err := saveLaunchPath(ctx, tx, id, input.LaunchPath); err != nil {
+		return WorkSummary{}, err
+	}
+	work, err := getWork(ctx, tx, id)
+	if err != nil {
+		return WorkSummary{}, err
+	}
+	return work, tx.Commit()
+}
+
+func saveLaunchPath(ctx context.Context, tx *sql.Tx, id int64, path *string) error {
+	if path == nil {
+		_, err := tx.ExecContext(ctx, "DELETE FROM launch_configs WHERE work_id = ?", id)
+		return err
+	}
+	_, err := tx.ExecContext(ctx, `
+		INSERT INTO launch_configs (work_id, exe_path) VALUES (?, ?)
+		ON CONFLICT(work_id) DO UPDATE SET exe_path = excluded.exe_path
+	`, id, *path)
+	return err
+}
+
+func (l *Library) SetFavorite(ctx context.Context, workID string, favorite bool) (WorkSummary, error) {
+	id, err := parseID(workID)
+	if err != nil {
+		return WorkSummary{}, err
+	}
+	tx, err := l.db.BeginTx(ctx, nil)
+	if err != nil {
+		return WorkSummary{}, err
+	}
+	defer tx.Rollback()
+	if err := expectWork(tx.ExecContext(ctx, "UPDATE works SET favorite = ? WHERE id = ?", favorite, id)); err != nil {
+		return WorkSummary{}, err
+	}
+	work, err := getWork(ctx, tx, id)
+	if err != nil {
+		return WorkSummary{}, err
+	}
+	return work, tx.Commit()
+}
+
+func (l *Library) Get(ctx context.Context, workID string) (WorkSummary, error) {
+	id, err := parseID(workID)
+	if err != nil {
+		return WorkSummary{}, err
+	}
+	return getWork(ctx, l.db, id)
+}
+
+const workSelect = `
+	SELECT works.id, title, synopsis, launch_configs.exe_path, progress, favorite, cover_ref, created_at_utc_ms
+	FROM works LEFT JOIN launch_configs ON launch_configs.work_id = works.id`
+
 func (l *Library) List(ctx context.Context) ([]WorkSummary, error) {
-	rows, err := l.db.QueryContext(ctx, `
-		SELECT works.id, title, launch_configs.exe_path, created_at_utc_ms
-		FROM works LEFT JOIN launch_configs ON launch_configs.work_id = works.id
-		ORDER BY created_at_utc_ms DESC, works.id DESC
-	`)
+	rows, err := l.db.QueryContext(ctx, workSelect+` ORDER BY created_at_utc_ms DESC, works.id DESC`)
 	if err != nil {
 		return nil, err
 	}
@@ -96,13 +193,52 @@ func (l *Library) List(ctx context.Context) ([]WorkSummary, error) {
 
 	works := []WorkSummary{}
 	for rows.Next() {
-		var id int64
-		var work WorkSummary
-		if err := rows.Scan(&id, &work.Title, &work.LaunchPath, &work.CreatedAtUtcMs); err != nil {
+		work, err := scanWork(rows)
+		if err != nil {
 			return nil, err
 		}
-		work.ID = strconv.FormatInt(id, 10)
 		works = append(works, work)
 	}
 	return works, rows.Err()
+}
+
+func getWork(ctx context.Context, db interface {
+	QueryRowContext(context.Context, string, ...any) *sql.Row
+}, id int64) (WorkSummary, error) {
+	return scanWork(db.QueryRowContext(ctx, workSelect+" WHERE works.id = ?", id))
+}
+
+func scanWork(row interface{ Scan(...any) error }) (WorkSummary, error) {
+	var work WorkSummary
+	var id int64
+	err := row.Scan(&id, &work.Title, &work.Synopsis, &work.LaunchPath, &work.Progress, &work.Favorite, &work.CoverRef, &work.CreatedAtUtcMs)
+	if errors.Is(err, sql.ErrNoRows) {
+		return WorkSummary{}, ErrWorkNotFound
+	}
+	if work.CoverRef != nil {
+		if _, ok := coverFile(*work.CoverRef); !ok {
+			work.CoverRef = nil
+		}
+	}
+	work.ID = strconv.FormatInt(id, 10)
+	return work, err
+}
+
+func parseID(id string) (int64, error) {
+	value, err := strconv.ParseInt(id, 10, 64)
+	if err != nil || value < 1 || strconv.FormatInt(value, 10) != id {
+		return 0, ErrWorkNotFound
+	}
+	return value, nil
+}
+
+func expectWork(result sql.Result, err error) error {
+	if err != nil {
+		return err
+	}
+	changed, err := result.RowsAffected()
+	if err == nil && changed == 0 {
+		return ErrWorkNotFound
+	}
+	return err
 }

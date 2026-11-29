@@ -4,34 +4,32 @@ import (
 	"context"
 	"errors"
 	"log"
+	"net/http"
+	"runtime"
+	"strings"
 
+	"github.com/wailsapp/wails/v3/pkg/application"
 	"github.com/yumestk/shionari/internal/library"
 )
 
 type App struct {
 	library *library.Library
+	window  *application.WebviewWindow
 }
 
-type storageError struct {
+type appError struct {
 	Code    string `json:"code"`
 	Message string `json:"message"`
 }
 
-func (e storageError) Error() string { return e.Message }
+func (e appError) Error() string { return e.Message }
 
-func (app *App) CreateWork(ctx context.Context, input library.CreateWorkInput) (library.WorkSummary, error) {
+func (app *App) CreateWork(ctx context.Context, input library.WorkInput) (library.WorkSummary, error) {
 	if app.library == nil {
 		return library.WorkSummary{}, unavailableAtStartup()
 	}
 	work, err := app.library.Create(ctx, input)
-	var invalid library.InputError
-	if err == nil || errors.As(err, &invalid) {
-		return work, err
-	}
-	log.Printf("save work: %v", err)
-	return library.WorkSummary{}, storageError{
-		Code: "STORAGE_UNAVAILABLE", Message: "无法保存作品，请检查本地数据库后重试。",
-	}
+	return work, operationError(err, "无法保存作品，请检查本地数据库后重试。")
 }
 
 func (app *App) ListWorks(ctx context.Context) ([]library.WorkSummary, error) {
@@ -39,15 +37,111 @@ func (app *App) ListWorks(ctx context.Context) ([]library.WorkSummary, error) {
 		return nil, unavailableAtStartup()
 	}
 	works, err := app.library.List(ctx)
-	if err != nil {
-		log.Printf("list works: %v", err)
-		return nil, storageError{Code: "STORAGE_UNAVAILABLE", Message: "无法读取游戏库，请重试。"}
+	return works, operationError(err, "无法读取游戏库，请重试。")
+}
+
+func (app *App) GetWork(ctx context.Context, id string) (library.WorkSummary, error) {
+	if app.library == nil {
+		return library.WorkSummary{}, unavailableAtStartup()
 	}
-	return works, nil
+	work, err := app.library.Get(ctx, id)
+	return work, operationError(err, "无法读取作品详情，请重试。")
+}
+
+func (app *App) UpdateWork(ctx context.Context, id string, input library.WorkInput) (library.WorkSummary, error) {
+	if app.library == nil {
+		return library.WorkSummary{}, unavailableAtStartup()
+	}
+	work, err := app.library.Update(ctx, id, input)
+	return work, operationError(err, "无法保存作品，请检查本地数据库后重试。")
+}
+
+func (app *App) SetFavorite(ctx context.Context, id string, favorite bool) (library.WorkSummary, error) {
+	if app.library == nil {
+		return library.WorkSummary{}, unavailableAtStartup()
+	}
+	work, err := app.library.SetFavorite(ctx, id, favorite)
+	return work, operationError(err, "无法更新收藏状态，请重试。")
+}
+
+func (app *App) DeleteWork(ctx context.Context, id string) error {
+	if app.library == nil {
+		return unavailableAtStartup()
+	}
+	return operationError(app.library.Delete(ctx, id), "无法删除作品，请重试。")
+}
+
+func (app *App) ChooseCover(ctx context.Context, id string) (*library.WorkSummary, error) {
+	return app.chooseCover(ctx, id, runtime.GOOS, func() (string, error) {
+		return application.Get().Dialog.OpenFile().
+			AttachToWindow(app.window).
+			SetTitle("选择本地封面").
+			AddFilter("JPEG、PNG、WebP", "*.jpg;*.jpeg;*.png;*.webp").
+			AddFilter("所有文件", "*.*").
+			PromptForSingleSelection()
+	})
+}
+
+func (app *App) chooseCover(ctx context.Context, id, platform string, prompt func() (string, error)) (*library.WorkSummary, error) {
+	if app.library == nil {
+		return nil, unavailableAtStartup()
+	}
+	source, err := prompt()
+	// Wails v3.1.0 returns this internal sentinel directly on Windows.
+	if platform == "windows" && err != nil && err.Error() == "cancelled by user" && source == "" {
+		return nil, nil
+	}
+	if err != nil {
+		log.Printf("show cover picker: %v", err)
+		return nil, appError{Code: "FILE_DIALOG_FAILED", Message: "无法打开图片选择窗口，请重试。"}
+	}
+	if source == "" {
+		return nil, nil
+	}
+	work, err := app.library.SetCover(ctx, id, source)
+	if err != nil {
+		return nil, operationError(err, "无法保存封面，请检查应用数据目录后重试。")
+	}
+	return &work, nil
+}
+
+func (app *App) RemoveCover(ctx context.Context, id string) (library.WorkSummary, error) {
+	if app.library == nil {
+		return library.WorkSummary{}, unavailableAtStartup()
+	}
+	work, err := app.library.RemoveCover(ctx, id)
+	return work, operationError(err, "无法移除封面，请重试。")
+}
+
+func (app *App) assets(next http.Handler) http.Handler {
+	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if !strings.HasPrefix(r.URL.Path, library.CoverPrefix) {
+			next.ServeHTTP(w, r)
+			return
+		}
+		if app.library == nil {
+			http.NotFound(w, r)
+			return
+		}
+		app.library.ServeCover(w, r)
+	})
+}
+
+func operationError(err error, message string) error {
+	var invalid library.InputError
+	switch {
+	case err == nil, errors.As(err, &invalid):
+		return err
+	case errors.Is(err, library.ErrWorkNotFound):
+		return appError{Code: "WORK_NOT_FOUND", Message: "作品记录已不存在。"}
+	default:
+		log.Printf("%s %v", message, err)
+		return appError{Code: "STORAGE_UNAVAILABLE", Message: message}
+	}
 }
 
 func unavailableAtStartup() error {
-	return storageError{
+	return appError{
 		Code: "STORAGE_UNAVAILABLE", Message: "无法打开本地数据库。请检查数据目录，然后重启 Shionari。",
 	}
 }

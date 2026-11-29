@@ -1,6 +1,6 @@
 # Shionari 核心数据模型
 
-Phase 1 设计。首个闭环采用一个 SQLite 文件中的作品表与可选 EXE 配置表。后续表与字段按各自业务闭环迁移。
+Phase 2 游戏库使用同一个 SQLite 文件中的作品表与可选 EXE 配置表。后续表与字段按各自业务闭环迁移。
 
 ## 身份与状态
 
@@ -19,9 +19,9 @@ play_sessions 1 ── 0..* play_spans      后续
 | 安装状态 | 已安装、未安装、路径失效。Steam 可为未知。 | 由配置和目标平台检查得出。无配置为未安装。Windows 检查已配置 EXE，报告文件缺失或不可访问的原因。macOS 保留 Windows 路径并提示未检查。 |
 | 运行状态 | 未运行、启动中、运行中、结算中、跟踪中断 | 由本地运行注册、进程观测和未结会话推导，重开时核实进程。收藏与运行状态独立。 |
 
-## Walking Skeleton 的 Schema 草案
+## Walking Skeleton 的 Schema
 
-以下 SQL 是待实施的 `001_create_works.sql` 设计。添加只有标题的作品无需创建配置行。初始配置只含 EXE 路径，后续引入 Steam 时再迁移增加类型与相关字段。
+以下是已实施的 `001_create_works.sql` 设计。添加只有标题的作品无需创建配置行。初始配置只含 EXE 路径，后续引入 Steam 时再迁移增加类型与相关字段。
 
 ```sql
 CREATE TABLE works (
@@ -41,11 +41,24 @@ CREATE TABLE launch_configs (
 - 同一次添加用一个事务写作品及可选路径。按 `created_at_utc_ms DESC, id DESC` 稳定列出。标题可重复，未安装作品也不因同名而合并。骨架只需两张表的主键索引。
 - 使用 `PRAGMA user_version` 作为 schema 版本。启动时在启用外键的连接上拿到 SQLite 写事务，重新读版本，按编号执行缺失的 SQL，最后在同一事务内推进版本。失败回滚，向用户报告并保留原库。版本较新时停止打开，避免旧版写入。重复打开已迁移版本时跳过已执行迁移。`modernc.org/sqlite` 连接串可用 `_pragma=foreign_keys(1)` 为每次新连接设置外键。 [SQLite 外键](https://www.sqlite.org/foreignkeys.html#fk_enable) · [事务](https://www.sqlite.org/lang_transaction.html) · [SQLite user_version](https://www.sqlite.org/pragma.html#pragma_user_version) · [modernc.org/sqlite v1.56.0](https://pkg.go.dev/modernc.org/sqlite@v1.56.0)
 
+## Phase 2 本地游戏库
+
+迁移 `002_library_details.sql` 增加以下字段。旧记录、ID、自增序列、创建时间和 EXE 路径原样保留。
+
+| 字段 | 约束 |
+| --- | --- |
+| `synopsis` | 非空 TEXT，默认空字符串。 |
+| `progress` | 默认 `unplayed`，仅接受 `unplayed`、`playing`、`completed`、`on_hold`。 |
+| `favorite` | 默认 0，只允许 0 或 1，独立于进度。 |
+| `cover_ref` | 可空、非空时唯一，为应用管理的 `covers/<随机 ID>-<SHA-256>.<格式>` 相对引用。 |
+
+封面接收实际可解码的 JPEG、PNG、WebP，最多 10 MiB、每边 4096 像素且总像素最多 1200 万。应用读取选中的文件，将原字节写入受管目录的临时文件、同步并移动到新文件，再提交 SQLite 引用。相同数据目录并发写入和清理都通过 SQLite 写事务串行化。写入失败时保留旧引用，替换、移除和删除提交后只清理已无引用的受管副本。提交报错时在新事务检查新副本是否被引用，再决定清理。启动时重试清理符合命名约束的孤立副本和临时文件。缺失或内容哈希不符时显示占位。游戏、存档和源图片不参与清理。
+
 ## MVP 数据演进
 
 | 表 | 建议字段与约束 |
 | --- | --- |
-| `works` | 保留首个闭环字段，按导入与详情增加 `vndb_id TEXT NULL`、简介等资料、`progress TEXT`（有限枚举）、`favorite INTEGER`（0 或 1）、`rating`（可空，刻度待定）、`note TEXT`、`cover_ref TEXT NULL` 和更新时间。可以对非空 VNDB ID 建非唯一索引，供候选和关联查找。 |
+| `works` | 保留首个闭环字段，按后续导入与详情扩展增加 `vndb_id TEXT NULL`、`rating`（可空，刻度待定）、`note TEXT` 和更新时间。可以对非空 VNDB ID 建非唯一索引，供候选和关联查找。 |
 | `launch_configs` | `work_id` 仍为主键和外键。增加 `kind TEXT NOT NULL`，限定为 `exe` 或 `steam`。用条件约束保证 EXE 有路径且无 AppID，Steam 有正数 AppID 且无 EXE 工作目录或参数。AppID 用 `INTEGER`，范围为 1–4294967295。EXE 可有工作目录和参数，默认工作目录为入口文件的目录。 |
 | `play_sessions` | `id INTEGER PRIMARY KEY`、`work_id INTEGER NOT NULL` 外键、`started_at_utc_ms INTEGER`、`last_confirmed_at_utc_ms INTEGER NULL`、`closed_at_utc_ms INTEGER NULL`、`end_reason TEXT NULL`。按 `(work_id, started_at_utc_ms)` 索引查询明细。以 `closed_at_utc_ms IS NULL` 的唯一部分索引阻止同一作品产生第二条开放记录。 |
 | `play_spans` | `session_id INTEGER` 外键、`sequence INTEGER`、`start_utc_ms INTEGER`、`credited_ms INTEGER`，`(session_id, sequence)` 为主键，已确认计入时长为非负整数。一次连续有效观测用一段，断续时才新开段。按实际查询负载添加时间索引。 |
@@ -64,5 +77,5 @@ Windows 启动前先锁定本次作品，防止并发请求在写开放会话之
 ## 删除、封面与备份
 
 - 建议删除作品前显示将删除的会话和时长，运行或结算期间先阻止删除。确认后在一个事务内删除作品、配置、会话及段，关联通过外键级联。若要保留历史，先确认归档与删除的产品语义再实施。始终保持用户原始游戏和存档原位。
-- 封面用应用数据目录内的受控相对引用。将下载内容写入临时文件并校验后移入封面目录，再提交 DB 引用。替换与删除提交成功后清理不再引用的旧文件。DB 回滚后不触碰现用封面，遗留的临时文件和孤儿可安全重试清理。显示遇到缺失文件时使用占位。
+- 后续网络封面也沿用已实现的受管文件和数据库引用约束。
 - 手动备份要在同一视图中保存 SQLite 快照、被引用的封面和清单。可暂停库和封面写入，使用 SQLite 支持的备份方式生成快照。恢复先在临时目录验证清单、路径、数据库和版本，再以互斥方式替换。失败保留原数据，完整备份或恢复均不对游戏和存档写入。 [SQLite Backup API](https://www.sqlite.org/backup.html)
