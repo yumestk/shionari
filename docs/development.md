@@ -1,8 +1,56 @@
 # macOS 主开发端交接
 
-## 当前交接 · Phase 1 设计
+## 当前交接 · Phase 1 Walking Skeleton
 
-设计提交为 `593857dfe795f66f2a73854dd879bb6840742b9a`，包含 [MVP 需求](mvp-scope.md)、[应用架构](application-architecture.md)和[核心数据模型](data-model.md)。这个 SHA 用于评审设计。当前没有正式 Walking Skeleton 源码或新的 Windows 构建待验收。
+待验收源码为 `cddf726cfd98be2a141e0342e1c7b7e93601b5fb`。ADR 0001 已由项目负责人接受，依据为 [Phase 0.5 Windows QA 记录](https://github.com/yumestk/shionari/blob/7b6da686f282a5e3e30909c126497c3d9d9b45be/docs/validation.md)。 [源码](https://github.com/yumestk/shionari/commit/cddf726cfd98be2a141e0342e1c7b7e93601b5fb) · [ADR](adr/0001-desktop-stack.md)
+
+实现首页、游戏库、设置导航，以及通过生成的 Wails IPC 添加和列出作品。SQLite 迁移创建作品表及可选启动配置表；有路径的作品与配置在同一事务提交。退出重开后从同一个本地数据库回读。路径按输入保存，现阶段不会检查或启动文件。
+
+| 开发端验证 | 实际状态 |
+| --- | --- |
+| Go | macOS ARM64 上 `go test -count=1 -v ./...` 和 `go vet ./...` 通过。覆盖 Unicode、可选路径、空白校验、配置写入失败后的回滚、重复迁移、重开回读和稳定 ID。 |
+| 前端与 IPC | Wails v3.1.0 生成两项业务绑定，TypeScript 和 Vite 发布构建通过。macOS 真窗口测试使用临时注入脚本驱动界面，完成导航、空库、Go 错误反馈以及无路径和 Unicode 路径录入。两个独立进程正常退出，重开读回 ID 1 和 2、标题及路径。 |
+| Windows x64 构建 | macOS 上 `GOOS=windows GOARCH=amd64 CGO_ENABLED=0` 交叉编译通过，`shionari.exe` 为 x86-64 GUI PE。 |
+| Windows 实机 | 正式骨架待 QA 执行。Phase 0.5 的验证记录仅对应独立探针。 |
+
+### Windows QA 操作
+
+拉取 `main`，再从 [Phase 1 GitHub 预发布](https://github.com/yumestk/shionari/releases/tag/phase-1-walking-skeleton) 下载 `shionari-phase1-windows-x64.zip`。ZIP 的 SHA-256 为 `d8a6c78b949d295266ce56bf81c89b81a74f508c91064d0081e0d1f6c6c663ac`，解压后用 `SHA256SUMS.txt` 校验 EXE。便携测试版未签名，运行需要 WebView2 Runtime，在普通用户桌面会话使用。
+
+```powershell
+$exe = (Resolve-Path .\shionari.exe).Path
+$env:SHIONARI_DATA_DIR = Join-Path $env:TEMP ('Shionari-Phase1-' + [guid]::NewGuid())
+(Start-Process -FilePath $exe -Wait -PassThru).ExitCode
+# 完成首轮检查并关闭窗口后，用同一个 PowerShell 再执行下面一行
+(Start-Process -FilePath $exe -Wait -PassThru).ExitCode
+```
+
+1. 确认空库、首页、游戏库和设置可切换。空白名称应收到校验反馈，并且不产生记录。
+2. 添加 `潮鳴り`，保留空路径。添加 `同じ海`，输入 `C:\作品\潮鳴り\起動 ファイル.exe`。两次均应提示已添加，列表恰好两条，含路径的记录保持原样。
+3. 关闭窗口，两次退出码均应为 `0`。重开后列表应仍为相同两条，顺序及路径保持一致。测试库位于命令指定目录的 `shionari.sqlite`。日常 Windows 默认库在 `%APPDATA%\Shionari\shionari.sqlite`。
+4. 在 [Windows 验收记录](validation.md) 增补本轮实测及首条失败日志，注明源码 SHA 与 ZIP 哈希。
+
+文件对话框取消修复移到游戏导入阶段，复测成功选择、取消和真实失败。真实 Galgame 样本移到启动与进程跟踪阶段。其余历史风险和覆盖缺口见 [ADR](adr/0001-desktop-stack.md)。
+
+### 从源码复建 Windows x64
+
+在装有 Go、Node.js 和 Wails CLI v3.1.0 的构建机上，从仓库根目录执行。实测工具链为 Go 1.27.1 和 Node.js 24.22.1。生成绑定已提交，API 改动后可执行 `wails3 generate bindings -i -ts`，然后重跑前端构建。
+
+```sh
+npm --prefix frontend ci
+npm --prefix frontend run build
+go test ./...
+mkdir -p bin
+wails3 generate syso -arch amd64 -icon build/windows/icon.ico \
+  -manifest build/windows/shionari.exe.manifest -info build/windows/info.json \
+  -out shionari_windows_amd64.syso
+GOOS=windows GOARCH=amd64 CGO_ENABLED=0 go build -buildvcs=false -trimpath \
+  -tags production -ldflags="-s -w -H windowsgui" -o bin/shionari.exe .
+```
+
+## 上一轮 · Phase 1 设计记录
+
+设计提交为 `593857dfe795f66f2a73854dd879bb6840742b9a`，包含 [MVP 需求](mvp-scope.md)、[应用架构](application-architecture.md)和[核心数据模型](data-model.md)。这个 SHA 用于评审设计。当时没有正式 Walking Skeleton 源码或新的 Windows 构建待验收。
 
 - **前置检查。** 开始本轮时本地与远端 `main` 同为 `7fe5c5752d76b32b24f992f4dbba92f1a8c86b4b`，工作区干净。任务书提到 Phase 0.5 已完成 Windows 实机验收，GitHub 的 [QA 记录](validation.md)仍是待回填，也未发现相关分支、Issue 或 PR。ADR 0001 保持 Proposed，由项目负责人决定是否接受。
 - **已验证。** 在 macOS 用 Phase 0.5 的 Go 依赖锁定和 `modernc.org/sqlite v1.56.0`，在独立临时库运行文档中的 Schema 草案。验证 Unicode 标题和路径、无配置作品、SQL 约束、外键、每条作品最多一份配置、闭库重开后回读、版本迁移重复执行、级联删除及新版本拦截。临时验证通过，仓库中未生成正式迁移、产品测试或二进制。
