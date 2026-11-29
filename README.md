@@ -1,8 +1,8 @@
 # Shionari
 
-Galgame 管理器的 Phase 0.5 验证仓库。
+Galgame 管理器的 Phase 0.5 验证仓库。开始新会话时，请先让 Codex 读取 [双端协作规范](.codex/AGENTS.md)。
 
-- [开发交接](docs/handoff/development.md) · [Windows QA 交接](docs/handoff/validation.md)
+- [开发交接](docs/development.md) · [Windows QA 交接](docs/validation.md)
 - [Windows 人工验收](docs/windows-acceptance.md)
 - [Phase 0.5 验证报告](docs/phase-0.5-validation.md)
 - [Job Object 和 Wails 探针](spikes/README.md)

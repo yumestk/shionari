@@ -57,4 +57,4 @@ Start-Process -FilePath .\wails-spike.exe -Wait
 3. 使用安装版重复「读取、写入、退出、重开、读取」。从开始菜单启动时会使用默认数据目录，界面应显示 `%APPDATA%\GalgamePhase05Spike\probe.sqlite` 的实际展开路径。
 4. 从 Windows 的已安装应用中卸载，检查开始菜单入口和安装文件被移除。本地测试数据库供人工核查，卸载后若仍存在，可按界面记录的路径单独清理。
 
-如果安装器顺利结束但开始菜单无法启动，或装机后写入／重启回读失败，记录为安装分发失败，保留错误和所用文件哈希。窗口和 SQLite 测试均通过后，把 Windows 结果回填到 [Windows QA 交接](handoff/validation.md)。
+如果安装器顺利结束但开始菜单无法启动，或装机后写入／重启回读失败，记录为安装分发失败，保留错误和所用文件哈希。窗口和 SQLite 测试均通过后，把 Windows 结果回填到 [Windows QA 交接](validation.md)。

@@ -30,4 +30,4 @@
 
 ## Windows 回填
 
-Windows QA 在 [验收交接](handoff/validation.md) 维护实机结果。
+Windows QA 在 [验收交接](validation.md) 维护实机结果。

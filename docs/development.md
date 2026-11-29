@@ -30,6 +30,6 @@ b833b3962e376815041fc805b008a42f25042224a2f0881ad4f5b583027614ec
 $LASTEXITCODE
 ```
 
-Job Object 六项用例均须通过，退出码为 0。然后按 [Windows 验收指南](../windows-acceptance.md) 实测 Wails 便携版、重启回读、安装与卸载。安装器未签名，保留系统防护及权限策略。Wails 依赖系统 WebView2，若运行时缺失，请记录引导行为。套件验证的是合成进程，同树辅助进程、代理启动和真实游戏样本仍是后续风险。
+Job Object 六项用例均须通过，退出码为 0。然后按 [Windows 验收指南](windows-acceptance.md) 实测 Wails 便携版、重启回读、安装与卸载。安装器未签名，保留系统防护及权限策略。Wails 依赖系统 WebView2，若运行时缺失，请记录引导行为。套件验证的是合成进程，同树辅助进程、代理启动和真实游戏样本仍是后续风险。
 
 QA 将实际输出与失败证据提交到 [Windows 验收交接](validation.md)，注明上述源码 SHA 与 ZIP 哈希。开发端沿该提交定位缺陷，等待项目负责人决定 ADR 和下一阶段。

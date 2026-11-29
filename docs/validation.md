@@ -1,6 +1,6 @@
 # Windows 验收交接
 
-由 Windows QA 端维护。初始状态为待回填，截至本文件初始化，GitHub 上尚无 Windows 实机验收记录。运行和判定标准见 [Windows 验收指南](../windows-acceptance.md)，测试包与源码提交见 [开发交接](development.md)。
+由 Windows QA 端维护。初始状态为待回填，截至本文件初始化，GitHub 上尚无 Windows 实机验收记录。运行和判定标准见 [Windows 验收指南](windows-acceptance.md)，测试包与源码提交见 [开发交接](development.md)。
 
 ## Phase 0.5
 
