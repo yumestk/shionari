@@ -101,3 +101,49 @@ LASTEXITCODE=0
 现有 Phase 0.5 问题**不构成当前 Walking Skeleton 的技术阻断**。普通用户桌面上的 Go IPC、结构化错误和 SQLite 重开回读已有运行证据。骨架设计使用手输可选路径，仅创建和列出作品。原生对话框取消异常会影响后续文件选择功能，接入时须验证选中、取消和非取消错误三条路径。受限 PowerShell 启动错误仍影响该环境下的 GUI 验证。真实游戏、完整卸载过程和缺少 WebView2 的安装引导仍有覆盖缺口。 [骨架范围与验收计划](application-architecture.md#walking-skeleton)
 
 正式 Walking Skeleton 的 Windows 实机结果为 **NOT TESTED**，等待对应源码与构建交接。ADR 0001 维持 **Proposed**，是否接受 ADR 并进入正式实现由项目负责人决定。 [ADR 0001](adr/0001-desktop-stack.md)
+
+## Phase 1 Walking Skeleton 实机验收
+
+验收日期为 2026-11-29。目标机为 Windows 11 家庭中文版 x64，25H2，OS Build 26200.9974，系统级 WebView2 Runtime 158.0.4370.45。两次均以普通用户令牌在桌面会话 Session 1 启动同一份便携 EXE，并使用同一个新建的隔离数据目录，数据库为 `%TEMP%\Shionari-Phase1-QA-<GUID>\data\shionari.sqlite`。本轮沿用已有 Phase 0.5 记录。
+
+源码提交为 `cddf726cfd98be2a141e0342e1c7b7e93601b5fb`，标签 `phase-1-walking-skeleton` 解析到该提交。ZIP 与开发交接给出的 SHA-256 一致，解压后的 EXE 与发布包 `SHA256SUMS.txt` 一致。 [开发交接](development.md) · [GitHub 预发布](https://github.com/yumestk/shionari/releases/tag/phase-1-walking-skeleton)
+
+| 产物 | 结果 | 实测 SHA-256 |
+| --- | --- | --- |
+| `shionari-phase1-windows-x64.zip` | PASS | `d8a6c78b949d295266ce56bf81c89b81a74f508c91064d0081e0d1f6c6c663ac` |
+| `shionari.exe` | PASS | `c10e06e2810ac0e77f1f1f86bfc0615e99d253f106ae1a7f7ba614614bb16865` |
+
+### 实机用例
+
+| 检查 | 结果 | 实际证据 |
+| --- | --- | --- |
+| 普通用户桌面启动和窗口关闭 | PASS | 两个独立进程均打开 `Shionari（潮鳴り）` 窗口，通过标题栏关闭。两次退出码均为 `0`。 |
+| WebView 可视渲染 | **FAIL** | WebView 内容区为黑底，导航按钮、输入框和添加按钮可见，页面标题、字段标签、反馈及作品列表文字不可读。普通窗口、最大化窗口及重开后均观察到。Windows 自带截图工具的全屏采集独立确认了同样画面。 |
+| 首页、游戏库、设置切换 | PASS | 点击三个导航按钮，可访问性树分别返回首页及「打开游戏库」、游戏库及表单、设置及「暂无可用设置。」。可视文字问题见上一项。 |
+| 空库及空白名称拒绝 | PASS | 初始显示「游戏库暂无作品。」。空字符串和 Unicode 空白均触发「请输入有效的作品名称。」。列表仍为空，首次有效提交前只读查询 SQLite 的作品数为 `0`。 |
+| 添加无路径作品 | PASS | 输入 `潮鳴り`，留空路径，返回「已添加作品。」。该作品出现在列表中，SQLite 中的启动路径为 `NULL`。 |
+| 添加 Unicode 路径作品 | PASS | 输入 `同じ海` 及 `C:\作品\潮鳴り\起動 ファイル.exe`，返回「已添加作品。」。列表恰好两条，路径保留原样。 |
+| 重开后回读及记录一致性 | PASS | 重开自动加载两条作品。可访问性树中的标题、路径和列表顺序与关闭前一致。同一 SQLite 文件的只读查询确认作品数、ID、标题和路径全部相同。 |
+| 其他 Windows 主题或环境的渲染覆盖 | NOT TESTED | 本轮使用测试机原有的桌面设置和 WebView2 版本。 |
+
+### 重启前后数据证据
+
+用 Windows 系统 SQLite 库以只读方式查询 `works` 和 `launch_configs`，按新建时间倒序、ID 倒序。首轮关闭前和第二轮重开后均为 `count=2`，实际输出如下：
+
+| 列表顺序 | ID（前 → 后） | 标题（前 → 后） | 启动路径（前 → 后） |
+| --- | --- | --- | --- |
+| 1 | `2` → `2` | `同じ海` → `同じ海` | `C:\作品\潮鳴り\起動 ファイル.exe`，前后一致 |
+| 2 | `1` → `1` | `潮鳴り` → `潮鳴り` | `NULL` → `NULL` |
+
+### 首个失败及退出日志
+
+启动后定位到默认游戏库即能观察到可视渲染问题。黑底上看不到标题、表单标签和空库提示。添加作品后，列表和反馈文字仍无法从窗口画面读取，而可访问性树包含两条记录及原样路径。Windows 截图工具捕获的是相同桌面上的画面，复现了 Computer Use 单窗口截图中的表现。两次 stderr 都只有 WebView2 环境创建成功的日志，未产生相应渲染错误行。
+
+```text
+2026/11/29 21:34:40 [WebView2] Environment created successfully
+ROUND=1 EXITCODE=0
+2026/11/29 21:38:01 [WebView2] Environment created successfully
+ROUND=2 EXITCODE=0
+```
+
+**本轮结论为 FAIL。** 骨架的导航、表单校验、写入与持久化用例已取得通过证据。普通用户桌面的页面文字可读性未达到实机验收要求。
