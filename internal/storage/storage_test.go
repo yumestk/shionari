@@ -107,7 +107,46 @@ func TestUpgradePhase2Database(t *testing.T) {
 		t.Fatal(before)
 	}
 	var version int
-	if err := db.QueryRow("PRAGMA user_version").Scan(&version); err != nil || version != 3 {
+	if err := db.QueryRow("PRAGMA user_version").Scan(&version); err != nil || version != 4 {
 		t.Fatalf("version = %d, %v", version, err)
+	}
+}
+
+func TestUpgradePhase3Database(t *testing.T) {
+	ctx := context.Background()
+	path := filepath.Join(t.TempDir(), "phase3.sqlite")
+	old, err := sql.Open("sqlite", path)
+	if err != nil {
+		t.Fatal(err)
+	}
+	_, err = old.Exec(createWorks + libraryDetails + vndbMetadata + `
+		INSERT INTO works (id,title,created_at_utc_ms,synopsis,progress,favorite,cover_ref,vndb_id)
+		VALUES(23,'旧档案',123,'简介','playing',1,'covers/old.png','v4');
+		INSERT INTO launch_configs VALUES(23,'C:\作品\game.exe');
+		PRAGMA user_version=3;
+	`)
+	closeErr := old.Close()
+	if err != nil || closeErr != nil {
+		t.Fatalf("prepare v3: %v %v", err, closeErr)
+	}
+	db, err := Open(ctx, path)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer db.Close()
+	var content string
+	err = db.QueryRow(`
+		SELECT id||'|'||title||'|'||synopsis||'|'||progress||'|'||favorite||'|'||cover_ref||'|'||vndb_id||'|'||exe_path
+		FROM works JOIN launch_configs ON id=work_id
+	`).Scan(&content)
+	if err != nil || content != `23|旧档案|简介|playing|1|covers/old.png|v4|C:\作品\game.exe` {
+		t.Fatalf("legacy data: %q %v", content, err)
+	}
+	var count, version int
+	if err := db.QueryRow("SELECT COUNT(*) FROM launches").Scan(&count); err != nil || count != 0 {
+		t.Fatalf("launches = %d %v", count, err)
+	}
+	if err := db.QueryRow("PRAGMA user_version").Scan(&version); err != nil || version != 4 {
+		t.Fatalf("version = %d %v", version, err)
 	}
 }

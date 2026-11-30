@@ -136,13 +136,28 @@ func (l *Library) Update(ctx context.Context, workID string, input WorkInput) (W
 		return WorkSummary{}, err
 	}
 	defer tx.Rollback()
+	locked, err := launchOccupied(ctx, tx, id)
+	if err != nil {
+		return WorkSummary{}, err
+	}
+	if locked {
+		current, err := getWork(ctx, tx, id)
+		if err != nil {
+			return WorkSummary{}, err
+		}
+		if !sameLaunchPath(current.LaunchPath, input.LaunchPath) {
+			return WorkSummary{}, ErrLaunchOccupied
+		}
+	}
 	if err := expectWork(tx.ExecContext(ctx, `
 		UPDATE works SET title = ?, synopsis = ?, progress = ?, favorite = ? WHERE id = ?
 	`, input.Title, input.Synopsis, input.Progress, input.Favorite, id)); err != nil {
 		return WorkSummary{}, err
 	}
-	if err := saveLaunchPath(ctx, tx, id, input.LaunchPath); err != nil {
-		return WorkSummary{}, err
+	if !locked {
+		if err := saveLaunchPath(ctx, tx, id, input.LaunchPath); err != nil {
+			return WorkSummary{}, err
+		}
 	}
 	work, err := getWork(ctx, tx, id)
 	if err != nil {

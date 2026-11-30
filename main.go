@@ -9,6 +9,7 @@ import (
 
 	"github.com/wailsapp/wails/v3/pkg/application"
 	"github.com/wailsapp/wails/v3/pkg/events"
+	"github.com/yumestk/shionari/internal/launch"
 	"github.com/yumestk/shionari/internal/library"
 	"github.com/yumestk/shionari/internal/storage"
 	"github.com/yumestk/shionari/internal/vndb"
@@ -18,6 +19,7 @@ import (
 var assets embed.FS
 
 func init() {
+	application.RegisterEvent[bool]("launch:changed")
 	application.RegisterEvent[[]string]("import:exe-drop")
 }
 
@@ -75,6 +77,12 @@ func run() error {
 			service.window.EmitEvent("import:exe-drop", event.Context().DroppedFiles())
 		}
 	})
+	if service.library != nil {
+		service.runner = launch.New(service.library, func() {
+			service.window.EmitEvent("launch:changed", true)
+		})
+		defer service.runner.Close()
+	}
 	return app.Run()
 }
 

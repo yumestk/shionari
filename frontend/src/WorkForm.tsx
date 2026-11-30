@@ -22,12 +22,13 @@ export function Cover({ reference, lazy = false }: { reference: string | null; l
   );
 }
 
-export function WorkForm({ work, busy, error, save, cancel, children, saveLabel, cancelLabel, pathChanged }: {
+export function WorkForm({ work, busy, error, save, cancel, children, saveLabel, cancelLabel, pathChanged, pathLocked }: {
   work?: Partial<WorkInput>;
   children?: ReactNode;
   saveLabel?: string;
   cancelLabel?: string;
   pathChanged?: () => void;
+  pathLocked?: boolean;
   busy: boolean;
   error?: { message: string; field?: string };
   save: (input: WorkInput) => void;
@@ -64,7 +65,7 @@ export function WorkForm({ work, busy, error, save, cancel, children, saveLabel,
 
   function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    save(form);
+    save(pathLocked ? { ...form, launchPath: work?.launchPath ?? null } : form);
   }
 
   return (
@@ -83,8 +84,9 @@ export function WorkForm({ work, busy, error, save, cancel, children, saveLabel,
         </div>
         <div className="field">
           <label htmlFor="launchPath">启动路径（可选）</label>
-          <input id="launchPath" name="launchPath" spellCheck={false} {...fieldProps("launchPath")}
-            value={form.launchPath ?? ""} onChange={(event) => change("launchPath", event.target.value || null)} />
+          <input id="launchPath" name="launchPath" spellCheck={false} readOnly={pathLocked} {...fieldProps("launchPath")}
+            value={(pathLocked ? work?.launchPath : form.launchPath) ?? ""} onChange={(event) => change("launchPath", event.target.value || null)} />
+          {pathLocked && <small>游戏启动或跟踪占位期间，启动路径只读。</small>}
         </div>
         <div className="field">
           <label htmlFor="progress">游玩进度</label>

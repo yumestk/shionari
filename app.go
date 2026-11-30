@@ -9,11 +9,13 @@ import (
 	"strings"
 
 	"github.com/wailsapp/wails/v3/pkg/application"
+	"github.com/yumestk/shionari/internal/launch"
 	"github.com/yumestk/shionari/internal/library"
 	"github.com/yumestk/shionari/internal/vndb"
 )
 
 type App struct {
+	runner  *launch.Service
 	library *library.Library
 	kana    *vndb.Client
 	window  *application.WebviewWindow
@@ -143,6 +145,8 @@ func operationError(err error, message string) error {
 	switch {
 	case err == nil, errors.As(err, &invalid):
 		return err
+	case errors.Is(err, library.ErrLaunchOccupied):
+		return appError{Code: "LAUNCH_OCCUPIED", Message: "作品已有启动或跟踪占位。占位释放后才能再次启动、删除或修改路径。"}
 	case errors.Is(err, library.ErrWorkNotFound):
 		return appError{Code: "WORK_NOT_FOUND", Message: "作品记录已不存在。"}
 	default:
@@ -154,5 +158,35 @@ func operationError(err error, message string) error {
 func unavailableAtStartup() error {
 	return appError{
 		Code: "STORAGE_UNAVAILABLE", Message: "无法打开本地数据库。请检查数据目录，然后重启 Shionari。",
+	}
+}
+
+func (app *App) LaunchStatuses(ctx context.Context) ([]launch.Status, error) {
+	if app.runner == nil {
+		return nil, unavailableAtStartup()
+	}
+	states, err := app.runner.Statuses(ctx)
+	return states, operationError(err, "无法读取游戏运行状态，请重试。")
+}
+
+func (app *App) StartGame(ctx context.Context, id string) error {
+	if app.runner == nil {
+		return unavailableAtStartup()
+	}
+	err := app.runner.Start(ctx, id)
+	switch {
+	case err == nil:
+		return nil
+	case errors.Is(err, launch.ErrUnsupported), errors.Is(err, launch.ErrClosing):
+		return appError{Code: "LAUNCH_UNAVAILABLE", Message: err.Error()}
+	case errors.Is(err, library.ErrLaunchMissing):
+		return appError{Code: "LAUNCH_MISSING", Message: "未配置启动路径。请编辑作品后重试。"}
+	case errors.Is(err, library.ErrLaunchOccupied), errors.Is(err, library.ErrWorkNotFound):
+		return operationError(err, "无法启动游戏。")
+	case launch.IsInvalidPath(err):
+		return appError{Code: "LAUNCH_INVALID", Message: "启动路径失效。请检查或编辑作品的 EXE 路径。"}
+	default:
+		log.Printf("start game %s: %v", id, err)
+		return appError{Code: "LAUNCH_FAILED", Message: "游戏启动或跟踪失败。请查看当前运行状态、EXE 路径和诊断日志。"}
 	}
 }

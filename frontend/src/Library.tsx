@@ -1,10 +1,26 @@
 import { useCallback, useEffect, useRef, useState } from "react";
+import { Events } from "@wailsio/runtime";
 import { App as Native } from "../bindings/github.com/yumestk/shionari";
 import type { WorkInput, WorkSummary } from "../bindings/github.com/yumestk/shionari/internal/library";
 import type { ImportResult } from "../bindings/github.com/yumestk/shionari";
 import { ImportView, VNDBFields } from "./ImportView";
 import { Cover, problem, WorkForm } from "./WorkForm";
 import { categories, progressLabels, selectWorks, type Category, type Sort } from "./catalog";
+
+import type { Status as LaunchStatus } from "../bindings/github.com/yumestk/shionari/internal/launch";
+import { launchPresentation } from "./launchState";
+
+function LaunchControl({ state, title, start, busy, detailed = false }: {
+  state?: LaunchStatus; title: string; start: () => void; busy: boolean; detailed?: boolean;
+}) {
+  const display = launchPresentation(state);
+  return <div className={detailed ? "launch-control launch-detail" : "launch-control"}>
+    {display.canStart ? (
+      <button type="button" disabled={busy} onClick={start} aria-label={`启动游戏 ${title}`}>启动游戏</button>
+    ) : <span role="status">{display.label}</span>}
+    {detailed && state?.detail && <p>{state.detail}</p>}
+  </div>;
+}
 
 type View = { kind: "grid" | "add" } | { kind: "detail" | "edit" | "associate"; id: string };
 
@@ -16,6 +32,9 @@ export function Library({ visible }: { visible: boolean }) {
   const [category, setCategory] = useState<Category>("all");
   const [query, setQuery] = useState("");
   const [sort, setSort] = useState<Sort>("recent");
+  const [launchStates, setLaunchStates] = useState<Record<string, LaunchStatus>>({});
+  const [launchError, setLaunchError] = useState("");
+  const launchRevision = useRef(0);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<{ message: string; field?: string }>();
   const [status, setStatus] = useState("");
@@ -38,7 +57,27 @@ export function Library({ visible }: { visible: boolean }) {
     }
   }, []);
 
+  const refreshLaunches = useCallback(async () => {
+    const revision = ++launchRevision.current;
+    try {
+      const states = await Native.LaunchStatuses();
+      if (revision !== launchRevision.current) return;
+      setLaunchStates(Object.fromEntries((states ?? []).map((state) => [state.workId, state])));
+      setLaunchError("");
+    } catch (failure) {
+      if (revision !== launchRevision.current) return;
+      setLaunchError(problem(failure, "无法读取游戏运行状态，请重试。").message);
+    }
+  }, []);
+
   useEffect(() => { void reload(); }, [reload]);
+  useEffect(() => {
+    const off = Events.On("launch:changed", () => void refreshLaunches());
+    return () => { off(); launchRevision.current += 1; };
+  }, [refreshLaunches]);
+  useEffect(() => {
+    if (visible) void refreshLaunches();
+  }, [list, visible, refreshLaunches]);
   useEffect(() => {
     if (visible) heading.current?.focus();
   }, [view.kind, selected?.id, visible]);
@@ -115,6 +154,16 @@ export function Library({ visible }: { visible: boolean }) {
     }, "无法更新封面，请重试。");
   }
 
+  function start(work: WorkSummary) {
+    void run(async () => {
+      try {
+        await Native.StartGame(work.id);
+      } finally {
+        void refreshLaunches();
+      }
+    }, "启动失败，请检查作品路径和运行状态。");
+  }
+
   function confirmDelete(work: WorkSummary) {
     setTarget(work);
     const dialog = confirmation.current!;
@@ -150,6 +199,10 @@ export function Library({ visible }: { visible: boolean }) {
           onClick={backToGrid}>返回游戏库</button>}
       </div>
       <p role="status" className="feedback">{status}</p>
+      {launchError && (view.kind === "grid" || view.kind === "detail") && <div className="row">
+        <p role="alert">{launchError}</p>
+        <button type="button" onClick={() => void refreshLaunches()}>重试运行状态</button>
+      </div>}
       {view.kind !== "edit" && <p role="alert" className="feedback">{error?.message}</p>}
 
       {view.kind === "grid" && (
@@ -188,6 +241,8 @@ export function Library({ visible }: { visible: boolean }) {
                   <strong>{work.title}</strong>
                   <span>{progressLabels[work.progress as keyof typeof progressLabels]}</span>
                 </button>
+                <LaunchControl state={launchStates[work.id]} title={work.title} start={() => start(work)}
+                  busy={busy || Boolean(launchError)} />
                 <div className="row card-actions">
                   <button type="button" aria-pressed={work.favorite} disabled={busy}
                     aria-label={`收藏 ${work.title}`} onClick={() => toggleFavorite(work)}>收藏</button>
@@ -195,7 +250,7 @@ export function Library({ visible }: { visible: boolean }) {
                     onClick={() => open(work.id, "edit")}>编辑</button>
                   <details>
                     <summary aria-label={`${work.title} 的更多操作`}>更多</summary>
-                    <button type="button" disabled={busy} onClick={() => confirmDelete(work)}>删除作品</button>
+                    <button type="button" disabled={busy || launchPresentation(launchStates[work.id]).locked} onClick={() => confirmDelete(work)}>删除作品</button>
                   </details>
                 </div>
               </li>)}
@@ -206,6 +261,7 @@ export function Library({ visible }: { visible: boolean }) {
 
       {view.kind === "edit" && selected && (
         <WorkForm key={selected.id} work={selected} error={error} busy={busy} save={save}
+          pathLocked={launchPresentation(launchStates[selected.id]).locked}
           cancel={() => show({ kind: "detail", id: selected.id })} />
       )}
 
@@ -235,6 +291,8 @@ export function Library({ visible }: { visible: boolean }) {
               {selected.vndb && <VNDBFields value={selected.vndb} />}
             </dl>
           </div>
+          <LaunchControl state={launchStates[selected.id]} title={selected.title} start={() => start(selected)}
+            busy={busy || Boolean(launchError)} detailed />
           <div className="row detail-actions">
             <button type="button" disabled={busy} onClick={() => show({ kind: "edit", id: selected.id })}>编辑作品</button>
             <button type="button" disabled={busy}
@@ -242,7 +300,7 @@ export function Library({ visible }: { visible: boolean }) {
             <button type="button" disabled={busy} onClick={() => toggleFavorite(selected)}>
               {selected.favorite ? "取消收藏" : "收藏作品"}
             </button>
-            <button type="button" disabled={busy} onClick={() => confirmDelete(selected)}>删除作品</button>
+            <button type="button" disabled={busy || launchPresentation(launchStates[selected.id]).locked} onClick={() => confirmDelete(selected)}>删除作品</button>
           </div>
         </>
       )}

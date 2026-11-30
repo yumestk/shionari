@@ -13,3 +13,8 @@ import "../github.com/wailsapp/wails/v3/internal/eventcreate.js";
  */
 export const ImportExeDrop = "import:exe-drop";
 
+/**
+ * Name of the custom event "launch:changed".
+ */
+export const LaunchChanged = "launch:changed";
+

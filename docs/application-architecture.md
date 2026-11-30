@@ -1,6 +1,6 @@
 # Shionari 应用架构
 
-当前覆盖 Phase 1 骨架、Phase 2 本地游戏库和 Phase 3 VNDB 导入。`ADR 0001` 已接受。采用 Wails 3.1.0、Go、React/TypeScript、SQLite 与 modernc.org/sqlite。Phase 0.5 的 `spikes/` 供对照和独立验收。 [MVP 需求](mvp-scope.md) · [ADR 0001](adr/0001-desktop-stack.md)
+当前覆盖 Phase 1 骨架、Phase 2 本地游戏库和 Phase 3 VNDB 导入和 Phase 4A 本地启动。`ADR 0001` 已接受。采用 Wails 3.1.0、Go、React/TypeScript、SQLite 与 modernc.org/sqlite。Phase 0.5 的 `spikes/` 供对照和独立验收。 [MVP 需求](mvp-scope.md) · [ADR 0001](adr/0001-desktop-stack.md)
 
 ## 进程与依赖边界
 
@@ -77,6 +77,16 @@ spikes/                    Phase 0.5 的独立实验
 - HTTP 客户端请求超时 9 秒，查询串行且启动间隔至少 2 秒，收到 429 后遵守 `Retry-After`，缺少该响应头时暂停一分钟。当前官方限额为每五分钟 200 请求和每分钟一秒服务器执行时间，单请求执行上限三秒。应用使用有限字段和结果、接受服务器限流并避免自动重试。API 无需账号，按非商业使用条款接入。VNDB 数据库采用 ODbL，部分数据库内容采用 DbCL，简介与图片可能另有权利。本仓库和发布包不附送真实元数据或封面，界面标注来源及 VNDB ID。 [Kana 契约与使用条款](https://api.vndb.org/kana) · [VNDB 数据许可](https://vndb.org/d17) · [VNDB 上游数据库许可说明](https://g.blicky.net/vndb.git/plain/util/dump/README.txt?h=2.29)
 - 缩略图使用短期本机资源句柄，HTTP 响应禁止缓存。只有有投票且 `image.sexual` 小于 1 的封面可预览或下载。Go 只接受 Kana 返回的 `https://t.vndb.org` 封面路径，拒绝重定向、异常主机与任意前端 URL，限制并发和字节，复用本地封面校验。简介移除常见格式标记和剧透块，剩余内容以纯文本渲染。
 - `SaveImport` 提交作品、VNDB 元数据及可选 EXE。路径疑似重复时可打开已有作品或确认继续独立保存。详情页 `LinkVNDB` 只更新资料元数据与用户勾选的标题、简介。封面在资料提交后独立下载并经原有事务置换，失败返回部分成功和明确提示。 [数据模型](data-model.md#phase-3-vndb-元数据与导入)
+
+## Phase 4A 本地启动与进程归属
+
+1. 卡片或详情发起 `StartGame`。Go 在 SQLite 立即写事务内重读作品和 EXE，为该作品写入唯一启动占位并提交。更新路径和删除在各自事务内检查同一占位，另一 Shionari 实例也受约束。保存其他资料仍可进行。相同 EXE 的不同作品分别占位、创建独立 Job，Shionari 不合并记录。游戏自行实施的单实例行为超出此边界。
+2. Windows 层再次校验已锁定的路径，以 EXE 目录为工作目录。传入明确的应用路径和 Windows 转义后的命令行，挂起创建进程，将它分配给本次随机命名的 Job。成功分配后在恢复线程前记录初始进程的 PID 和创建 FILETIME，然后恢复线程。确认恢复后标记为运行。
+3. 创建线程和初始进程 HANDLE 由启动代码关闭。恢复前失败只补偿刚创建且由原始 HANDLE 确认归属的进程，等待终止确认后才解除占位。补偿或提交结果不确定时保留占位。Job HANDLE 移交给 Go 监视器，观察到 Job 活动进程为零或应用关闭时释放。Job 关闭不会终止游戏。启动器退出且 Job 仍有活动进程时，作品继续运行。
+4. 初始进程身份由 PID 与创建 FILETIME 共同确认。重开可只按持久化的随机 Job 名尝试打开原 Job，验证尚存的初始进程确在 Job 中。已退出或被复用的初始 PID 不影响对已打开原 Job 内子进程的观察。仅实际读到 Job 活动进程为零才能清除运行占位。打不开或无法查询原 Job 时显示跟踪中断并防止重启，Windows 可能在最后一个用户 HANDLE 关闭后无法再按名称打开该对象。不会扫描或按名称认领外部进程。已有启动器可将工作交给外部代理，提权或离开 Job 的链路不在本轮跟踪承诺内。
+5. 进程创建无法和 SQLite 原子提交。创建进程到保存身份之间崩溃，可能遗留未恢复的挂起进程。已分配到恢复结果写库之间崩溃，也可能无法确认是否执行过。两种情况保留不确定占位，不自行认定退出、终止或重启。监控用单循环采样并通知前端重读 Go 状态。安装状态、运行状态和游玩进度分别维护。
+
+[Microsoft Job Objects](https://learn.microsoft.com/en-us/windows/win32/procthread/job-objects) · [Windows 内核对象命名空间](https://learn.microsoft.com/en-us/windows/win32/termserv/kernel-object-namespaces)
 
 ## 文件选择取消
 

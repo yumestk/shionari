@@ -7,6 +7,9 @@ import { Call as $Call, CancellablePromise as $CancellablePromise } from "@wails
 
 // eslint-disable-next-line @typescript-eslint/ban-ts-comment
 // @ts-ignore: Unused imports
+import * as launch$0 from "./internal/launch/models.js";
+// eslint-disable-next-line @typescript-eslint/ban-ts-comment
+// @ts-ignore: Unused imports
 import * as library$0 from "./internal/library/models.js";
 // eslint-disable-next-line @typescript-eslint/ban-ts-comment
 // @ts-ignore: Unused imports
@@ -40,6 +43,10 @@ export function InspectEXE(source: string): $CancellablePromise<$models.EXESelec
     return $Call.ByID(2575231701, source);
 }
 
+export function LaunchStatuses(): $CancellablePromise<launch$0.Status[] | null> {
+    return $Call.ByID(2110370980);
+}
+
 export function LinkVNDB(id: string, ticket: string, useTitle: boolean, useSynopsis: boolean, downloadCover: boolean): $CancellablePromise<$models.ImportResult> {
     return $Call.ByID(2946159415, id, ticket, useTitle, useSynopsis, downloadCover);
 }
@@ -66,6 +73,10 @@ export function SearchVNDB(term: string): $CancellablePromise<vndb$0.Candidate[]
 
 export function SetFavorite(id: string, favorite: boolean): $CancellablePromise<library$0.WorkSummary> {
     return $Call.ByID(3182990819, id, favorite);
+}
+
+export function StartGame(id: string): $CancellablePromise<void> {
+    return $Call.ByID(3309891005, id);
 }
 
 export function UpdateWork(id: string, input: library$0.WorkInput): $CancellablePromise<library$0.WorkSummary> {

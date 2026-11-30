@@ -9,6 +9,7 @@ declare module "@wailsio/runtime" {
     namespace Events {
         interface CustomEvents {
             "import:exe-drop": string[] | null;
+            "launch:changed": boolean;
         }
     }
 }

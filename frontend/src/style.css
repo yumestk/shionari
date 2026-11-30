@@ -201,3 +201,11 @@ button.danger { color: #922017; border-color: #b42318; }
 .vndb-candidates .cover { font-size: .8rem; align-self: start; }
 .import-option { display: block; margin-block: .5rem; }
 .import-option p { overflow-wrap: anywhere; }
+
+.launch-control {
+  margin: .2rem .5rem .5rem;
+  color: #494949;
+  overflow-wrap: anywhere;
+}
+.launch-detail { margin-inline: 0; }
+.launch-detail p { margin-block-start: .25rem; }

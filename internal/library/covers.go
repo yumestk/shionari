@@ -195,6 +195,13 @@ func (l *Library) changeCover(ctx context.Context, workID string, ref *string, d
 		}
 	}
 	if deleting {
+		locked, err := launchOccupied(ctx, tx, id)
+		if err != nil {
+			return WorkSummary{}, err
+		}
+		if locked {
+			return WorkSummary{}, ErrLaunchOccupied
+		}
 		if _, err := tx.ExecContext(ctx, "DELETE FROM works WHERE id = ?", id); err != nil {
 			return WorkSummary{}, err
 		}
