@@ -1,0 +1,29 @@
+=== RUN   TestNativeTreeAndIsolation
+--- PASS: TestNativeTreeAndIsolation (0.94s)
+=== RUN   TestNativeX86
+--- PASS: TestNativeX86 (0.75s)
+=== RUN   TestNativeFailureAndCleanup
+=== RUN   TestNativeFailureAndCleanup/assignment
+=== RUN   TestNativeFailureAndCleanup/identity_commit
+--- PASS: TestNativeFailureAndCleanup (0.76s)
+    --- PASS: TestNativeFailureAndCleanup/assignment (0.75s)
+    --- PASS: TestNativeFailureAndCleanup/identity_commit (0.00s)
+=== RUN   TestNativePIDIdentity
+--- PASS: TestNativePIDIdentity (0.00s)
+=== RUN   TestNativeManagerHelper
+    platform_windows_test.go:243: helper process only
+--- SKIP: TestNativeManagerHelper (0.00s)
+=== RUN   TestNativeManagerExit
+=== RUN   TestNativeManagerExit/normal
+=== RUN   TestNativeManagerExit/crash
+--- PASS: TestNativeManagerExit (1.60s)
+    --- PASS: TestNativeManagerExit/normal (0.80s)
+    --- PASS: TestNativeManagerExit/crash (0.80s)
+=== RUN   TestNativeNamedReopen
+--- PASS: TestNativeNamedReopen (0.75s)
+=== RUN   TestReservationAcrossInstancesAndMutations
+--- PASS: TestReservationAcrossInstancesAndMutations (0.04s)
+=== RUN   TestRecoveryAndFailedLaunch
+--- PASS: TestRecoveryAndFailedLaunch (0.03s)
+PASS
+LASTEXITCODE=0

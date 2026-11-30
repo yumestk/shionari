@@ -1,0 +1,103 @@
+{
+  "migration": {
+    "schema_before": 3,
+    "schema_after": 4,
+    "works_count": 11,
+    "actual_phase3_works": 5,
+    "all_existing_fields_identical": true,
+    "covers": [
+      "f50dca48a6f2e38278168d287882af31b91a4e60c0e36296e2c297c9de5ecf32",
+      "63c3d779b6dece534242fa7cfa4724c91f3d2f1c63ecb91572ea21401daf3e2f"
+    ],
+    "initial_launches": 0
+  },
+  "final": {
+    "schema": 4,
+    "work_count": 12,
+    "synthetic_works": [
+      {
+        "work": 6,
+        "title": "4A A 树跟踪（QA改名）",
+        "progress": "playing",
+        "favorite": true,
+        "relative_executable": "深海 日本語/起動 ファイル.exe"
+      },
+      {
+        "work": 7,
+        "title": "4A B x86",
+        "progress": "playing",
+        "favorite": true,
+        "relative_executable": "x86 小小の作品/起動 ファイル.exe"
+      },
+      {
+        "work": 8,
+        "title": "4A C 正常重开",
+        "progress": "playing",
+        "favorite": true,
+        "relative_executable": "恢复 工作目录/起動 ファイル.exe"
+      },
+      {
+        "work": 9,
+        "title": "4A D 中断边界",
+        "progress": "playing",
+        "favorite": true,
+        "relative_executable": "崩溃 自然退出/起動 ファイル.exe"
+      },
+      {
+        "work": 10,
+        "title": "4A 无路径",
+        "progress": "unplayed",
+        "favorite": false,
+        "relative_executable": null
+      },
+      {
+        "work": 11,
+        "title": "4A 无效路径",
+        "progress": "unplayed",
+        "favorite": false,
+        "relative_executable": "恢复 工作目录/起動 ファイル.exe"
+      },
+      {
+        "work": 12,
+        "title": "4A A2 同路径",
+        "progress": "unplayed",
+        "favorite": false,
+        "relative_executable": "深海 日本語/起動 ファイル.exe"
+      }
+    ],
+    "launches": [
+      {
+        "work": 9,
+        "token_prefix": "e1be84d90131",
+        "phase": "running",
+        "owner_pid": 35736,
+        "owner_filetime": 134405166734401109,
+        "root_pid": 44264,
+        "root_filetime": 134405166955597721
+      }
+    ],
+    "natural_exit_release_marker_exists": false
+  },
+  "fixture_sha256": [
+    {
+      "case": "4A A 树跟踪",
+      "before": "f8e69b6a8608d76dd18076b76c855c65b0d96157018222fa2a80cb7c6ac2820e",
+      "after": "f8e69b6a8608d76dd18076b76c855c65b0d96157018222fa2a80cb7c6ac2820e"
+    },
+    {
+      "case": "4A B x86",
+      "before": "4e31ba723c06b3403b0dd4a335d2c82799f04039b4543da6fcadd09e0bc7ffd0",
+      "after": "4e31ba723c06b3403b0dd4a335d2c82799f04039b4543da6fcadd09e0bc7ffd0"
+    },
+    {
+      "case": "4A C 正常重开",
+      "before": "f8e69b6a8608d76dd18076b76c855c65b0d96157018222fa2a80cb7c6ac2820e",
+      "after": "f8e69b6a8608d76dd18076b76c855c65b0d96157018222fa2a80cb7c6ac2820e"
+    },
+    {
+      "case": "4A D 中断边界",
+      "before": "f8e69b6a8608d76dd18076b76c855c65b0d96157018222fa2a80cb7c6ac2820e",
+      "after": "f8e69b6a8608d76dd18076b76c855c65b0d96157018222fa2a80cb7c6ac2820e"
+    }
+  ]
+}

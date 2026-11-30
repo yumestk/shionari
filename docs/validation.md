@@ -301,3 +301,66 @@ f50dca48a6f2e38278168d287882af31b91a4e60c0e36296e2c297c9de5ecf32
 - 完成联网导入后的游戏库。 [游戏库](evidence/phase-3-windows/windows-library.png)
 
 **本轮结论为已执行用例 PASS，覆盖未齐。** 资源管理器跨窗口拖放和宿主机真实断网仍为 NOT TESTED，不计为通过。
+
+## Phase 4A · Windows 本地启动与进程归属
+
+2026-11-30，Windows 11 家庭中文版 x64 25H2（OS Build `26200.9974`），系统 WebView2 Runtime `158.0.4370.45`。在非管理员 PowerShell 和普通桌面会话（Session 1）中先执行随包原生测试，再运行预发布包的生产窗口。所有管理器使用同一独立临时 `SHIONARI_DATA_DIR`。迁移样本来自上轮 Phase 3 QA 数据库的副本，启动目标使用带 Unicode 和空格路径的合成 fixture。 [Phase 4A 交接](development.md#当前交接--phase-4a-本地启动与进程归属)
+
+验收源码 `e75b881905be773188e86e570a3e4520e002a478`。`phase-4a-local-launch` 标签解析为该提交，验收开始时的 `main` 为 `a5027e4d9059221d21c7d4347aeeee8eb0104328`。下载后实算 ZIP 与四个 EXE 的 SHA-256，均与交接值及相应的随包清单条目一致，清单中的 README 也校验通过。 [GitHub 预发布包](https://github.com/yumestk/shionari/releases/tag/phase-4a-local-launch)
+
+| 产物 | Windows 实算 SHA-256 |
+| --- | --- |
+| `shionari-phase4a-windows-x64.zip` | `b752d939654ab56981e4cede2651338bffd1c83933ccd6ce4991a802b59c5ee2` |
+| `shionari.exe` | `5ee2908b4d69a0c8679e29e4cdba6eff7f53b4b398cbc47109332c2486448da1` |
+| `launch-tests-x64.exe` | `21926ef49220078dea5896fa4d1cb60110a432c0d993ef873ad64e35ab7af76b` |
+| `launch-fixture-x64.exe` | `f8e69b6a8608d76dd18076b76c855c65b0d96157018222fa2a80cb7c6ac2820e` |
+| `launch-fixture-x86.exe` | `4e31ba723c06b3403b0dd4a335d2c82799f04039b4543da6fcadd09e0bc7ffd0` |
+
+### Windows 随包原生测试
+
+执行 `launch-tests-x64.exe -test.v -test.count=1 -test.timeout=3m`。整体输出 `PASS`、退出码 `0`。八项独立测试通过。顶层 `TestNativeManagerHelper` 是子进程入口，按测试程序预期跳过。 [原生测试完整输出](evidence/phase-4a-windows/native-tests.log)
+
+| 原生用例 | 实际结果 |
+| --- | --- |
+| `TestNativeTreeAndIsolation` | PASS。Unicode／空格路径、默认工作目录、两级后代、独立 Job 及同名外部进程隔离。 |
+| `TestNativeX86` | PASS。 |
+| `TestNativeFailureAndCleanup` | PASS。`assignment` 与 `identity_commit` 两个补偿子项均通过。 |
+| `TestNativePIDIdentity` | PASS。使用 Windows 进程句柄观测身份，PID 重用为测试模拟。 |
+| `TestNativeManagerExit` | PASS。测试管理器正常退出与强制退出两项均通过。 |
+| `TestNativeNamedReopen` | PASS。重新打开仍可观测的原命名 Job。 |
+| `TestReservationAcrossInstancesAndMutations` | PASS。在 Windows 上执行 SQLite 服务测试，以模拟 Win32 启动阶段覆盖启动占位并发以及修改与删除保护。 |
+| `TestRecoveryAndFailedLaunch` | PASS。 |
+
+### 生产窗口实机结果
+
+| 用例 | 结果 | 实际观测 |
+| --- | --- | --- |
+| SQLite v3 → v4 与旧档案 | PASS | 首开迁移前后均为 11 条，其中 5 条来自 Phase 3 QA，6 条为迁移前置入的 QA 作品。逐条对照 ID、标题、简介、进度、收藏、创建时间、启动路径、VNDB 字段与封面引用，值一致。两个封面文件可读并取到 SHA-256。迁移后的 `launches` 初始为零条。 |
+| 无路径、失效路径与修复 | PASS | 无路径作品显示「未配置启动路径」，缺失 EXE 显示「启动路径失效」，两者均没有启动入口。用编辑页把缺失路径改为已核验的合成 EXE，保存成功并出现「启动游戏」。 |
+| x64 Unicode 路径、默认工作目录与多级跟踪 | PASS | 从卡片启动 `深海 日本語\起動 ファイル.exe`。三条 marker 均为 `amd64`，工作目录均为 EXE 所在目录。根 PID `14576` 与中间 PID `18136` 已退出，末级 PID `12652` 仍在 Job，Job 计数为活动 1、累计 3。卡片和详情均显示「游戏运行中」。 |
+| x86 Unicode 路径、默认工作目录 | PASS | 从详情启动 `x86 小小の作品\起動 ファイル.exe`，marker 为 `386` 且工作目录匹配。首轮 PID `36192` 属于作品 7 的 Job，活动 1、累计 1，详情显示「游戏运行中」。 |
+| 重复点击与双实例状态 | PASS | 实例 PID `16532` 在卡片快速双击 A 后，SQLite 对作品 6 只出现一个占位，实际只出现一组归属 A 的进程。共享同一隔离库的第二个实例 PID `18992` 也显示「游戏运行中」，启动入口消失。原生并发测试另外覆盖同时争抢占位。 |
+| 运行中禁止改启动路径或删除 | PASS | 从第二实例看，作品 6 的删除按钮禁用，启动路径只读。只改标题后保存成功，作品 ID、启动路径、游玩进度「游玩中」和收藏保持原值。 |
+| 同一个 EXE、不同作品各自归属 | PASS | 手动添加 A2 时显式确认允许重复路径。A 和 A2 分属作品 6、12，分别从两个实例启动，根 PID 为 `14576`、`39580`。两组叶进程只属于各自 Job。仅释放 A 后，作品 6 占位清除，A2 叶 PID `40164` 继续运行。 |
+| 不同 EXE 并行及独立释放 | PASS | A（x64）和 B（x86）同时运行，叶 PID `6108`、`15720` 只属于各自 Job。仅释放 A 后，A 的启动入口恢复，B 仍显示「游戏运行中」，SQLite 继续保留 B 的占位。 |
+| 外部同名进程排除 | PASS | 单独从相同的合成 EXE 路径启动外部 Group `44908`。其叶 PID `27632` 与 A/A2 同时运行，Win32 `IsProcessInJob` 对作品 6、12 的 Job 均返回 false。 |
+| 管理器正常关闭、原 Job 可观测时重开 | PASS | 只留一个生产管理器，启动作品 8 后关窗，退出码 `0`。根 PID `42504` 已退出，叶 PID `18328` 仍活着且创建时间不变。该轮专门由只读 QA 观察器跨关窗保留原 Job HANDLE。重开显示「游戏运行中」，关闭观察器 HANDLE 后仍可追踪原成员。释放合成叶后，占位清除，启动入口恢复。 |
+| 正常关闭、无额外 Job 句柄时重开 | PASS | 在另一个隔离库副本中复测作品 8。管理器 PID `51124` 关窗退出码为 `0`。未跨关窗保留任何观察器 Job HANDLE，旧 Job 返回 Win32 `2`，叶 PID `20596` 仍存活，创建 FILETIME `134405171136370384` 不变。重开后显示「跟踪中断」。按 Group 精确释放该合成叶并确认退出。 |
+| 强制退出、游戏存活及失联恢复 | PASS | 核对并强制退出本轮专用管理器 PID `35736`（创建 FILETIME `134405166734401109`、Session 1、已持有进程 HANDLE、镜像路径为已校验的测试包），记录退出码 `-1`。没有额外观察器持有该 Job。作品 9 的叶 PID `49036` 继续存活且创建 FILETIME 仍为 `134405166956993620`。重开时原 Job `OpenJobObjectW` 返回 Win32 `2`，界面显示「跟踪中断」，禁用重复启动、改路径及删除。 |
+| 游戏自然退出后的恢复边界 | 已知设计限制，已实测 | 让作品 9 的叶进程按 fixture 配置约 45 秒自然退出，期间未写 Group 的 release 文件。确认叶 PID `49036` 已消失后再次关闭并重开管理器。原 Job 仍不可查询，作品 9 仍显示「跟踪中断」，没有启动入口，启动路径仍只读，删除仍禁用。SQLite 同一行的 token、`phase=running`、owner/root PID 和创建时间均未变。本轮保留原占位。 |
+| 合成 EXE 完整性及进程清理 | PASS | 四份启动 fixture 前后哈希完全相同。八个隔离管理器均已退出，两轮最后一次观测均没有存活的本轮 fixture。主验收 SQLite 仅剩作品 9 的预期占位。 |
+
+### 失败、设计限制及未验证项
+
+已执行的验收场景无产品 **FAIL**。首条恢复分支错误出现在强制退出后，作品 9 的原 Job 查询返回 `OpenJobObjectW → Win32 2 (ERROR_FILE_NOT_FOUND)`，当时叶进程仍存活。重开的生产窗口显示「无法确认完整进程归属。为避免重复启动，已保留启动占位。」。叶进程随后退出，但原 Job 仍不可查询。持久化阶段仍为 `running`，界面按当前观测显示「跟踪中断」。只有对原 Job 的可靠零成员观测才可清除占位，因此这一状态可能持续占用该作品，连带阻止再次启动、改路径和删除。本轮未观测到该设计边界之外的异常。 [启动架构](application-architecture.md#phase-4a-本地启动与进程归属) · [启动占位数据模型](data-model.md#phase-4a-启动占位)
+
+| 未验证项 | 结果 | 覆盖边界 |
+| --- | --- | --- |
+| 两个生产窗口在同一瞬间发起同一作品的启动请求 | NOT TESTED | 生产窗口实际覆盖快速双击及双实例共享状态与限制。同时争抢 SQLite 占位由 Windows 随包原生测试覆盖。 |
+| 真实游戏、提权启动器及进程经外部代理启动 | NOT TESTED | 本轮启动目标全部为 QA 自建 fixture。 |
+
+### 验收证据
+
+- 原生测试输出和八次生产管理器的 PID、FILETIME、退出码与 WebView2 日志。 [原生测试](evidence/phase-4a-windows/native-tests.log) · [管理器日志](evidence/phase-4a-windows/manager-exits.log)
+- SQLite 只读占位快照、fixture 的 PID／父 PID／架构／工作目录、Job 活动成员数及 Win32 成员检查。JSONL 中只保留 token 前缀和镜像路径匹配结果。历史 marker 的 PID 有时被另一进程重用，镜像不匹配的记录未作为 fixture 存活证据。 [Job 与进程观测](evidence/phase-4a-windows/job-and-process-observations.jsonl) · [迁移、最终 SQLite 状态及复核哈希](evidence/phase-4a-windows/sqlite-and-fixtures.json)
+- Windows「截图工具」全屏原始 PNG。第一张显示 A、B 并行运行及 C 可启动。第二张在 D 的叶进程自然退出并再次重开后截取，仍显示「跟踪中断」。 [并行运行](evidence/phase-4a-windows/parallel-running.png) · [自然退出后的跟踪中断](evidence/phase-4a-windows/tracking-interrupted.png)
