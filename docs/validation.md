@@ -190,3 +190,55 @@ ROUND=2 EXITCODE=0
 - 深色重开后，显示红色边框、空白校验反馈及两条已持久化作品。 [深色桌面原图](evidence/phase-1-windows-render-fix/windows-dark.png)
 
 **本轮渲染复验结论为 PASS。** 上方首次实机验收的 FAIL 仍对应旧产物 `cddf726`。本次结果确认修复包在所测环境的可读性，原版根因仍未确认。
+
+## Phase 2 本地游戏库实机验收
+
+验收日期为 2026-11-29 至 2026-11-30（UTC+8）。目标机为 Windows 11 家庭中文版 x64 25H2，Build 26200.9974，WebView2 Runtime 158.0.4370.45。所有进程均使用普通用户令牌和桌面 Session 1。用 Phase 1 实机程序从空目录创建旧库，Phase 2 使用同一 `SHIONARI_DATA_DIR`。库、封面和五个合成原始文件均在独立临时目录，数据库检查使用 Windows 自带 SQLite 的只读接口。下列结果来自 Windows 实际应用窗口、进程日志和文件检查。 [开发交接](development.md)
+
+目标标签 `phase-2-local-library` 解析到源码 `04ea33bb56b9989e38b193c8170927dd2a057097`。Phase 1 对照使用 `phase-1-windows-render-fix`。下载两个 ZIP 并逐一计算 ZIP 与解压后 EXE 的 SHA-256，均与交接记录一致。 [Phase 1 预发布](https://github.com/yumestk/shionari/releases/tag/phase-1-windows-render-fix) · [Phase 2 预发布](https://github.com/yumestk/shionari/releases/tag/phase-2-local-library)
+
+| 产物 | 结果 | 实测 SHA-256 |
+| --- | --- | --- |
+| Phase 1 `shionari-phase1-windows-render-fix-x64.zip` | PASS | `750cb5cbdf1b229019103b70555e57f7b68669bb7633ff40299dda61f37687b6` |
+| Phase 1 `shionari.exe` | PASS | `e95ab4bcffb46e87c46a10c96af148f252df4377d6927e99097877b1360347e8` |
+| Phase 2 `shionari-phase2-windows-x64.zip` | PASS | `9d97cf631ef5fa010d7f7f9b697a45fc6600fb56bf7f3d0903336dea11054e56` |
+| Phase 2 `shionari.exe` | PASS | `20721ceae7fc261c00c03ead54bf9a0f7937f26744cc16465fe78136b6aa207f` |
+
+### 实机用例
+
+| 用例 | 结果 | 实际证据 |
+| --- | --- | --- |
+| Phase 1 旧库增量迁移 | PASS | `PRAGMA user_version` 从 `1` 升到 `2`。旧作品迁移前后 ID `1`、标题「旧库 潮鳴り」、创建时间 `1795965719871` 与完整启动路径逐项相同。首次打开详情，原路径可读，新字段为未游玩、未收藏、无封面。 |
+| 新增、空白拒绝、详情及收藏 | PASS | 新增 `Alpha 10`（游玩中）、`Alpha 2`（已通关）、`同じ海`（已搁置），对后两项收藏后相应进度保持不变。空白提交显示「请输入有效的作品名称。」，新增结束后 SQLite 恰有四条。卡片和详情状态一致。 |
+| 五类筛选 | PASS | 全部 4 条。未游玩只有旧库作品，游玩中只有 Alpha 10，已通关只有 Alpha 2，收藏只有 Alpha 2 和同じ海。 |
+| 搜索和两种排序 | PASS | 搜索小写 `alpha` 返回两部 Alpha 作品，名称排序时 Alpha 2 在 Alpha 10 前。清空搜索恢复四条。最近添加顺序为同じ海、Alpha 2、Alpha 10、旧库 潮鳴り。 |
+| 更新简介和路径 | PASS | 从卡片编辑旧作品，详情显示「Windows QA 作品简介 日本語」及新路径 `C:\作品\潮鳴り\別の 起動.exe`。再次保存空路径后详情显示「未设置」，SQLite 查询确认路径为 `NULL`，ID 仍为 `1`。删除测试前重新关联合成源 EXE。 |
+| Windows 原生选图成功 | PASS | 选「蓝色封面.png」后实际显示蓝色封面和「已保存封面。」。 |
+| Windows 原生选图 Esc | PASS | 再次打开原生对话框后按 Esc，对话框关闭，蓝色封面保留，界面无业务错误。 |
+| 选中后图片校验失败 | PASS | 原生对话框成功选中内容为纯文本的「无效.png」，随后应用显示「请选择有效的 JPEG、PNG 或 WebP 静态图片。」。蓝色受管副本仍在，哈希与源 PNG 一致。 |
+| 原生对话框本身的非取消错误 | NOT TESTED | Windows 实机未自然触发对话框 API 故障。上述无效 PNG 是选中后应用校验。开发端注入测试不计入本表。 |
+| 更换封面与重开回读 | PASS | 更换「橙色封面.jpg」后显示橙色，`covers` 中仅余一个 `.jpeg` 受管副本，哈希与源 JPG 一致。临时改名源 JPG 后重开，游戏库卡片及详情仍显示橙色。源 JPG 已恢复原名。 |
+| 受管副本缺失与恢复 | PASS | 仅把受管副本移出隔离库，重启后卡片和详情均显示「无封面」。重新选择原始 JPG 后显示恢复，提示「已保存封面。」。 |
+| 移除封面 | PASS | 执行「移除封面」后显示「已移除封面。」和「无封面」。作品 ID `1` 仍在，`covers` 文件数由 `1` 变为 `0`。 |
+| 取消与确认删除 | PASS | 重新加蓝色封面并关联源 EXE 后，选「保留作品」确认 ID `1` 和一个受管封面仍在。再次确认删除，返回列表并提示「已删除作品档案。」。SQLite 剩余 ID `2`、`3`、`4`，旧作品启动配置和受管封面均已清理。 |
+| 源游戏、图片和存档保护 | PASS | 删除前作品实际关联自建 `起動 ファイル.exe`。删除落盘后，对合成 EXE、存档、蓝色 PNG、橙色 JPG 和无效 PNG 逐一复算，五个 SHA-256 全部与测试前一致。 |
+| 浅色与深色渲染 | PASS | 两种 Windows 模式均实际启动过，普通与最大化窗口的标题、表单、校验、四卡网格、详情、删除确认和键盘焦点可读。系统标题栏随主题变化，WebView 保持浅底深字。测试结束恢复 `Custom.theme`，应用和系统浅色模式值均为 `1`，与测试前一致。 |
+
+### 数据及退出证据
+
+迁移前后旧路径均为隔离目录下的 `originals\起動 ファイル.exe`。确认删除后 SQLite 仍为 v2，`launch_configs` 计数为 `0`，`covers` 内文件计数为 `0`。剩余作品的原始 ID 和状态如下：
+
+| ID | 标题 | 游玩进度 | 收藏 |
+| --- | --- | --- | --- |
+| `2` | Alpha 10 | `playing` | `0` |
+| `3` | Alpha 2 | `completed` | `1` |
+| `4` | 同じ海 | `on_hold` | `1` |
+
+Phase 1 建库进程退出码为 `0`。Phase 2 的迁移首轮、检索与封面轮、源图改名重开、深色缺失复验、最终删除轮共五个进程，退出码均为 `0`。各轮 stderr 只记录 `[WebView2] Environment created successfully`。本轮未观察到产品失败日志。主动取消无业务错误，无效图片的反馈与预期一致。
+
+### Windows 原生截图
+
+- 浅色系统下作品详情、已保存提示和橙色封面。 [作品详情原图](evidence/phase-2-windows/windows-light-detail.png)
+- 深色系统下四部作品游戏库、收藏状态、橙色封面与键盘焦点。 [游戏库原图](evidence/phase-2-windows/windows-dark-library.png)
+
+**本轮 Phase 2 Windows 验收结论为 PASS。** 原生对话框非取消故障未在实机触发。
