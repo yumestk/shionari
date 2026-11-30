@@ -190,3 +190,24 @@ func (app *App) StartGame(ctx context.Context, id string) error {
 		return appError{Code: "LAUNCH_FAILED", Message: "游戏启动或跟踪失败。请查看当前运行状态、EXE 路径和诊断日志。"}
 	}
 }
+
+func (app *App) RecoverLaunch(ctx context.Context, id, expected string, confirmed, restarted bool) (string, error) {
+	if app.runner == nil {
+		return "", unavailableAtStartup()
+	}
+	reason, err := app.runner.Recover(ctx, id, expected, confirmed, restarted)
+	switch {
+	case err == nil:
+		return reason, nil
+	case errors.Is(err, library.ErrLaunchChanged):
+		return "", appError{Code: "LAUNCH_CHANGED", Message: "启动占位已经变化。请重新检查后再操作。"}
+	case errors.Is(err, launch.ErrRecoveryBlocked),
+		errors.Is(err, launch.ErrRecoveryConfirmation),
+		errors.Is(err, launch.ErrRecoveryRestart),
+		errors.Is(err, launch.ErrUnsupported),
+		errors.Is(err, launch.ErrClosing):
+		return "", appError{Code: "LAUNCH_RECOVERY_BLOCKED", Message: err.Error()}
+	default:
+		return "", operationError(err, "无法解除启动占位，请重新检查。")
+	}
+}

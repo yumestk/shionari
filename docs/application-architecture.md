@@ -1,6 +1,6 @@
 # Shionari 应用架构
 
-当前覆盖 Phase 1 骨架、Phase 2 本地游戏库和 Phase 3 VNDB 导入和 Phase 4A 本地启动。`ADR 0001` 已接受。采用 Wails 3.1.0、Go、React/TypeScript、SQLite 与 modernc.org/sqlite。Phase 0.5 的 `spikes/` 供对照和独立验收。 [MVP 需求](mvp-scope.md) · [ADR 0001](adr/0001-desktop-stack.md)
+当前覆盖 Phase 1 骨架、Phase 2 本地游戏库和 Phase 3 VNDB 导入和 Phase 4A 本地启动及恢复。`ADR 0001` 已接受。采用 Wails 3.1.0、Go、React/TypeScript、SQLite 与 modernc.org/sqlite。Phase 0.5 的 `spikes/` 供对照和独立验收。 [MVP 需求](mvp-scope.md) · [ADR 0001](adr/0001-desktop-stack.md)
 
 ## 进程与依赖边界
 
@@ -83,10 +83,19 @@ spikes/                    Phase 0.5 的独立实验
 1. 卡片或详情发起 `StartGame`。Go 在 SQLite 立即写事务内重读作品和 EXE，为该作品写入唯一启动占位并提交。更新路径和删除在各自事务内检查同一占位，另一 Shionari 实例也受约束。保存其他资料仍可进行。相同 EXE 的不同作品分别占位、创建独立 Job，Shionari 不合并记录。游戏自行实施的单实例行为超出此边界。
 2. Windows 层再次校验已锁定的路径，以 EXE 目录为工作目录。传入明确的应用路径和 Windows 转义后的命令行，挂起创建进程，将它分配给本次随机命名的 Job。成功分配后在恢复线程前记录初始进程的 PID 和创建 FILETIME，然后恢复线程。确认恢复后标记为运行。
 3. 创建线程和初始进程 HANDLE 由启动代码关闭。恢复前失败只补偿刚创建且由原始 HANDLE 确认归属的进程，等待终止确认后才解除占位。补偿或提交结果不确定时保留占位。Job HANDLE 移交给 Go 监视器，观察到 Job 活动进程为零或应用关闭时释放。Job 关闭不会终止游戏。启动器退出且 Job 仍有活动进程时，作品继续运行。
-4. 初始进程身份由 PID 与创建 FILETIME 共同确认。重开可只按持久化的随机 Job 名尝试打开原 Job，验证尚存的初始进程确在 Job 中。已退出或被复用的初始 PID 不影响对已打开原 Job 内子进程的观察。仅实际读到 Job 活动进程为零才能清除运行占位。打不开或无法查询原 Job 时显示跟踪中断并防止重启，Windows 可能在最后一个用户 HANDLE 关闭后无法再按名称打开该对象。不会扫描或按名称认领外部进程。已有启动器可将工作交给外部代理，提权或离开 Job 的链路不在本轮跟踪承诺内。
+4. 初始进程身份由 PID 与创建 FILETIME 共同确认。重开可只按持久化的随机 Job 名尝试打开原 Job，验证尚存的初始进程确在 Job 中。已退出或被复用的初始 PID 不影响对已打开原 Job 内子进程的观察。自动清除占位要求原 Job 的零活动成员证据。打不开或无法查询原 Job 时显示跟踪中断并阻止再次启动，符合下文条件时可人工解除。Windows 可能在最后一个用户 HANDLE 关闭后无法再按名称打开该对象。不会扫描或按名称认领外部进程。已有启动器可将工作交给外部代理，提权或离开 Job 的链路不在本轮跟踪承诺内。
 5. 进程创建无法和 SQLite 原子提交。创建进程到保存身份之间崩溃，可能遗留未恢复的挂起进程。已分配到恢复结果写库之间崩溃，也可能无法确认是否执行过。两种情况保留不确定占位，不自行认定退出、终止或重启。监控用单循环采样并通知前端重读 Go 状态。安装状态、运行状态和游玩进度分别维护。
 
 [Microsoft Job Objects](https://learn.microsoft.com/en-us/windows/win32/procthread/job-objects) · [Windows 内核对象命名空间](https://learn.microsoft.com/en-us/windows/win32/termserv/kernel-object-namespaces)
+
+## Phase 4A.1 启动占位恢复
+
+Windows 验收记录 `6ff1fb5` 中最后一个 Job HANDLE 关闭后，按名称打开原 Job 返回 Win32 2，当时末级子进程仍然存活。通过同一 Job HANDLE 查询到活动成员为零才能作为所有可归属成员退出的证据。PID 与创建时间只识别初始进程。它已退出或 PID 已被复用时，后代仍可能继续运行。 [Windows 实机证据](validation.md#phase-4a--windows-本地启动与进程归属) · [Microsoft Job Objects](https://learn.microsoft.com/en-us/windows/win32/procthread/job-objects)
+
+- `starting` 与 `assigned` 阶段仍可能创建进程或恢复线程。只有可靠确认原启动者已退出才继续评估恢复；启动者身份不可读时保留占位。已分配但未确认恢复的活跃 Job 仍显示跟踪中断，进程可能处于挂起状态。已确认恢复的活跃 Job 正常跟踪。对身份完整的占位，可靠零成员且已知初始进程退出时可自动解除。
+- 原 Job 名称不存在且已知初始进程已退出或 PID 已复用时提供人工确认。原 Job 权限或查询异常、原 Job 有活跃成员，或已知初始进程仍存活、身份不可确认时拒绝解除。若崩溃发生在写入进程身份之前，缺失 Job 或零成员无法排除 Job 外的挂起进程。若用户需要解除，先重启 Windows，再明确确认没有游戏及启动器在运行。这里的重启由用户确认，应用没有用重启次数或时间推断进程退出。
+- 主动重新检查直接请求 Go 的最新状态。人工确认绑定当时的完整占位快照摘要。提交时采用 SQLite 立即写事务，重读占位，比较 token、阶段及双方进程身份，重新进行只读的 Win32 观测，再按同一行的完整条件删除。监视器的自动删除也匹配完整快照。旧操作不能清除后来的新占位。跨进程数据库写入可以串行化，外部进程和名称空间观测无法与数据库原子化。权限异常持续阻止解除。名称丢失时完全不可见的后代仍需用户核实。
+- 解除 IPC 区分 `job_empty` 和 `user_confirmed`。后者只释放应用的占位，始终保留中断语义，可以作为未来 4B 的显式恢复输入。两个分支都不会关闭游戏进程或立即启动游戏。
 
 ## 文件选择取消
 

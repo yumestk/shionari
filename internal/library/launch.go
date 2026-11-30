@@ -98,20 +98,78 @@ func (l *Library) ReleaseLaunch(ctx context.Context, token string) error {
 }
 
 func (l *Library) Launches(ctx context.Context) ([]Launch, error) {
-	rows, err := l.db.QueryContext(ctx, `
-		SELECT CAST(work_id AS TEXT), token, phase, owner_pid, owner_created, root_pid, root_created FROM launches ORDER BY work_id
-	`)
+	rows, err := l.db.QueryContext(ctx, "SELECT "+launchColumns+" FROM launches ORDER BY work_id")
 	if err != nil {
 		return nil, err
 	}
 	defer rows.Close()
 	launches := []Launch{}
 	for rows.Next() {
-		var run Launch
-		if err := rows.Scan(&run.WorkID, &run.Token, &run.Phase, &run.Owner.PID, &run.Owner.Created, &run.Root.PID, &run.Root.Created); err != nil {
+		run, err := scanLaunch(rows)
+		if err != nil {
 			return nil, err
 		}
 		launches = append(launches, run)
 	}
 	return launches, rows.Err()
+}
+
+// ErrLaunchChanged also covers a reservation already released by another observer.
+var ErrLaunchChanged = errors.New("launch reservation changed")
+
+const launchColumns = "CAST(work_id AS TEXT), token, phase, owner_pid, owner_created, root_pid, root_created"
+
+func scanLaunch(row interface{ Scan(...any) error }) (Launch, error) {
+	var run Launch
+	err := row.Scan(&run.WorkID, &run.Token, &run.Phase, &run.Owner.PID, &run.Owner.Created, &run.Root.PID, &run.Root.Created)
+	return run, err
+}
+
+// ReleaseObservedLaunch guards observations that were made outside a write transaction.
+func (l *Library) ReleaseObservedLaunch(ctx context.Context, run Launch) error {
+	return deleteObservedLaunch(ctx, l.db, run)
+}
+
+// CheckAndReleaseLaunch serializes the final read, non-mutating OS checks and deletion
+// with launch reservations, including those made by another manager instance.
+func (l *Library) CheckAndReleaseLaunch(ctx context.Context, workID string, check func(Launch) error) error {
+	id, err := parseID(workID)
+	if err != nil {
+		return err
+	}
+	tx, err := l.db.BeginTx(ctx, nil)
+	if err != nil {
+		return err
+	}
+	defer tx.Rollback()
+	run, err := scanLaunch(tx.QueryRowContext(ctx, "SELECT "+launchColumns+" FROM launches WHERE work_id=?", id))
+	if errors.Is(err, sql.ErrNoRows) {
+		return ErrLaunchChanged
+	}
+	if err != nil {
+		return err
+	}
+	if err := check(run); err != nil {
+		return err
+	}
+	if err := deleteObservedLaunch(ctx, tx, run); err != nil {
+		return err
+	}
+	return tx.Commit()
+}
+
+func deleteObservedLaunch(ctx context.Context, db interface {
+	ExecContext(context.Context, string, ...any) (sql.Result, error)
+}, run Launch) error {
+	result, err := db.ExecContext(ctx, `DELETE FROM launches
+		WHERE work_id=? AND token=? AND phase=? AND owner_pid=? AND owner_created=? AND root_pid=? AND root_created=?`,
+		run.WorkID, run.Token, run.Phase, run.Owner.PID, run.Owner.Created, run.Root.PID, run.Root.Created)
+	if err != nil {
+		return err
+	}
+	changed, err := result.RowsAffected()
+	if err == nil && changed == 0 {
+		return ErrLaunchChanged
+	}
+	return err
 }

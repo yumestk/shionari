@@ -18,3 +18,15 @@ export function launchPresentation(status?: Status) {
     default: return unavailable("运行状态未知", true);
   }
 }
+
+export type RecoveryReview = {
+  workId: string;
+  title: string;
+  expected: string;
+  requiresRestart: boolean;
+};
+
+export function confirmedRecovery(review: RecoveryReview | undefined, action: string, confirmed: boolean, restarted: boolean) {
+  if (!review || action !== "release" || !confirmed || (review.requiresRestart && !restarted)) return null;
+  return { workId: review.workId, expected: review.expected, restarted };
+}

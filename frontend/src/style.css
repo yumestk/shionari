@@ -209,3 +209,4 @@ button.danger { color: #922017; border-color: #b42318; }
 }
 .launch-detail { margin-inline: 0; }
 .launch-detail p { margin-block-start: .25rem; }
+.recovery-actions { margin-block-start: .25rem; }

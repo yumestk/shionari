@@ -26,10 +26,12 @@ var (
 )
 
 type Status struct {
-	WorkID       string `json:"workId"`
-	State        string `json:"state"`
-	Installation string `json:"installation"`
-	Detail       string `json:"detail"`
+	WorkID                  string `json:"workId"`
+	State                   string `json:"state"`
+	Installation            string `json:"installation"`
+	Detail                  string `json:"detail"`
+	RecoveryKey             string `json:"recoveryKey"`
+	RecoveryRequiresRestart bool   `json:"recoveryRequiresRestart"`
 }
 
 type identityState uint8
@@ -68,7 +70,11 @@ type Service struct {
 	view    map[string]observation
 }
 
-type observation struct{ state, detail string }
+type observation struct {
+	state, detail string
+	recoveryKey   string
+	restart       bool
+}
 
 func New(lib *library.Library, notify func()) *Service {
 	return newService(lib, nativePlatform(), notify)
@@ -177,6 +183,7 @@ func (s *Service) Statuses(ctx context.Context) ([]Status, error) {
 		}
 		if observed, ok := view[work.ID]; ok {
 			status.State, status.Detail = observed.state, observed.detail
+			status.RecoveryKey, status.RecoveryRequiresRestart = observed.recoveryKey, observed.restart
 		}
 		statuses = append(statuses, status)
 	}
@@ -236,46 +243,25 @@ func (s *Service) refresh(ctx context.Context) (map[string]observation, error) {
 }
 
 func (s *Service) observe(ctx context.Context, run library.Launch) observation {
-	interrupted := observation{Interrupted, "无法确认完整进程归属。为避免重复启动，已保留启动占位。"}
-	if s.os == nil || (run.Phase == "blocked" && run.Root.PID == 0) {
-		return interrupted
+	result := s.checkLaunch(run)
+	if result.state != Idle {
+		return result
 	}
-	if run.Phase == "starting" || run.Phase == "assigned" {
-		if s.os.liveness(run.Owner) == alive {
-			return observation{state: Starting}
+	if err := s.lib.ReleaseObservedLaunch(ctx, run); err != nil {
+		if errors.Is(err, library.ErrLaunchChanged) {
+			return interrupted("启动占位已经变化。请重新检查。")
 		}
-		if run.Phase == "starting" {
-			return interrupted
-		}
+		return interrupted("已观测到 Job 没有活动成员，但暂时无法保存结果。请重新检查。")
 	}
-	current := s.jobs[run.Token]
-	if current == nil {
-		opened, err := s.os.open(run.Token)
-		if err != nil {
-			if s.os.liveness(run.Root) == alive {
-				interrupted.detail = "已确认初始进程仍存活，但无法重新观察原 Job。已阻止重复启动。"
-			}
-			return interrupted
-		}
-		current = opened
-		s.jobs[run.Token] = opened
+	s.closeJob(run.Token)
+	return result
+}
+
+func (s *Service) closeJob(token string) {
+	if handle := s.jobs[token]; handle != nil {
+		handle.close()
+		delete(s.jobs, token)
 	}
-	active, err := current.active(run.Root)
-	if err != nil {
-		return interrupted
-	}
-	if active == 0 {
-		if err := s.lib.ReleaseLaunch(ctx, run.Token); err != nil {
-			return interrupted
-		}
-		current.close()
-		delete(s.jobs, run.Token)
-		return observation{state: Idle}
-	}
-	if run.Phase != "running" {
-		return interrupted
-	}
-	return observation{state: Running}
 }
 
 func IsInvalidPath(err error) bool { return errors.Is(err, errInvalidPath) }

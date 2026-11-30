@@ -57,6 +57,9 @@ func (windowsPlatform) open(token string) (job, error) {
 	handle, _, code := openJobW.Call(jobObjectQuery, 0, uintptr(unsafe.Pointer(name)))
 	runtime.KeepAlive(name)
 	if handle == 0 {
+		if errors.Is(code, windows.ERROR_FILE_NOT_FOUND) {
+			return nil, errJobMissing
+		}
 		return nil, code
 	}
 	return windowsJob(handle), nil
@@ -114,19 +117,21 @@ func (windowsPlatform) liveness(identity library.ProcessIdentity) identityState 
 }
 
 func (j windowsJob) active(root library.ProcessIdentity) (uint32, error) {
-	handle, state := openIdentity(root)
-	switch state {
-	case unknown:
-		return 0, errors.New("cannot verify initial process identity")
-	case alive:
-		var member int32
-		ok, _, code := isInJob.Call(uintptr(handle), uintptr(j), uintptr(unsafe.Pointer(&member)))
-		windows.CloseHandle(handle)
-		if ok == 0 {
-			return 0, code
-		}
-		if member == 0 {
-			return 0, errors.New("initial process is not in the recorded Job")
+	if root.PID != 0 {
+		handle, state := openIdentity(root)
+		switch state {
+		case unknown:
+			return 0, errors.New("cannot verify initial process identity")
+		case alive:
+			var member int32
+			ok, _, code := isInJob.Call(uintptr(handle), uintptr(j), uintptr(unsafe.Pointer(&member)))
+			windows.CloseHandle(handle)
+			if ok == 0 {
+				return 0, code
+			}
+			if member == 0 {
+				return 0, errors.New("initial process is not in the recorded Job")
+			}
 		}
 	}
 	var info jobAccounting

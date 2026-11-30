@@ -1,0 +1,137 @@
+package launch
+
+import (
+	"context"
+	"crypto/sha256"
+	"errors"
+	"fmt"
+
+	"github.com/yumestk/shionari/internal/library"
+)
+
+var (
+	errJobMissing           = errors.New("original Job name is not available")
+	ErrRecoveryBlocked      = errors.New("暂时不能解除启动占位")
+	ErrRecoveryConfirmation = errors.New("请先确认游戏及启动器均已退出。")
+	ErrRecoveryRestart      = errors.New("初始进程身份缺失。请先重启 Windows，再确认游戏及启动器均已退出。")
+)
+
+const (
+	ReleaseJobEmpty      = "job_empty"
+	ReleaseUserConfirmed = "user_confirmed"
+)
+
+func interrupted(detail string) observation { return observation{state: Interrupted, detail: detail} }
+
+func recoveryKey(run library.Launch) string {
+	return fmt.Sprintf("%x", sha256.Sum256(fmt.Appendf(nil, "%s:%s:%s:%d:%d:%d:%d",
+		run.WorkID, run.Token, run.Phase, run.Owner.PID, run.Owner.Created, run.Root.PID, run.Root.Created)))
+}
+
+// checkLaunch performs read-only OS observations. The caller holds s.mu.
+// It can retain a query HANDLE for subsequent observation of the same Job.
+func (s *Service) checkLaunch(run library.Launch) observation {
+	if s.os == nil {
+		return interrupted("请在 Windows 上重新检查启动占位。")
+	}
+	if run.Phase == "starting" || run.Phase == "assigned" {
+		switch s.os.liveness(run.Owner) {
+		case alive:
+			return observation{state: Starting}
+		case unknown:
+			return interrupted("无法确认原启动者已经退出。请先关闭原 Shionari 实例，再重新检查。")
+		}
+	}
+	current := s.jobs[run.Token]
+	var missing bool
+	if current == nil {
+		opened, err := s.os.open(run.Token)
+		switch {
+		case errors.Is(err, errJobMissing):
+			missing = true
+		case err != nil:
+			return interrupted("无法可靠打开原 Job。请用原 Windows 账号重新检查。")
+		default:
+			current = opened
+			s.jobs[run.Token] = opened
+		}
+	}
+	if current != nil {
+		active, err := current.active(run.Root)
+		if err != nil {
+			return interrupted("无法可靠查询原 Job 或核对初始进程身份。请重新检查。")
+		}
+		if active > 0 {
+			if run.Phase == "running" {
+				return observation{state: Running}
+			}
+			return interrupted("原 Job 仍有活动成员，初始进程可能还在挂起。请先退出游戏及启动器，必要时重启 Windows。")
+		}
+	}
+	if run.Root.PID == 0 {
+		return observation{state: Interrupted, recoveryKey: recoveryKey(run), restart: true,
+			detail: "初始进程身份未写入，可能有 Job 外的挂起进程。请先重启 Windows，再确认游戏与启动器已退出。"}
+	}
+	switch s.os.liveness(run.Root) {
+	case alive:
+		return interrupted("已知初始进程仍存活，暂时不能解除占位。请先退出游戏与启动器，必要时重启 Windows。")
+	case unknown:
+		return interrupted("无法确认已知初始进程的身份或是否已经退出。请在原 Windows 账号下重新检查。")
+	}
+	if !missing {
+		return observation{state: Idle}
+	}
+	return observation{state: Interrupted, recoveryKey: recoveryKey(run),
+		detail: "原 Job 已不可按名称打开。初始进程已不在，但仍可能有未被跟踪的后代。确认游戏及启动器已退出后，可人工解除占位。"}
+}
+
+// Recover releases a reservation only after a fresh guarded check. It never launches
+// or terminates a process. A user's confirmation is not evidence of a normal exit.
+func (s *Service) Recover(ctx context.Context, workID, expected string, confirmed, restarted bool) (string, error) {
+	if !confirmed {
+		return "", ErrRecoveryConfirmation
+	}
+	s.life.RLock()
+	defer s.life.RUnlock()
+	if s.os == nil {
+		return "", ErrUnsupported
+	}
+	if s.closing {
+		return "", ErrClosing
+	}
+
+	s.mu.Lock()
+	var token string
+	var reason string
+	err := s.lib.CheckAndReleaseLaunch(ctx, workID, func(run library.Launch) error {
+		if expected == "" || expected != recoveryKey(run) {
+			return library.ErrLaunchChanged
+		}
+		result := s.checkLaunch(run)
+		token = run.Token
+		if result.state == Idle {
+			reason = ReleaseJobEmpty
+			return nil
+		}
+		if result.recoveryKey == "" {
+			if result.detail == "" {
+				return fmt.Errorf("%w：原启动流程尚未结束，或原 Job 仍有活动成员。", ErrRecoveryBlocked)
+			}
+			return fmt.Errorf("%w：%s", ErrRecoveryBlocked, result.detail)
+		}
+		if result.restart && !restarted {
+			return ErrRecoveryRestart
+		}
+		reason = ReleaseUserConfirmed
+		return nil
+	})
+	if err == nil {
+		s.closeJob(token)
+	}
+	s.mu.Unlock()
+	s.changed()
+	if err != nil {
+		return "", err
+	}
+	return reason, nil
+}

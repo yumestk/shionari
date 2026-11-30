@@ -1,0 +1,24 @@
+Shionari Phase 4A.1 Windows x64 QA
+
+Use ordinary Windows desktop PowerShell and WebView2. Do not run game tests against personal data.
+Verify SHA256SUMS.txt after extracting all files together.
+
+Run the automated checks:
+  $testArgs = @('-test.v', '-test.count=1', '-test.timeout=3m')
+  .\launch-tests-x64.exe @testArgs
+  $LASTEXITCODE
+
+Expect PASS and exit code 0. TestNativeManagerHelper is a subprocess helper and skips at top level.
+TestNativeLostJobRecovery covers the interrupted reservation. If it logs that the original Job remained observable,
+record that branch and use the GUI handoff to exercise the missing-Job path.
+The test runner copies the synthetic x64 and x86 fixtures into temporary directories.
+No fixture reads real game saves or requires admin permissions.
+Keep both fixtures alongside the test runner. Bare fixtures require a fixture.json in their working directory.
+For manual app checks, use a new SHIONARI_DATA_DIR and the fixture setup from docs/development.md.
+
+Each group emits started-<group>-<depth>.json. Group is the original fixture root PID.
+Write release-<group> inside that group's working directory to let its last child exit.
+Unreleased fixtures time out by themselves. Do not stop processes by executable name.
+
+Windows handoff:
+  https://github.com/yumestk/shionari/blob/main/docs/development.md

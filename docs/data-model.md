@@ -73,7 +73,7 @@ CREATE TABLE launch_configs (
 
 `004_launches.sql` 新增 `launches`，每个作品最多一条占位。字段为作品 ID、随机 Job token、阶段、发起管理器与初始游戏进程各自的 PID 与创建 FILETIME。既有作品、路径、VNDB 资料和封面维持原样。未启动的作品没有占位。占位的外键禁止删除作品，业务事务检查同一占位以拦截路径变更。占位可跨同一 Windows 主机上的应用进程访问，共用同一个 SQLite 数据目录。
 
-持久化阶段为 `starting`（已占位）、`assigned`（已加入 Job 且身份已提交）、`running`（恢复线程已确认）或 `blocked`（启动/补偿结果不确定）。Go 结合原 Job 查询和身份产生前端运行状态。成功确认无活动成员后删除占位。原 Job 不可访问的记录可持续为「跟踪中断」，包括应用停机期间成员已退出但无法重开原 Job 的情况。Phase 4A 不提供忽略占位的重启入口。没有时长、会话或检查点字段。 [启动与进程归属](application-architecture.md#phase-4a-本地启动与进程归属)
+持久化阶段为 `starting`（已占位）、`assigned`（已加入 Job 且身份已提交）、`running`（恢复线程已确认）或 `blocked`（启动/补偿结果不确定）。Go 结合原 Job 查询和身份产生前端运行状态。成功确认无活动成员后删除占位。原 Job 不可访问时保留「跟踪中断」。4A.1 在用户确认且通过当前占位与进程复核时允许人工解除，使用现有 v4 表。人工解除与 Job 零成员分别返回不同原因，前者没有正常退出证据。没有时长、会话或检查点字段。 [启动与进程归属](application-architecture.md#phase-4a-本地启动与进程归属)
 
 ## MVP 数据演进
 

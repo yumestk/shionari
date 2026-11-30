@@ -8,10 +8,12 @@ import { Cover, problem, WorkForm } from "./WorkForm";
 import { categories, progressLabels, selectWorks, type Category, type Sort } from "./catalog";
 
 import type { Status as LaunchStatus } from "../bindings/github.com/yumestk/shionari/internal/launch";
-import { launchPresentation } from "./launchState";
+import { confirmedRecovery, launchPresentation, type RecoveryReview } from "./launchState";
 
-function LaunchControl({ state, title, start, busy, detailed = false }: {
-  state?: LaunchStatus; title: string; start: () => void; busy: boolean; detailed?: boolean;
+function LaunchControl({ state, title, start, recheck, recover, busy, detailed = false }: {
+  state?: LaunchStatus; title: string; start: () => void;
+  recheck: () => void; recover: (review: RecoveryReview) => void;
+  busy: boolean; detailed?: boolean;
 }) {
   const display = launchPresentation(state);
   return <div className={detailed ? "launch-control launch-detail" : "launch-control"}>
@@ -19,6 +21,12 @@ function LaunchControl({ state, title, start, busy, detailed = false }: {
       <button type="button" disabled={busy} onClick={start} aria-label={`启动游戏 ${title}`}>启动游戏</button>
     ) : <span role="status">{display.label}</span>}
     {detailed && state?.detail && <p>{state.detail}</p>}
+    {state?.state === "interrupted" && <div className="row recovery-actions">
+      <button type="button" disabled={busy} onClick={recheck}>重新检查</button>
+      {state.recoveryKey && <button type="button" disabled={busy} onClick={() => recover({
+        workId: state.workId, title, expected: state.recoveryKey, requiresRestart: state.recoveryRequiresRestart,
+      })}>解除占位</button>}
+    </div>}
   </div>;
 }
 
@@ -38,6 +46,10 @@ export function Library({ visible }: { visible: boolean }) {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<{ message: string; field?: string }>();
   const [status, setStatus] = useState("");
+  const [review, setReview] = useState<RecoveryReview>();
+  const [allExited, setAllExited] = useState(false);
+  const [windowsRestarted, setWindowsRestarted] = useState(false);
+  const recoveryDialog = useRef<HTMLDialogElement>(null);
   const [target, setTarget] = useState<WorkSummary>();
   const actionInFlight = useRef(false);
   const heading = useRef<HTMLHeadingElement>(null);
@@ -164,6 +176,33 @@ export function Library({ visible }: { visible: boolean }) {
     }, "启动失败，请检查作品路径和运行状态。");
   }
 
+  function showRecovery(next: RecoveryReview) {
+    setReview(next);
+    setAllExited(false);
+    setWindowsRestarted(false);
+    const dialog = recoveryDialog.current!;
+    dialog.returnValue = "";
+    dialog.showModal();
+    dialog.querySelector("button")?.focus();
+  }
+
+  function finishRecovery() {
+    const dialog = recoveryDialog.current!;
+    const request = confirmedRecovery(review, dialog.returnValue, allExited, windowsRestarted);
+    dialog.returnValue = "";
+    setReview(undefined);
+    if (!request) return;
+    void run(async () => {
+      try {
+        const reason = await Native.RecoverLaunch(request.workId, request.expected, true, request.restarted);
+        setStatus(reason === "job_empty" ? "已确认原 Job 没有活动成员，占位已解除。"
+          : "已按你的确认解除占位。");
+      } finally {
+        void refreshLaunches();
+      }
+    }, "无法解除占位，请重新检查。");
+  }
+
   function confirmDelete(work: WorkSummary) {
     setTarget(work);
     const dialog = confirmation.current!;
@@ -242,7 +281,7 @@ export function Library({ visible }: { visible: boolean }) {
                   <span>{progressLabels[work.progress as keyof typeof progressLabels]}</span>
                 </button>
                 <LaunchControl state={launchStates[work.id]} title={work.title} start={() => start(work)}
-                  busy={busy || Boolean(launchError)} />
+                  recheck={() => void refreshLaunches()} recover={showRecovery} busy={busy || Boolean(launchError)} />
                 <div className="row card-actions">
                   <button type="button" aria-pressed={work.favorite} disabled={busy}
                     aria-label={`收藏 ${work.title}`} onClick={() => toggleFavorite(work)}>收藏</button>
@@ -292,7 +331,7 @@ export function Library({ visible }: { visible: boolean }) {
             </dl>
           </div>
           <LaunchControl state={launchStates[selected.id]} title={selected.title} start={() => start(selected)}
-            busy={busy || Boolean(launchError)} detailed />
+            recheck={() => void refreshLaunches()} recover={showRecovery} busy={busy || Boolean(launchError)} detailed />
           <div className="row detail-actions">
             <button type="button" disabled={busy} onClick={() => show({ kind: "edit", id: selected.id })}>编辑作品</button>
             <button type="button" disabled={busy}
@@ -304,6 +343,29 @@ export function Library({ visible }: { visible: boolean }) {
           </div>
         </>
       )}
+
+      <dialog ref={recoveryDialog} aria-labelledby="recovery-title" aria-describedby="recovery-warning"
+        onClose={finishRecovery}>
+        <h1 id="recovery-title">解除「{review?.title}」的启动占位</h1>
+        <p id="recovery-warning">
+          解除占位不会关闭任何进程，也不代表应用已经确认游戏退出。如果仍有未被跟踪的游戏进程，后续启动可能产生重复实例。
+        </p>
+        <form method="dialog">
+          {review?.requiresRestart && <label className="import-option">
+            <input type="checkbox" checked={windowsRestarted} onChange={(e) => setWindowsRestarted(e.target.checked)} />
+            我已重启 Windows
+          </label>}
+          <label className="import-option">
+            <input type="checkbox" checked={allExited} onChange={(e) => setAllExited(e.target.checked)} />
+            我确认游戏及启动器均已退出
+          </label>
+          <div className="row">
+            <button value="cancel">保留占位</button>
+            <button className="danger" value="release"
+              disabled={!allExited || (review?.requiresRestart && !windowsRestarted)}>确认解除占位</button>
+          </div>
+        </form>
+      </dialog>
 
       <dialog ref={confirmation} aria-labelledby="delete-title" aria-describedby="delete-description"
         onClose={deleteIfConfirmed}>

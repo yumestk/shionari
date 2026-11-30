@@ -6,4 +6,6 @@ export interface Status {
     "state": string;
     "installation": string;
     "detail": string;
+    "recoveryKey": string;
+    "recoveryRequiresRestart": boolean;
 }

@@ -59,6 +59,10 @@ export function LookupVNDB(id: string): $CancellablePromise<vndb$0.Detail> {
     return $Call.ByID(3558235781, id);
 }
 
+export function RecoverLaunch(id: string, expected: string, confirmed: boolean, restarted: boolean): $CancellablePromise<string> {
+    return $Call.ByID(2456995852, id, expected, confirmed, restarted);
+}
+
 export function RemoveCover(id: string): $CancellablePromise<library$0.WorkSummary> {
     return $Call.ByID(528557408, id);
 }
