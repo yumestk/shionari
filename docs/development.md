@@ -1,6 +1,113 @@
 # macOS 主开发端交接
 
-## 当前交接 · Phase 3 VNDB 元数据与游戏导入
+## 当前交接 · Phase 4A 本地启动与进程归属
+
+源码 `e75b881905be773188e86e570a3e4520e002a478`。Phase 3 Windows 已执行用例由 `97ecd330640c3bd3b63035f3f7816f730045fa23` 记录。资源管理器跨窗口拖放及宿主机真实断网仍待复验。 [Phase 3 QA](validation.md#phase-3-vndb-元数据与游戏导入实机验收) · [源码](https://github.com/yumestk/shionari/commit/e75b881905be773188e86e570a3e4520e002a478)
+
+SQLite 在调用 Windows 原生创建进程前提交每作品占位。同一数据库的另一实例、删除作品和修改 EXE 路径受同一约束。分配 Job、记录初始进程身份并恢复线程后才进入运行中。启动器退出后，以 Job 内活动成员数为准。应用退出时释放 HANDLE，已启动进程继续运行。重开只尝试原 Job，无法重新查询时保持「跟踪中断」，拦截重复启动。即使成员后来都退出，缺少原 Job 的可靠观测也可能让占位继续保留。 [启动架构及失败窗口](application-architecture.md#phase-4a-本地启动与进程归属) · [数据模型](data-model.md#phase-4a-启动占位)
+
+| 验证 | 实际情况 |
+| --- | --- |
+| macOS 自动化 | `go test -count=1 ./...`、`go vet ./...` 和 `go test -race ./internal/launch` 通过。Windows 专属启动模块及 fixture 的目标平台 vet 通过。跨实例模拟验证启动占位、同作品并发、不同作品相同 EXE 可独立占位、修改路径／删除竞态、Job 失联、重开重新确认和 v3 → v4 迁移。 |
+| 前端 | 4 项 Node 测试通过，TypeScript 检查和 Vite 生产构建通过。Go IPC 与事件绑定由 Wails v3.1.0 生成。 |
+| macOS 实际窗口 | macOS 26.4 ARM64 的 Wails 生产窗口实测。v3 测试数据库升级为 v4，保留作品 ID、路径、VNDB ID、游玩进度和收藏。卡片与详情均提示当前平台不支持启动，没有出现启动占位，关窗退出码为 0。 |
+| Windows x64 构建 | 应用及 Windows 专属 Go 测试交叉编译通过。fixture 同时提供 x64 与 x86 PE。 |
+| Windows 实机 | 待 QA。必须执行随包测试，验证 Win32 HANDLE、正向 Job 归属、恢复边界、实际进程退出与双实例。 |
+
+### Windows 准备及自动化
+
+从 [Phase 4A 预发布](https://github.com/yumestk/shionari/releases/tag/phase-4a-local-launch) 下载 ZIP。在普通用户桌面 PowerShell 自动校验并解压，保留四个 EXE 在同一目录。目标机使用现有 WebView2 Runtime。
+
+| 产物 | SHA-256 |
+| --- | --- |
+| `shionari-phase4a-windows-x64.zip` | `b752d939654ab56981e4cede2651338bffd1c83933ccd6ce4991a802b59c5ee2` |
+| `shionari.exe` | `5ee2908b4d69a0c8679e29e4cdba6eff7f53b4b398cbc47109332c2486448da1` |
+| `launch-tests-x64.exe` | `21926ef49220078dea5896fa4d1cb60110a432c0d993ef873ad64e35ab7af76b` |
+| `launch-fixture-x64.exe` | `f8e69b6a8608d76dd18076b76c855c65b0d96157018222fa2a80cb7c6ac2820e` |
+| `launch-fixture-x86.exe` | `4e31ba723c06b3403b0dd4a335d2c82799f04039b4543da6fcadd09e0bc7ffd0` |
+
+```powershell
+$zip = (Resolve-Path .\shionari-phase4a-windows-x64.zip).Path
+if ((Get-FileHash $zip).Hash -ne 'b752d939654ab56981e4cede2651338bffd1c83933ccd6ce4991a802b59c5ee2') { throw 'ZIP SHA-256 mismatch' }
+$qa = Join-Path $env:TEMP ('Shionari-4A-QA-' + [guid]::NewGuid())
+$pkg = Join-Path $qa 'package'
+Expand-Archive -LiteralPath $zip -DestinationPath $pkg
+Push-Location -LiteralPath $pkg
+try {
+  Get-Content .\SHA256SUMS.txt | ForEach-Object {
+    $hash, $file = $_ -split '\s+', 2
+    if ((Get-FileHash -LiteralPath ($file.Trim())).Hash -ne $hash) { throw "Artifact changed: $file" }
+  }
+  $testArgs = @('-test.v', '-test.count=1', '-test.timeout=3m')
+  .\launch-tests-x64.exe @testArgs
+  if ($LASTEXITCODE -ne 0) { throw 'Launch tests failed' }
+} finally {
+  Pop-Location
+}
+
+$env:SHIONARI_DATA_DIR = Join-Path $qa 'data'
+$exe = Join-Path $pkg 'shionari.exe'
+$a = (New-Item -ItemType Directory -Path (Join-Path $qa '深海 日本語')).FullName
+$b = (New-Item -ItemType Directory -Path (Join-Path $qa 'x86 小小の作品')).FullName
+$gameA = Join-Path $a '起動 ファイル.exe'
+$gameB = Join-Path $b '起動 ファイル.exe'
+Copy-Item -LiteralPath (Join-Path $pkg 'launch-fixture-x64.exe') -Destination $gameA
+Copy-Item -LiteralPath (Join-Path $pkg 'launch-fixture-x86.exe') -Destination $gameB
+Set-Content -LiteralPath (Join-Path $a 'fixture.json') -Value '{"Depth":2,"Seconds":300}' -Encoding Ascii
+Set-Content -LiteralPath (Join-Path $b 'fixture.json') -Value '{"Depth":0,"Seconds":300}' -Encoding Ascii
+$before = Get-FileHash -LiteralPath @($gameA, $gameB)
+function Start-QAManager {
+  $proc = Start-Process -FilePath $exe -PassThru
+  $null = $proc.Handle
+  $proc
+}
+$manager = Start-QAManager
+$manager.Id
+$gameA
+$gameB
+```
+
+自动化期望整体 `PASS`、退出码 0。顶层 `TestNativeManagerHelper` 作为子进程入口会跳过，其余 Windows 原生测试不得因 fixture 缺失跳过。测试覆盖 Unicode／空格默认工作目录、x86、两级后代、同路径两 Job 及同名外部进程的隔离，Job 分配和身份提交失败后的补偿、真实进程句柄及 PID 重用模拟、正常与异常关闭专用测试管理器、重新打开已有 Job。
+
+### 生产窗口实机测试
+
+1. **准备作品与迁移。** 可先用 [Phase 3 包](https://github.com/yumestk/shionari/releases/tag/phase-3-vndb-import) 在独立目录建库，然后用本包重开。对照 v3 → v4 的 ID、VNDB、封面、状态与启动路径。新建测试作品可从「游戏库 → 添加作品 → 手动添加」，输入 `$gameA` 和 `$gameB`。额外建一个无路径作品。若要验证无效路径，将无路径作品的路径编辑为测试目录内的不存在路径或文本伪装 EXE，预期显示「启动路径失效」，进入编辑后修复。
+2. **启动并观察。** 从卡片启动 A。用下方命令核对同一个 Group 的 Depth 2、1、0 和工作目录。最末子进程还在时，根启动器和中间进程可已退出，卡片与详情均保持「游戏运行中」。快速重复点击不会出现第二个 Group。路径字段应只读，删除不可用，名称修改仍可保存。B 从详情启动，x86 marker 的 Arch 为 `386`。释放 A 后，A 恢复启动入口，B 继续运行。游玩进度与收藏保持原值。
+3. **双实例和相同 EXE。** 另起一个普通桌面的 Shionari 进程，继承同一 `SHIONARI_DATA_DIR`。同一作品最多一组，两窗口都能从 Go 刷新状态，并拒绝路径修改、删除或重复启动。建立另一个指向 `$gameA` 的独立作品，在导入页确认允许重复路径。两个作品分别启动时会出现不同 Group。只释放一组，另一组仍然运行。
+4. **正常关闭和异常退出。** 为避免其他实例持有 Job，关闭第二个 Shionari。启动一个新的 fixture Group，正常关掉隔离管理器，观察叶进程仍存活。执行 `$manager = Start-QAManager`，用其他测试作品重复并强制退出仅本次隔离管理器。确认保存过 `$manager.Handle`、路径等于 `$exe` 且 `$manager.HasExited` 为 false 后才可执行 `$manager.Kill(); $manager.WaitForExit()`。回到同一测试数据目录重开，原 Job 能打开并验证就继续运行，原 Job 不可查则显示跟踪中断并禁止重复启动、删除和改路径。保留实际结果。观察到 Job 活动成员为零的实例会恢复启动入口，缺失原 Job 时允许继续显示中断。测试应分别保留正常与异常两轮证据。
+5. **源文件和清理。** 测试模拟进程只通过对应目录的 release 文件自然退出，也会在 300 秒后自行退出。只使用自己创建的临时目录和 Group，不按名称终止进程。核对 EXE SHA-256，退出两个隔离管理器后再清除临时变量。记录 Windows／WebView2 版本、SHA、每个用例结果、Job 重开实际表现及首条失败证据。 [Windows 验收记录](validation.md)
+
+```powershell
+# 观察本轮 A 的 PID、父 PID、Group、Depth、工作目录，避免依赖文件名认领进程。
+$marks = Get-ChildItem -LiteralPath $a -Filter 'started-*.json' |
+  ForEach-Object { Get-Content -LiteralPath $_.FullName -Raw | ConvertFrom-Json }
+$marks | Sort-Object Group,Depth | Format-Table Group,Depth,PID,Parent,Arch,Directory
+# 从上表明确选择本轮要释放的 Group。
+$group = [int](Read-Host 'Enter the fixture Group to release')
+$leaf = $marks | Where-Object {
+  $_.Depth -eq 0 -and $_.Group -eq $group -and $_.Directory -eq $a -and $_.Image -eq $gameA
+} | Select-Object -First 1
+if ($leaf) {
+  Get-CimInstance Win32_Process -Filter "ProcessId=$($leaf.PID)" |
+    Where-Object ExecutablePath -eq $gameA | Select-Object ProcessId,ParentProcessId,ExecutablePath
+  New-Item -ItemType File -Path (Join-Path $a ('release-' + $leaf.Group)) -Force | Out-Null
+}
+# 最终清理所有确认来自这两个临时目录的 fixture 组。
+foreach ($dir in @($a, $b)) {
+  Get-ChildItem -LiteralPath $dir -Filter 'started-*-0.json' | ForEach-Object {
+    $owned = Get-Content -LiteralPath $_.FullName -Raw | ConvertFrom-Json
+    if ($owned.Directory -eq $dir) {
+      New-Item -ItemType File -Path (Join-Path $dir ('release-' + $owned.Group)) -Force | Out-Null
+    }
+  }
+}
+$before | ForEach-Object {
+  if ((Get-FileHash -LiteralPath $_.Path).Hash -ne $_.Hash) { throw "Fixture changed: $($_.Path)" }
+}
+Remove-Item Env:SHIONARI_DATA_DIR
+```
+
+## 上一轮 · Phase 3 VNDB 元数据与游戏导入（历史开发交接）
 
 源码为 `4e0455eace4ba7c4c5ce342536b949534468cd85`。Phase 2 Windows 实机验收提交为 `ef8267859650c913c7613ce837855f54bbf9e6e9`，结论 PASS。Phase 3 在独立导入页接入原生 EXE 选择、拖放、Kana 搜索和明确确认。支持未安装与离线手动作品。详情的 VNDB 关联可分别选择是否替换标题、简介及封面。 [源码](https://github.com/yumestk/shionari/commit/4e0455eace4ba7c4c5ce342536b949534468cd85) · [Phase 2 QA](validation.md#phase-2-本地游戏库实机验收) · [架构](application-architecture.md#phase-3-vndb-导入) · [数据模型](data-model.md#phase-3-vndb-元数据与导入)
 
