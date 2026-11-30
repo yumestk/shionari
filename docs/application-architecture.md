@@ -1,6 +1,6 @@
 # Shionari 应用架构
 
-当前覆盖 Phase 1 骨架与 Phase 2 本地游戏库。`ADR 0001` 已接受。采用 Wails 3.1.0、Go、React/TypeScript、SQLite 与 modernc.org/sqlite。Phase 0.5 的 `spikes/` 供对照和独立验收。 [MVP 需求](mvp-scope.md) · [ADR 0001](adr/0001-desktop-stack.md)
+当前覆盖 Phase 1 骨架、Phase 2 本地游戏库和 Phase 3 VNDB 导入。`ADR 0001` 已接受。采用 Wails 3.1.0、Go、React/TypeScript、SQLite 与 modernc.org/sqlite。Phase 0.5 的 `spikes/` 供对照和独立验收。 [MVP 需求](mvp-scope.md) · [ADR 0001](adr/0001-desktop-stack.md)
 
 ## 进程与依赖边界
 
@@ -26,7 +26,7 @@ Go 应用入口与绑定服务 ── 生命周期 ── SQLite 打开与迁移
 | 文件和封面 | Go 只从原生选图对话框取得待校验的封面源路径。UI 交付作品 ID，通过 Wails 资源入口读取受管副本。游戏目录与存档由用户和游戏维护。 |
 | Windows 原生能力 | 后续的 EXE 启动、Job Object、进程句柄和窗口相关代码放在对应的 Go `*_windows.go` 文件中。按业务需求定义很窄的边界，把测试用的进程观察与计时替换放在实际接入时完成。通用模块不调用 Win32。 |
 
-前端只收发 DTO。路径、SQL 和 Win32 句柄保留在各自的边界，前端没有通用 SQL、命令执行或文件系统接口。VNDB 由后续的导入功能处理，网络请求失败仍可手动添加。
+前端只收发 DTO。路径、SQL 和 Win32 句柄保留在各自的边界，前端没有通用 SQL、命令执行或文件系统接口。EXE 路径仅用于本机识别线索、比较和保存。对 VNDB 只发送作品名称搜索词或 ID。
 
 ## 建议目录
 
@@ -34,7 +34,9 @@ Go 应用入口与绑定服务 ── 生命周期 ── SQLite 打开与迁移
 main.go                    Wails 桌面入口、服务组装与退出
 app.go                     Go 绑定服务、请求和响应
 internal/
-  library/                 作品业务及其具体 SQL 读写
+  library/                 作品业务、SQL 读写和受管封面
+  exe/                     导入线索及目标平台路径校验
+  vndb/                    Kana 查询、临时候选和图片请求
   storage/
     migrations/            嵌入的版本化 SQL
 frontend/
@@ -68,9 +70,17 @@ spikes/                    Phase 0.5 的独立实验
 - 游戏库在前端按名称搜索，筛选进度或独立收藏，按添加时间或作品名称排序。详情通过 `GetWork` 读取。删除先经过原生 HTML 确认模态框。
 - 封面通过 `ChooseCover` 和 `RemoveCover` 操作，IPC 不接收任意封面文件路径。Wails 资源中间件只响应指向当前 SQLite 引用的封面，只读且无目录索引。读取时核对命名和内容哈希，前端请求失败时显示占位。 [数据模型](data-model.md#phase-2-本地游戏库)
 
+## Phase 3 VNDB 导入
+
+- 独立导入视图使用 `ChooseEXE` 和 Wails v3.1.0 原生 `WindowFilesDropped`。仅接收 `data-file-drop-target` 指定的导入区事件。EXE 线索优先取有辨识度的父目录，其次取文件名主干。用户可改搜索词。Windows 对选择与保存的 EXE 检查本机绝对路径、普通文件和 MZ／PE 签名。macOS 保留手输的 Windows 路径文本，不按本机规则解释。 [Wails v3.1.0 原生拖放示例](https://github.com/wailsapp/wails/blob/4b454e443f6f11ccb64679c5c3d3f3bf5e6fb440/v3/examples/drag-n-drop/main.go)
+- `SearchVNDB` 向官方 Kana `POST /vn` 用 `searchrank` 取得最多 5 个候选，形如 `v4` 的 ID 走精确查询。候选没有简介、角色和标签。用户主动选中后才精确查询完整资料。前端同时取消上一轮 IPC 并检查请求代次。搜索、候选和确认资料留在内存，确认句柄在 20 分钟后过期，用户需要时可重新查询或手动添加。
+- HTTP 客户端请求超时 9 秒，查询串行且启动间隔至少 2 秒，收到 429 后遵守 `Retry-After`，缺少该响应头时暂停一分钟。当前官方限额为每五分钟 200 请求和每分钟一秒服务器执行时间，单请求执行上限三秒。应用使用有限字段和结果、接受服务器限流并避免自动重试。API 无需账号，按非商业使用条款接入。VNDB 数据库采用 ODbL，部分数据库内容采用 DbCL，简介与图片可能另有权利。本仓库和发布包不附送真实元数据或封面，界面标注来源及 VNDB ID。 [Kana 契约与使用条款](https://api.vndb.org/kana) · [VNDB 数据许可](https://vndb.org/d17) · [VNDB 上游数据库许可说明](https://g.blicky.net/vndb.git/plain/util/dump/README.txt?h=2.29)
+- 缩略图使用短期本机资源句柄，HTTP 响应禁止缓存。只有有投票且 `image.sexual` 小于 1 的封面可预览或下载。Go 只接受 Kana 返回的 `https://t.vndb.org` 封面路径，拒绝重定向、异常主机与任意前端 URL，限制并发和字节，复用本地封面校验。简介移除常见格式标记和剧透块，剩余内容以纯文本渲染。
+- `SaveImport` 提交作品、VNDB 元数据及可选 EXE。路径疑似重复时可打开已有作品或确认继续独立保存。详情页 `LinkVNDB` 只更新资料元数据与用户勾选的标题、简介。封面在资料提交后独立下载并经原有事务置换，失败返回部分成功和明确提示。 [数据模型](data-model.md#phase-3-vndb-元数据与导入)
+
 ## 文件选择取消
 
-Phase 2 的原生选图适配将 macOS 空选和 Wails v3.1.0 在 Windows 返回的内部取消错误统一为 `null`。Windows 只按固定版本直接返回的精确错误文本识别取消。空选保留已有封面，真正的对话框错误返回 `FILE_DIALOG_FAILED`，选中文件后发生的读取或图片校验错误保留独立反馈。 [Wails HRESULT 映射](https://github.com/wailsapp/wails/blob/4b454e443f6f11ccb64679c5c3d3f3bf5e6fb440/v3/internal/go-common-file-dialog/cfd/hresult.go#L5) · [Windows 单选返回](https://github.com/wailsapp/wails/blob/4b454e443f6f11ccb64679c5c3d3f3bf5e6fb440/v3/pkg/application/dialogs_windows.go#L411)
+封面选择和 EXE 选择共用 Phase 2 适配，将 macOS 空选和 Wails v3.1.0 在 Windows 返回的内部取消错误统一为 `null`。Windows 只按固定版本直接返回的精确错误文本识别取消。空选保留已有封面，真正的对话框错误返回 `FILE_DIALOG_FAILED`，选中文件后发生的读取或图片校验错误保留独立反馈。 [Wails HRESULT 映射](https://github.com/wailsapp/wails/blob/4b454e443f6f11ccb64679c5c3d3f3bf5e6fb440/v3/internal/go-common-file-dialog/cfd/hresult.go#L5) · [Windows 单选返回](https://github.com/wailsapp/wails/blob/4b454e443f6f11ccb64679c5c3d3f3bf5e6fb440/v3/pkg/application/dialogs_windows.go#L411)
 
 ## 验收计划
 

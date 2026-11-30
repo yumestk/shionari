@@ -70,3 +70,44 @@ func TestUpgradePhase1Database(t *testing.T) {
 		t.Fatalf("next ID = %d, %v; want 16", next, err)
 	}
 }
+
+func TestUpgradePhase2Database(t *testing.T) {
+	ctx := context.Background()
+	path := filepath.Join(t.TempDir(), "phase2.sqlite")
+	legacy, err := sql.Open("sqlite", path)
+	if err != nil {
+		t.Fatal(err)
+	}
+	t.Cleanup(func() { legacy.Close() })
+	if _, err := legacy.Exec(createWorks + libraryDetails + `
+		INSERT INTO works (id,title,created_at_utc_ms,synopsis,progress,favorite,cover_ref)
+			VALUES (23,'潮鳴り',123,'手动简介','playing',1,'covers/phase2-ref.png');
+		INSERT INTO launch_configs (work_id,exe_path) VALUES (23,'C:\作品\潮鳴り\起動.exe');
+		PRAGMA user_version=2;
+	`); err != nil {
+		t.Fatal(err)
+	}
+	if err := legacy.Close(); err != nil {
+		t.Fatal(err)
+	}
+	db, err := Open(ctx, path)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer db.Close()
+
+	var before string
+	if err := db.QueryRow(`
+		SELECT id||'|'||title||'|'||created_at_utc_ms||'|'||synopsis||'|'||progress||'|'||favorite||'|'||cover_ref||'|'||exe_path||'|'||COALESCE(vndb_id,'-')
+		FROM works JOIN launch_configs ON work_id=id
+	`).Scan(&before); err != nil {
+		t.Fatal(err)
+	}
+	if before != `23|潮鳴り|123|手动简介|playing|1|covers/phase2-ref.png|C:\作品\潮鳴り\起動.exe|-` {
+		t.Fatal(before)
+	}
+	var version int
+	if err := db.QueryRow("PRAGMA user_version").Scan(&version); err != nil || version != 3 {
+		t.Fatalf("version = %d, %v", version, err)
+	}
+}

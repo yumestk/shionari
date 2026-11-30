@@ -8,9 +8,20 @@ import { Call as $Call, CancellablePromise as $CancellablePromise } from "@wails
 // eslint-disable-next-line @typescript-eslint/ban-ts-comment
 // @ts-ignore: Unused imports
 import * as library$0 from "./internal/library/models.js";
+// eslint-disable-next-line @typescript-eslint/ban-ts-comment
+// @ts-ignore: Unused imports
+import * as vndb$0 from "./internal/vndb/models.js";
+
+// eslint-disable-next-line @typescript-eslint/ban-ts-comment
+// @ts-ignore: Unused imports
+import * as $models from "./models.js";
 
 export function ChooseCover(id: string): $CancellablePromise<library$0.WorkSummary | null> {
     return $Call.ByID(2753365347, id);
+}
+
+export function ChooseEXE(): $CancellablePromise<$models.EXESelection | null> {
+    return $Call.ByID(1213589848);
 }
 
 export function CreateWork(input: library$0.WorkInput): $CancellablePromise<library$0.WorkSummary> {
@@ -25,12 +36,32 @@ export function GetWork(id: string): $CancellablePromise<library$0.WorkSummary> 
     return $Call.ByID(1440385242, id);
 }
 
+export function InspectEXE(source: string): $CancellablePromise<$models.EXESelection> {
+    return $Call.ByID(2575231701, source);
+}
+
+export function LinkVNDB(id: string, ticket: string, useTitle: boolean, useSynopsis: boolean, downloadCover: boolean): $CancellablePromise<$models.ImportResult> {
+    return $Call.ByID(2946159415, id, ticket, useTitle, useSynopsis, downloadCover);
+}
+
 export function ListWorks(): $CancellablePromise<library$0.WorkSummary[] | null> {
     return $Call.ByID(3838281429);
 }
 
+export function LookupVNDB(id: string): $CancellablePromise<vndb$0.Detail> {
+    return $Call.ByID(3558235781, id);
+}
+
 export function RemoveCover(id: string): $CancellablePromise<library$0.WorkSummary> {
     return $Call.ByID(528557408, id);
+}
+
+export function SaveImport(input: library$0.WorkInput, ticket: string, downloadCover: boolean, allowDuplicate: boolean): $CancellablePromise<$models.ImportResult> {
+    return $Call.ByID(4173649645, input, ticket, downloadCover, allowDuplicate);
+}
+
+export function SearchVNDB(term: string): $CancellablePromise<vndb$0.Candidate[] | null> {
+    return $Call.ByID(3716561863, term);
 }
 
 export function SetFavorite(id: string, favorite: boolean): $CancellablePromise<library$0.WorkSummary> {

@@ -3,6 +3,7 @@ package library
 import (
 	"context"
 	"database/sql"
+	"encoding/json"
 	"errors"
 	"fmt"
 	"strconv"
@@ -29,14 +30,15 @@ type WorkInput struct {
 }
 
 type WorkSummary struct {
-	ID             string  `json:"id"`
-	Title          string  `json:"title"`
-	Synopsis       string  `json:"synopsis"`
-	LaunchPath     *string `json:"launchPath"`
-	Progress       string  `json:"progress"`
-	Favorite       bool    `json:"favorite"`
-	CoverRef       *string `json:"coverRef"`
-	CreatedAtUtcMs int64   `json:"createdAtUtcMs"`
+	ID             string        `json:"id"`
+	Title          string        `json:"title"`
+	Synopsis       string        `json:"synopsis"`
+	LaunchPath     *string       `json:"launchPath"`
+	Progress       string        `json:"progress"`
+	Favorite       bool          `json:"favorite"`
+	CoverRef       *string       `json:"coverRef"`
+	CreatedAtUtcMs int64         `json:"createdAtUtcMs"`
+	VNDB           *VNDBMetadata `json:"vndb"`
 }
 
 type InputError struct {
@@ -78,6 +80,10 @@ func invalidText(value string) bool {
 }
 
 func (l *Library) Create(ctx context.Context, input WorkInput) (WorkSummary, error) {
+	return l.CreateImported(ctx, input, nil)
+}
+
+func (l *Library) CreateImported(ctx context.Context, input WorkInput, metadata *VNDBMetadata) (WorkSummary, error) {
 	if input.Progress == "" {
 		input.Progress = "unplayed"
 	}
@@ -102,6 +108,11 @@ func (l *Library) Create(ctx context.Context, input WorkInput) (WorkSummary, err
 	}
 	if input.LaunchPath != nil {
 		if err := saveLaunchPath(ctx, tx, id, input.LaunchPath); err != nil {
+			return WorkSummary{}, err
+		}
+	}
+	if metadata != nil {
+		if err := setMetadata(ctx, tx, id, *metadata, nil, nil); err != nil {
 			return WorkSummary{}, err
 		}
 	}
@@ -181,7 +192,8 @@ func (l *Library) Get(ctx context.Context, workID string) (WorkSummary, error) {
 }
 
 const workSelect = `
-	SELECT works.id, title, synopsis, launch_configs.exe_path, progress, favorite, cover_ref, created_at_utc_ms
+	SELECT works.id, title, synopsis, launch_configs.exe_path, progress, favorite, cover_ref, created_at_utc_ms,
+        vndb_id, vndb_original_title, vndb_aliases, vndb_developers, vndb_released
 	FROM works LEFT JOIN launch_configs ON launch_configs.work_id = works.id`
 
 func (l *Library) List(ctx context.Context) ([]WorkSummary, error) {
@@ -211,9 +223,26 @@ func getWork(ctx context.Context, db interface {
 func scanWork(row interface{ Scan(...any) error }) (WorkSummary, error) {
 	var work WorkSummary
 	var id int64
-	err := row.Scan(&id, &work.Title, &work.Synopsis, &work.LaunchPath, &work.Progress, &work.Favorite, &work.CoverRef, &work.CreatedAtUtcMs)
+	var vndbID sql.NullString
+	var metadata VNDBMetadata
+	var aliases, developers string
+	err := row.Scan(&id, &work.Title, &work.Synopsis, &work.LaunchPath, &work.Progress, &work.Favorite, &work.CoverRef, &work.CreatedAtUtcMs,
+		&vndbID, &metadata.OriginalTitle, &aliases, &developers, &metadata.Released)
 	if errors.Is(err, sql.ErrNoRows) {
 		return WorkSummary{}, ErrWorkNotFound
+	}
+	if err != nil {
+		return WorkSummary{}, err
+	}
+	if vndbID.Valid {
+		metadata.ID = vndbID.String
+		if err := json.Unmarshal([]byte(aliases), &metadata.Aliases); err != nil {
+			return WorkSummary{}, err
+		}
+		if err := json.Unmarshal([]byte(developers), &metadata.Developers); err != nil {
+			return WorkSummary{}, err
+		}
+		work.VNDB = &metadata
 	}
 	if work.CoverRef != nil {
 		if _, ok := coverFile(*work.CoverRef); !ok {

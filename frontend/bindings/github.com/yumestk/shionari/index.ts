@@ -5,3 +5,9 @@ import * as App from "./app.js";
 export {
     App
 };
+
+export type {
+    DuplicateWork,
+    EXESelection,
+    ImportResult
+} from "./models.js";

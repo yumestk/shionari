@@ -16,6 +16,7 @@ import (
 	"log"
 	"net/http"
 	"os"
+	"reflect"
 	"regexp"
 	"strings"
 	"time"
@@ -25,7 +26,7 @@ import (
 
 const (
 	CoverPrefix   = "/covers/"
-	maxCoverBytes = 10 << 20
+	MaxCoverBytes = 10 << 20
 	maxCoverSide  = 4096
 	maxCoverArea  = 12_000_000
 )
@@ -46,7 +47,7 @@ func readCoverSource(source string) ([]byte, string, error) {
 	if err != nil || !info.Mode().IsRegular() {
 		return nil, "", coverInputError("无法读取所选图片。请确认文件仍存在且可访问。")
 	}
-	if info.Size() > maxCoverBytes {
+	if info.Size() > MaxCoverBytes {
 		return nil, "", coverInputError("封面文件不能超过 10 MiB。")
 	}
 	file, err := os.Open(source)
@@ -54,26 +55,31 @@ func readCoverSource(source string) ([]byte, string, error) {
 		return nil, "", coverInputError("无法读取所选图片。请确认文件仍存在且可访问。")
 	}
 	defer file.Close()
-	data, err := io.ReadAll(io.LimitReader(file, maxCoverBytes+1))
+	data, err := io.ReadAll(io.LimitReader(file, MaxCoverBytes+1))
 	if err != nil {
 		return nil, "", coverInputError("读取所选图片失败。")
 	}
-	if len(data) > maxCoverBytes {
-		return nil, "", coverInputError("封面文件不能超过 10 MiB。")
+	format, err := ValidateCover(data)
+	return data, format, err
+}
+
+func ValidateCover(data []byte) (string, error) {
+	if len(data) > MaxCoverBytes {
+		return "", coverInputError("封面文件不能超过 10 MiB。")
 	}
 	config, _, err := image.DecodeConfig(bytes.NewReader(data))
 	if err != nil {
-		return nil, "", coverInputError("请选择有效的 JPEG、PNG 或 WebP 静态图片。")
+		return "", coverInputError("请选择有效的 JPEG、PNG 或 WebP 静态图片。")
 	}
 	if config.Width < 1 || config.Height < 1 || config.Width > maxCoverSide ||
 		config.Height > maxCoverSide || config.Width*config.Height > maxCoverArea {
-		return nil, "", coverInputError("封面每边最多 4096 像素，总像素数不能超过 1200 万。")
+		return "", coverInputError("封面每边最多 4096 像素，总像素数不能超过 1200 万。")
 	}
 	decoded, format, err := image.Decode(bytes.NewReader(data))
 	if err != nil || decoded.Bounds().Dx() != config.Width || decoded.Bounds().Dy() != config.Height {
-		return nil, "", coverInputError("图片无法完整解码。请选择未损坏的静态图片。")
+		return "", coverInputError("图片无法完整解码。请选择未损坏的静态图片。")
 	}
-	return data, format, nil
+	return format, nil
 }
 
 // A separate root confines reads and writes to the managed cover directory.
@@ -126,21 +132,33 @@ func (l *Library) SetCover(ctx context.Context, workID, source string) (WorkSumm
 	if err != nil {
 		return WorkSummary{}, err
 	}
+	return l.saveCover(ctx, workID, data, format, nil)
+}
+
+func (l *Library) SetDownloadedCover(ctx context.Context, work WorkSummary, data []byte) (WorkSummary, error) {
+	format, err := ValidateCover(data)
+	if err != nil {
+		return WorkSummary{}, err
+	}
+	return l.saveCover(ctx, work.ID, data, format, &work)
+}
+
+func (l *Library) saveCover(ctx context.Context, workID string, data []byte, format string, expected *WorkSummary) (WorkSummary, error) {
 	name := fmt.Sprintf("%x-%x.%s", randomCoverID(), sha256.Sum256(data), format)
 	ref := "covers/" + name
-	return l.changeCover(ctx, workID, &ref, data, false)
+	return l.changeCover(ctx, workID, &ref, data, false, expected)
 }
 
 func (l *Library) RemoveCover(ctx context.Context, workID string) (WorkSummary, error) {
-	return l.changeCover(ctx, workID, nil, nil, false)
+	return l.changeCover(ctx, workID, nil, nil, false, nil)
 }
 
 func (l *Library) Delete(ctx context.Context, workID string) error {
-	_, err := l.changeCover(ctx, workID, nil, nil, true)
+	_, err := l.changeCover(ctx, workID, nil, nil, true, nil)
 	return err
 }
 
-func (l *Library) changeCover(ctx context.Context, workID string, ref *string, data []byte, deleting bool) (work WorkSummary, err error) {
+func (l *Library) changeCover(ctx context.Context, workID string, ref *string, data []byte, deleting bool, expected *WorkSummary) (work WorkSummary, err error) {
 	id, err := parseID(workID)
 	if err != nil {
 		return WorkSummary{}, err
@@ -166,6 +184,15 @@ func (l *Library) changeCover(ctx context.Context, workID string, ref *string, d
 			err = ErrWorkNotFound
 		}
 		return WorkSummary{}, err
+	}
+	if expected != nil {
+		current, err := getWork(ctx, tx, id)
+		if err != nil {
+			return WorkSummary{}, err
+		}
+		if !reflect.DeepEqual(current.VNDB, expected.VNDB) || !reflect.DeepEqual(current.CoverRef, expected.CoverRef) {
+			return WorkSummary{}, errors.New("work metadata or cover changed during download")
+		}
 	}
 	if deleting {
 		if _, err := tx.ExecContext(ctx, "DELETE FROM works WHERE id = ?", id); err != nil {
@@ -304,7 +331,7 @@ func (l *Library) readManagedCover(name string) ([]byte, error) {
 	if err != nil {
 		return nil, err
 	}
-	if !info.Mode().IsRegular() || info.Size() > maxCoverBytes {
+	if !info.Mode().IsRegular() || info.Size() > MaxCoverBytes {
 		return nil, errors.New("invalid managed cover")
 	}
 	file, err := root.Open(name)
@@ -312,8 +339,8 @@ func (l *Library) readManagedCover(name string) ([]byte, error) {
 		return nil, err
 	}
 	defer file.Close()
-	data, err := io.ReadAll(io.LimitReader(file, maxCoverBytes+1))
-	if len(data) > maxCoverBytes {
+	data, err := io.ReadAll(io.LimitReader(file, MaxCoverBytes+1))
+	if len(data) > MaxCoverBytes {
 		return nil, errors.New("managed cover exceeds size limit")
 	}
 	return data, err

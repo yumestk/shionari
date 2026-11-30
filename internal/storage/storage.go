@@ -18,7 +18,10 @@ var createWorks string
 //go:embed migrations/002_library_details.sql
 var libraryDetails string
 
-var migrations = []string{createWorks, libraryDetails}
+//go:embed migrations/003_vndb_metadata.sql
+var vndbMetadata string
+
+var migrations = []string{createWorks, libraryDetails, vndbMetadata}
 
 func Open(ctx context.Context, path string) (*sql.DB, error) {
 	absolute, err := filepath.Abs(path)

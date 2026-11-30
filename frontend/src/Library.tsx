@@ -1,110 +1,12 @@
-import { useCallback, useEffect, useRef, useState, type FormEvent } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { App as Native } from "../bindings/github.com/yumestk/shionari";
 import type { WorkInput, WorkSummary } from "../bindings/github.com/yumestk/shionari/internal/library";
+import type { ImportResult } from "../bindings/github.com/yumestk/shionari";
+import { ImportView, VNDBFields } from "./ImportView";
+import { Cover, problem, WorkForm } from "./WorkForm";
 import { categories, progressLabels, selectWorks, type Category, type Sort } from "./catalog";
 
-function problem(error: unknown, fallback: string) {
-  const cause = error instanceof Error ? error.cause : undefined;
-  if (cause && typeof cause === "object" && "message" in cause && typeof cause.message === "string") {
-    const field = "field" in cause && typeof cause.field === "string" ? cause.field : undefined;
-    return { message: cause.message, field };
-  }
-  return { message: fallback };
-}
-
-function Cover({ reference, lazy = false }: { reference: string | null; lazy?: boolean }) {
-  const [broken, setBroken] = useState<string | null>(null);
-  return (
-    <span className="cover">
-      {reference && reference !== broken ? (
-        <img src={`/${reference}`} alt="" loading={lazy ? "lazy" : "eager"} onError={() => setBroken(reference)} />
-      ) : <span>无封面</span>}
-    </span>
-  );
-}
-
-function WorkForm({ work, busy, error, save, cancel }: {
-  work?: WorkSummary;
-  busy: boolean;
-  error?: { message: string; field?: string };
-  save: (input: WorkInput) => void;
-  cancel: () => void;
-}) {
-  const [form, setForm] = useState<WorkInput>({
-    title: work?.title ?? "",
-    synopsis: work?.synopsis ?? "",
-    launchPath: work?.launchPath ?? null,
-    progress: work?.progress ?? "unplayed",
-    favorite: work?.favorite ?? false,
-  });
-  const [clearedError, setClearedError] = useState<typeof error>();
-  const formRef = useRef<HTMLFormElement>(null);
-  const activeError = error !== clearedError ? error : undefined;
-
-  useEffect(() => {
-    if (error?.field && !busy) {
-      const control = formRef.current?.elements.namedItem(error.field);
-      if (control instanceof HTMLElement) control.focus();
-    }
-  }, [error, busy]);
-
-  function fieldProps(field: keyof WorkInput) {
-    const invalid = activeError?.field === field;
-    return { "aria-invalid": invalid, "aria-describedby": invalid ? "form-feedback" : undefined };
-  }
-
-  function change<K extends keyof WorkInput>(field: K, value: WorkInput[K]) {
-    setForm((current) => ({ ...current, [field]: value }));
-    if (activeError?.field === field) setClearedError(error);
-  }
-
-  function submit(event: FormEvent<HTMLFormElement>) {
-    event.preventDefault();
-    save(form);
-  }
-
-  return (
-    <form className="work-form" ref={formRef} aria-labelledby="library-heading" onSubmit={submit} noValidate>
-      <fieldset disabled={busy}>
-        <legend>作品档案</legend>
-        <div className="field">
-          <label htmlFor="title">作品名称（必填）</label>
-          <input id="title" name="title" required {...fieldProps("title")}
-            value={form.title} onChange={(event) => change("title", event.target.value)} />
-        </div>
-        <div className="field">
-          <label htmlFor="synopsis">简介</label>
-          <textarea id="synopsis" name="synopsis" rows={3} {...fieldProps("synopsis")}
-            value={form.synopsis} onChange={(event) => change("synopsis", event.target.value)} />
-        </div>
-        <div className="field">
-          <label htmlFor="launchPath">启动路径（可选）</label>
-          <input id="launchPath" name="launchPath" spellCheck={false} {...fieldProps("launchPath")}
-            value={form.launchPath ?? ""} onChange={(event) => change("launchPath", event.target.value || null)} />
-        </div>
-        <div className="field">
-          <label htmlFor="progress">游玩进度</label>
-          <select id="progress" name="progress" {...fieldProps("progress")}
-            value={form.progress} onChange={(event) => change("progress", event.target.value)}>
-            {Object.entries(progressLabels).map(([value, label]) => <option key={value} value={value}>{label}</option>)}
-          </select>
-        </div>
-        <div className="row checkbox">
-          <input id="favorite" name="favorite" type="checkbox" checked={form.favorite}
-            onChange={(event) => change("favorite", event.target.checked)} />
-          <label htmlFor="favorite">收藏</label>
-        </div>
-        <div className="row">
-          <button type="submit">{busy ? "正在保存…" : "保存作品"}</button>
-          <button type="button" onClick={cancel}>取消编辑</button>
-        </div>
-      </fieldset>
-      <p role="alert" id="form-feedback">{activeError?.message}</p>
-    </form>
-  );
-}
-
-type View = { kind: "grid" | "add" } | { kind: "detail" | "edit"; id: string };
+type View = { kind: "grid" | "add" } | { kind: "detail" | "edit" | "associate"; id: string };
 
 export function Library({ visible }: { visible: boolean }) {
   const [list, setList] = useState<WorkSummary[]>([]);
@@ -181,11 +83,19 @@ export function Library({ visible }: { visible: boolean }) {
 
   function save(input: WorkInput) {
     void run(async () => {
-      const work = selected ? await Native.UpdateWork(selected.id, input) : await Native.CreateWork(input);
+      if (!selected) return;
+      const work = await Native.UpdateWork(selected.id, input);
       put(work);
       show({ kind: "detail", id: work.id });
-      setStatus(selected ? "已保存作品。" : "已添加作品。");
+      setStatus("已保存作品。");
     }, "保存结果未确认。请回到游戏库刷新后核对。");
+  }
+
+  function imported(result: ImportResult) {
+    if (!result.work) return;
+    put(result.work);
+    show({ kind: "detail", id: result.work.id });
+    setStatus(result.coverWarning || (view.kind === "associate" ? "已关联 VNDB 资料。" : "已添加作品。"));
   }
 
   function toggleFavorite(work: WorkSummary) {
@@ -227,6 +137,7 @@ export function Library({ visible }: { visible: boolean }) {
 
   const title = view.kind === "add" ? "添加作品"
     : view.kind === "edit" ? "编辑作品"
+    : view.kind === "associate" ? "关联 VNDB 资料"
     : view.kind === "detail" ? selected?.title ?? "作品详情" : "游戏库";
 
   return (
@@ -235,11 +146,11 @@ export function Library({ visible }: { visible: boolean }) {
         <h2 ref={heading} id="library-heading" tabIndex={-1}>{title}</h2>
         {view.kind === "grid" && <button type="button" disabled={loading || busy || Boolean(readError)}
           onClick={() => show({ kind: "add" })}>添加作品</button>}
-        {view.kind !== "grid" && <button type="button" disabled={busy}
+        {view.kind !== "grid" && view.kind !== "add" && view.kind !== "associate" && <button type="button" disabled={busy}
           onClick={backToGrid}>返回游戏库</button>}
       </div>
       <p role="status" className="feedback">{status}</p>
-      {view.kind !== "add" && view.kind !== "edit" && <p role="alert" className="feedback">{error?.message}</p>}
+      {view.kind !== "edit" && <p role="alert" className="feedback">{error?.message}</p>}
 
       {view.kind === "grid" && (
         <>
@@ -293,9 +204,15 @@ export function Library({ visible }: { visible: boolean }) {
         </>
       )}
 
-      {(view.kind === "add" || (view.kind === "edit" && selected)) && (
-        <WorkForm key={selected?.id ?? "new"} work={selected} error={error} busy={busy} save={save}
-          cancel={() => show(selected ? { kind: "detail", id: selected.id } : { kind: "grid" })} />
+      {view.kind === "edit" && selected && (
+        <WorkForm key={selected.id} work={selected} error={error} busy={busy} save={save}
+          cancel={() => show({ kind: "detail", id: selected.id })} />
+      )}
+
+      {visible && (view.kind === "add" || (view.kind === "associate" && selected)) && (
+        <ImportView key={selected?.id ?? "new"} work={selected} onSaved={imported}
+          onOpen={(id) => open(id, "detail")}
+          onCancel={() => selected ? show({ kind: "detail", id: selected.id }) : backToGrid()} />
       )}
 
       {view.kind === "detail" && selected && (
@@ -315,10 +232,13 @@ export function Library({ visible }: { visible: boolean }) {
               <dt>启动路径</dt><dd>{selected.launchPath ?? "未设置"}</dd>
               <dt>游玩进度</dt><dd>{progressLabels[selected.progress as keyof typeof progressLabels]}</dd>
               <dt>收藏状态</dt><dd>{selected.favorite ? "已收藏" : "未收藏"}</dd>
+              {selected.vndb && <VNDBFields value={selected.vndb} />}
             </dl>
           </div>
           <div className="row detail-actions">
             <button type="button" disabled={busy} onClick={() => show({ kind: "edit", id: selected.id })}>编辑作品</button>
+            <button type="button" disabled={busy}
+              onClick={() => show({ kind: "associate", id: selected.id })}>关联 VNDB</button>
             <button type="button" disabled={busy} onClick={() => toggleFavorite(selected)}>
               {selected.favorite ? "取消收藏" : "收藏作品"}
             </button>

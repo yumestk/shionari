@@ -8,12 +8,18 @@ import (
 	"path/filepath"
 
 	"github.com/wailsapp/wails/v3/pkg/application"
+	"github.com/wailsapp/wails/v3/pkg/events"
 	"github.com/yumestk/shionari/internal/library"
 	"github.com/yumestk/shionari/internal/storage"
+	"github.com/yumestk/shionari/internal/vndb"
 )
 
 //go:embed all:frontend/dist
 var assets embed.FS
+
+func init() {
+	application.RegisterEvent[[]string]("import:exe-drop")
+}
 
 func main() {
 	if err := run(); err != nil {
@@ -22,7 +28,7 @@ func main() {
 }
 
 func run() error {
-	service := &App{}
+	service := &App{kana: vndb.New(nil)}
 	dataDir, err := dataDirectory()
 	if err == nil {
 		err = os.MkdirAll(dataDir, 0700)
@@ -59,8 +65,15 @@ func run() error {
 		Width:            860,
 		Height:           640,
 		URL:              "/",
+		EnableFileDrop:   true,
 		BackgroundType:   application.BackgroundTypeSolid,
 		BackgroundColour: application.NewRGB(255, 255, 255), // Match the CSS page background.
+	})
+	service.window.OnWindowEvent(events.Common.WindowFilesDropped, func(event *application.WindowEvent) {
+		drop := event.Context().DropTargetDetails()
+		if drop != nil && drop.ElementID == "exe-drop" {
+			service.window.EmitEvent("import:exe-drop", event.Context().DroppedFiles())
+		}
 	})
 	return app.Run()
 }

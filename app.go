@@ -10,10 +10,12 @@ import (
 
 	"github.com/wailsapp/wails/v3/pkg/application"
 	"github.com/yumestk/shionari/internal/library"
+	"github.com/yumestk/shionari/internal/vndb"
 )
 
 type App struct {
 	library *library.Library
+	kana    *vndb.Client
 	window  *application.WebviewWindow
 }
 
@@ -86,23 +88,28 @@ func (app *App) chooseCover(ctx context.Context, id, platform string, prompt fun
 	if app.library == nil {
 		return nil, unavailableAtStartup()
 	}
-	source, err := prompt()
-	// Wails v3.1.0 returns this internal sentinel directly on Windows.
-	if platform == "windows" && err != nil && err.Error() == "cancelled by user" && source == "" {
-		return nil, nil
-	}
-	if err != nil {
-		log.Printf("show cover picker: %v", err)
-		return nil, appError{Code: "FILE_DIALOG_FAILED", Message: "无法打开图片选择窗口，请重试。"}
-	}
-	if source == "" {
-		return nil, nil
+	source, err := fileSelection(platform, prompt)
+	if err != nil || source == "" {
+		return nil, err
 	}
 	work, err := app.library.SetCover(ctx, id, source)
 	if err != nil {
 		return nil, operationError(err, "无法保存封面，请检查应用数据目录后重试。")
 	}
 	return &work, nil
+}
+
+func fileSelection(platform string, prompt func() (string, error)) (string, error) {
+	source, err := prompt()
+	// Wails v3.1.0 returns this internal sentinel directly on Windows.
+	if platform == "windows" && err != nil && err.Error() == "cancelled by user" && source == "" {
+		return "", nil
+	}
+	if err != nil {
+		log.Printf("show file picker: %v", err)
+		return "", appError{Code: "FILE_DIALOG_FAILED", Message: "无法打开文件选择窗口，请重试。"}
+	}
+	return source, nil
 }
 
 func (app *App) RemoveCover(ctx context.Context, id string) (library.WorkSummary, error) {
@@ -115,6 +122,10 @@ func (app *App) RemoveCover(ctx context.Context, id string) (library.WorkSummary
 
 func (app *App) assets(next http.Handler) http.Handler {
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if strings.HasPrefix(r.URL.Path, vndb.PreviewPrefix) {
+			app.servePreview(w, r)
+			return
+		}
 		if !strings.HasPrefix(r.URL.Path, library.CoverPrefix) {
 			next.ServeHTTP(w, r)
 			return
