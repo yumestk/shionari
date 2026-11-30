@@ -1,6 +1,80 @@
 # macOS 主开发端交接
 
-## 当前交接 · Phase 2 本地游戏库
+## 当前交接 · Phase 3 VNDB 元数据与游戏导入
+
+源码为 `4e0455eace4ba7c4c5ce342536b949534468cd85`。Phase 2 Windows 实机验收提交为 `ef8267859650c913c7613ce837855f54bbf9e6e9`，结论 PASS。Phase 3 在独立导入页接入原生 EXE 选择、拖放、Kana 搜索和明确确认。支持未安装与离线手动作品。详情的 VNDB 关联可分别选择是否替换标题、简介及封面。 [源码](https://github.com/yumestk/shionari/commit/4e0455eace4ba7c4c5ce342536b949534468cd85) · [Phase 2 QA](validation.md#phase-2-本地游戏库实机验收) · [架构](application-architecture.md#phase-3-vndb-导入) · [数据模型](data-model.md#phase-3-vndb-元数据与导入)
+
+| 验证 | 实际结果 |
+| --- | --- |
+| Go 自动化 | `go test -count=1 -timeout=40s ./...` 和 `go vet ./...` 通过。回环 HTTP 测试使用合成 Kana JSON，覆盖搜索排序、Unicode、精确 ID、空结果、部分日期、取消、超时、429、状态码及非法响应。集成测试覆盖不提前写库、重复路径、同 VNDB ID 多记录、关联保留个人字段、封面校验、提交故障后保留旧封面及 v2 库升级。 |
+| 前端自动化 | 三项 Node 测试通过，含过期响应顺序竞争。`npm --prefix frontend run build` 的 TypeScript 与 Vite 发布构建通过。 |
+| 官方 HTTP 实测 | 2026-11-30，以 CLANNAD 为全年龄样本。标题查询 HTTP 200，按 `searchrank` 返回 5 个候选，首项 `v4`。精确查询 `v4` HTTP 200，返回开发商 Key、日期 `2004-04-28`、简介和封面字段。原图 CDN HTTP 200，JPEG 600×900、126993 字节。真实数据和封面均未随包分发。 [官方 Kana](https://api.vndb.org/kana) |
+| macOS 实际窗口 | macOS 26.4 ARM64，实际 Wails 发布构建。原生选择器取消及选中自建 EXE 通过，父目录 CLANNAD 触发真实查询。候选和确认阶段数据库仍为空且无受管封面。保存编辑后的 Unicode 标题，重开看到相同的资料及实际 JPEG。再按 v4 精确检索并关联，标题与封面引用不变。用独立进程的不可用 HTTPS 代理验证了网络错误及手动保存。三个进程正常退出。 |
+| Windows x64 构建 | macOS 交叉编译通过，EXE 为 PE32+ x86-64 GUI。 |
+| Windows 实机 | Phase 3 待 QA。窗口可读性、EXE 选择与拖放、目标路径校验和重复提示、真实 VNDB 联网、断网手动添加均需执行。 |
+
+官方 Data License 页面本次直连返回 HTTP 503，许可文本通过官方 API 条款与 VNDB 上游数据库许可说明核对。 [上游许可说明](https://g.blicky.net/vndb.git/plain/util/dump/README.txt?h=2.29)
+
+### Windows 验收准备
+
+在普通 Windows 桌面 PowerShell 中，从预发布下载两个 ZIP 到当前目录。Phase 2 包只用于构造独立 v2 旧库。测试只运行两个已校验的 Shionari 应用。用于导入的 EXE 为 Phase 3 应用的合成副本，验收不启动这些副本。 [Phase 3 预发布](https://github.com/yumestk/shionari/releases/tag/phase-3-vndb-import) · [Phase 2 对照包](https://github.com/yumestk/shionari/releases/tag/phase-2-local-library)
+
+| Phase 3 产物 | SHA-256 |
+| --- | --- |
+| `shionari-phase3-windows-x64.zip` | `fae7ccfb6f1db7ae4b6301b59417e95599aa05a65517afbfc6fbb6cb810c4428` |
+| `shionari.exe` | `be5c5ccde8e2d14c3c6bd39e8f1ba8eb8c5ed06afc99df2801ffe0e2538edc8b` |
+
+```powershell
+$phase2 = (Resolve-Path .\shionari-phase2-windows-x64.zip).Path
+$phase3 = (Resolve-Path .\shionari-phase3-windows-x64.zip).Path
+if ((Get-FileHash $phase2).Hash -ne '9d97cf631ef5fa010d7f7f9b697a45fc6600fb56bf7f3d0903336dea11054e56') { throw 'Phase 2 ZIP hash mismatch' }
+if ((Get-FileHash $phase3).Hash -ne 'fae7ccfb6f1db7ae4b6301b59417e95599aa05a65517afbfc6fbb6cb810c4428') { throw 'Phase 3 ZIP hash mismatch' }
+
+$qa = Join-Path $env:TEMP ('Shionari-Phase3-QA-' + [guid]::NewGuid())
+Expand-Archive -LiteralPath $phase2 -DestinationPath (Join-Path $qa 'phase2')
+Expand-Archive -LiteralPath $phase3 -DestinationPath (Join-Path $qa 'phase3')
+$old = Join-Path $qa 'phase2\shionari.exe'
+$exe = Join-Path $qa 'phase3\shionari.exe'
+if ((Get-FileHash $exe).Hash -ne 'be5c5ccde8e2d14c3c6bd39e8f1ba8eb8c5ed06afc99df2801ffe0e2538edc8b') { throw 'Phase 3 EXE hash mismatch' }
+$env:SHIONARI_DATA_DIR = Join-Path $qa 'data'
+$db = Join-Path $env:SHIONARI_DATA_DIR 'shionari.sqlite'
+$a = New-Item -ItemType Directory -Path (Join-Path $qa 'CLANNAD')
+$b = New-Item -ItemType Directory -Path (Join-Path $qa '别の 安装版')
+$exeA = Join-Path $a.FullName 'game.exe'
+$exeB = Join-Path $b.FullName '起動 ファイル.exe'
+$fake = Join-Path $a.FullName '无效.exe'
+Copy-Item -LiteralPath $exe -Destination $exeA
+Copy-Item -LiteralPath $exe -Destination $exeB
+Set-Content -LiteralPath $fake -Value 'Not a Windows executable' -Encoding Ascii
+$before = @($exeA, $exeB, $fake) | Get-FileHash
+$exeA
+$exeB
+
+# Phase 2 中手动添加「旧档案」，录入自写简介、路径 $exeB、已通关和收藏。
+# 可附一张合成 PNG，记录详情并关窗。
+(Start-Process -FilePath $old -Wait -PassThru).ExitCode
+# 用同一隔离数据目录启动 Phase 3。
+(Start-Process -FilePath $exe -Wait -PassThru).ExitCode
+```
+
+### 验收用例
+
+1. **旧库迁移。** 在 Phase 3 打开旧档案，核对原 ID、标题、简介、进度、收藏、路径与封面。可沿用上一轮交接的 `ShionariQADB.Query` 只读助手，对 `$db` 执行 `PRAGMA user_version;` 及 `SELECT id,title,synopsis,progress,favorite,cover_ref,vndb_id FROM works ORDER BY id;`。迁移前后应为 v2 → v3，原字段不变，旧记录的 VNDB ID 为空。
+2. **原生 EXE 及确认边界。** 进入「添加作品」，选择器按 Esc，路径应为空且无错误。选取 `$fake` 应被拒绝。从选择器选 `$exeA`，使用父目录 CLANNAD 查询，不以 game.exe 命名。另开一轮从资源管理器将 `$exeA` 拖到标有 EXE 的区域，期望同一结果。拖入多个文件或 .txt 显示反馈。在候选阶段取消一次，在已选候选但尚未保存时再取消一次，旧档案和受管文件数都保持不变。
+3. **联网保存和精确匹配。** 用 CLANNAD 查询应包含 CLANNAD、Key、2004，候选不显示简介。再用 `v4` 查询，应仅有一条且仍需点击「选择此作品」。确认页编辑标题或简介，再保存。详情应显示 `v4`、Key、`2004-04-28`、编辑后的文本和本地封面。关窗重开观察资料和封面回读，记录退出码。
+4. **重复路径与独立记录。** 再选同一路径，验证打开已有作品的链接。可把最终表单路径改成小写文件名及含 `\.\` 的同一路径变体，在普通 Windows 目录中应再次提示。只有勾选「仍然添加独立记录」才保存同路径。使用 `$exeB` 或清空启动路径也可关联同一个 `v4`，每条记录应有独立 ID。已有 `$exeB` 的旧档案应触发重复提示，原记录完整保留。EXE 不存在或内容无效时应拒绝保存，可清空路径继续。
+5. **关联旧档案。** 从旧档案详情「关联 VNDB」，选 `v4`。预览中保留原标题、简介、封面选项的默认值，确认后只补 VNDB 元数据。再做一次明确勾选文本替换，检查选择生效，进度、收藏和启动配置未变。选原图保留时核对旧受管封面哈希。
+6. **断网与部分成功。** 先在线选中 `v4` 到确认页，再暂停测试机出站网络，勾选下载封面并保存。预期作品已写入、封面占位并显示部分成功。仍在断网状态重新打开导入页，搜索应报网络错误或超时，仍可「手动添加」保存无 VNDB ID 的作品。测试结束恢复原网络。如只能单进程模拟无网，可关窗后以 `$env:HTTPS_PROXY='http://127.0.0.1:1'; $env:NO_PROXY=''` 从独立测试 PowerShell 启动，再在验收记录标明代理故障模拟。代理模拟只覆盖重新启动后的降级。
+7. **渲染与源文件。** 浅色和深色至少各检查一次导入页、候选、确认表单、详情和错误反馈。核对两个 EXE 副本和无效 EXE 的原始哈希，预期完全一致。填写 [Windows 验收记录](validation.md)，附 Windows/WebView2 版本、产物 SHA、现场结果及首条失败证据。
+
+```powershell
+$before | ForEach-Object {
+    if ((Get-FileHash -LiteralPath $_.Path).Hash -ne $_.Hash) { throw "Original changed: $($_.Path)" }
+}
+Remove-Item Env:SHIONARI_DATA_DIR
+```
+
+## 上一轮 · Phase 2 本地游戏库（历史开发交接）
 
 源码为 `04ea33bb56b9989e38b193c8170927dd2a057097`。Phase 1 的 Windows 实机复验基线为 `bce3900fd7f808d82e1168da50c34a29d8094f3b`。Phase 2 实现作品 CRUD、详情、独立收藏、游玩进度、名称搜索、五个常驻分类和两种排序。SQLite v2 增量迁移保留旧作品 ID、创建时间和启动路径。封面由本地原生选图导入并保存受管副本，受控资源入口按 SQLite 引用和 SHA-256 提供读取。 [源码](https://github.com/yumestk/shionari/commit/04ea33bb56b9989e38b193c8170927dd2a057097) · [Phase 1 QA](validation.md#phase-1-windows-渲染复验) · [数据模型](data-model.md#phase-2-本地游戏库)
 
