@@ -242,3 +242,62 @@ Phase 1 建库进程退出码为 `0`。Phase 2 的迁移首轮、检索与封面
 - 深色系统下四部作品游戏库、收藏状态、橙色封面与键盘焦点。 [游戏库原图](evidence/phase-2-windows/windows-dark-library.png)
 
 **本轮 Phase 2 Windows 验收结论为 PASS。** 原生对话框非取消故障未在实机触发。
+
+## Phase 3 VNDB 元数据与游戏导入实机验收
+
+验收日期为 2026-11-30（UTC+8）。Windows 11 家庭中文版 x64 25H2，Build 26200.9974，WebView2 Runtime 158.0.4370.45。所有验收进程使用普通用户令牌和桌面 Session 1。Phase 2 实际 EXE 在独立 `SHIONARI_DATA_DIR` 建库，Phase 3 迁移并沿用该目录。导入对象为合成 PE 副本和无效文件，两个导入用 PE 均未启动。下列结论来自 Windows 实际应用窗口、应用日志与 SQLite/文件只读检查。 [开发交接](development.md)
+
+`phase-2-local-library` 指向 `04ea33bb56b9989e38b193c8170927dd2a057097`，`phase-3-vndb-import` 指向 `4e0455eace4ba7c4c5ce342536b949534468cd85`。两个预发布 ZIP 和解压后的两个 EXE 均校验通过。 [Phase 2 预发布](https://github.com/yumestk/shionari/releases/tag/phase-2-local-library) · [Phase 3 预发布](https://github.com/yumestk/shionari/releases/tag/phase-3-vndb-import)
+
+| 产物 | 结果 | 实测 SHA-256 |
+| --- | --- | --- |
+| Phase 2 `shionari-phase2-windows-x64.zip` | PASS | `9d97cf631ef5fa010d7f7f9b697a45fc6600fb56bf7f3d0903336dea11054e56` |
+| Phase 2 `shionari.exe` | PASS | `20721ceae7fc261c00c03ead54bf9a0f7937f26744cc16465fe78136b6aa207f` |
+| Phase 3 `shionari-phase3-windows-x64.zip` | PASS | `fae7ccfb6f1db7ae4b6301b59417e95599aa05a65517afbfc6fbb6cb810c4428` |
+| Phase 3 `shionari.exe` | PASS | `be5c5ccde8e2d14c3c6bd39e8f1ba8eb8c5ed06afc99df2801ffe0e2538edc8b` |
+
+### 实机用例
+
+| 用例 | 结果 | 实际证据 |
+| --- | --- | --- |
+| 旧库增量迁移及个人字段 | PASS | `PRAGMA user_version` 为 `2 → 3`。旧作品 ID `1`、创建时间 `1796007052478`、标题「旧档案」、简介「QA 自写简介 日本語」、`completed`、收藏 `1`、`别の 安装版\起動 ファイル.exe` 完整路径和受管封面引用逐项一致。迁移后初始 VNDB ID 为 `NULL`。 |
+| 原生 EXE 选择与 Esc | PASS | 原生「选择游戏 EXE」按 Esc 后路径与搜索输入保持空白，无业务错误。选择合成 PE 成功并带入路径。选择文本内容的「无效.exe」时提示「所选文件不是可识别的 Windows EXE。」。 |
+| 资源管理器拖放单 EXE、多个文件和 TXT | NOT TESTED | 已准备真实资源管理器窗口和导入投放区。自动化拖动在发生投放前被工具以目标坐标越出资源管理器窗口拒绝。未取得人工拖放的可核对结果。 |
+| 通用文件名及真实标题搜索 | PASS | 选择 `CLANNAD\game.exe` 后搜索词为父目录 `CLANNAD`。实际应用联网返回五条候选，首项 CLANNAD / Key / 2004，候选未显示简介。 |
+| 精确 ID 与确认边界 | PASS | `v4` 只返回一项，仍需点击「选择此作品」才进入确认页。确认页有 `VNDB · v4`、Key、`2004-04-28`。候选阶段和确认阶段各取消一次，SQLite 均仍为旧档案一条，唯一受管封面哈希不变。 |
+| 联网保存、封面下载及重开 | PASS | 保存编辑后的「CLANNAD QA 潮鳴り」及「QA 联网导入简介 日本語」，ID 为 `2`。详情展示 `v4`、Key、`2004-04-28` 和下载的 JPEG。关窗并在深色模式重开后，详情与库卡继续显示相同资料及封面，文件哈希一致。 |
+| 直接重复路径与已有作品入口 | PASS | 重选 `game.exe` 显示重复提示，打开已有作品进入 ID `2` 的详情。重选带 Unicode 和空格的第二个 EXE 显示旧档案入口，并打开 ID `1`。 |
+| Windows 路径比较及显式独立记录 | PASS | 在确认页手输 `CLANNAD\.\GAME.EXE`，识别为已登记的 `CLANNAD\game.exe`。未勾选时提示需确认，数据库仍只有两条。勾选「仍然添加独立记录」后才生成 ID `3`。同一 `v4` 在独立 ID、另一启动路径和无启动路径的记录中均可存在。 |
+| 最终提交拒绝不可用 EXE | PASS | 确认页提交不存在的文件显示「EXE 不存在或无法读取。请选择可访问的本地文件。」。改为无效 EXE 显示不可识别的 Windows EXE。两次未增加作品。后来以空路径完成另一条 `v4` 导入。 |
+| 旧档案关联与选择性替换 | PASS | 默认关联只增加来源元数据，原 ID、标题、简介、进度、收藏、创建时间、完整启动路径、封面引用与哈希不变。再次仅勾选「替换标题」，标题变为 CLANNAD，其他个人字段和启动配置逐项一致。 |
+| 单进程不可达代理下手动添加 | PASS | 以 `HTTPS_PROXY=http://127.0.0.1:1`、空 `NO_PROXY` 启动单独进程。搜索提示「无法连接 VNDB，可以继续手动添加。」。手动保存成功，SQLite 的 ID `5` 的 VNDB ID 和路径均为 `NULL`。 |
+| 单进程封面 CDN 故障下部分成功 | PASS | 单独进程使用回环代理，真实 Kana TLS 请求可通，代理对 `t.vndb.org` 返回 502。真实 `v4` 候选和确认页仍可用。保持下载封面勾选并保存后，界面提示「作品资料已保存，VNDB 封面未更新。可稍后重试或选择本地封面。」。ID `4` 保留 `v4` 与日期，封面引用为 `NULL`、显示「无封面」，重开后仍在。 |
+| 宿主机真实断网及在线确认后切断出站 | NOT TESTED | 未改变宿主机网络。代理模拟覆盖启动时不可达和仅 CDN 不可达，未覆盖系统断网或联网期间改变出站状态。 |
+| 浅色与深色渲染 | PASS | 两种模式均实机启动。导入页、候选、确认表单、详情和错误反馈可读；深色系统标题栏变化后，WebView 仍为浅底深字。测试结束复核 `Custom.theme`、应用及系统模式 `1/1`，已恢复。 |
+| 源文件保护 | PASS | 结束后复算 `game.exe`、`起動 ファイル.exe`、`无效.exe` 及合成旧档案源 PNG，四个 SHA-256 与测试前完全一致。 |
+
+### 退出、持久化及错误证据
+
+Phase 2 建库进程与 Phase 3 的初次联网、深色联网重开、封面代理故障、不可达代理四个进程均以 `0` 退出。各次成功创建 WebView2 环境。完成后的 SQLite 中有五条作品（ID `1–5`），ID `1–4` 为 `v4`，ID `5` 为手动档案。两个受管封面均留存，旧 PNG 和联网下载 JPEG 的 SHA-256 分别如下：
+
+```text
+f50dca48a6f2e38278168d287882af31b91a4e60c0e36296e2c297c9de5ecf32
+63c3d779b6dece534242fa7cfa4724c91f3d2f1c63ecb91572ea21401daf3e2f
+```
+
+首条应用拒绝反馈为「所选文件不是可识别的 Windows EXE。」，由故意选择无效 EXE 触发。确认页长时间停留后的提交曾返回「待确认的 VNDB 资料已过期，请重新选择候选。」。返回匹配并重新选择后保存成功。封面故障轮的首条错误日志为受控注入所得：
+
+```text
+2026/11/30 14:54:52 save VNDB cover: Get "https://t.vndb.org/cv/95/75895.jpg": QA cover fault
+```
+
+此用例的回环代理仅供测试进程使用，测试后已停止监听。已执行的用例中未观察到产品 FAIL。
+
+### Windows 原生截图
+
+- 导入页与 EXE 投放区。 [导入页](evidence/phase-3-windows/windows-import.png)
+- 精确 ID 的真实候选结果。 [候选列表](evidence/phase-3-windows/windows-candidates.png)
+- 明确选择后的确认资料及合成简介。 [确认页](evidence/phase-3-windows/windows-confirmation.png)
+- 完成联网导入后的游戏库。 [游戏库](evidence/phase-3-windows/windows-library.png)
+
+**本轮结论为已执行用例 PASS，覆盖未齐。** 资源管理器跨窗口拖放和宿主机真实断网仍为 NOT TESTED，不计为通过。
