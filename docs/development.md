@@ -1,6 +1,117 @@
 # macOS 主开发端交接
 
+## 当前交接 · Phase 4A.1 启动占位恢复
+
+源码 `020b2d41be281a672dd21c4054bff24297a282d8`。本轮复验以 Phase 4A Windows QA 提交 `6ff1fb550c35e5167f165de28ce349928908e10f` 为基线。该轮实测中，原 Job 返回 Win32 2 时叶进程仍存活，叶进程后来退出，占位仍保留。Phase 3 资源管理器跨窗口拖放和宿主机真实断网仍待验证。 [源码](https://github.com/yumestk/shionari/commit/020b2d41be281a672dd21c4054bff24297a282d8) · [Phase 4A Windows 证据](validation.md#phase-4a--windows-本地启动与进程归属)
+
+跟踪中断时可主动「重新检查」。原 Job 有活跃成员时继续跟踪已启动的进程树，可靠确认零成员与初始进程退出时自动解除。只有复核当前占位后符合条件的记录才显示「解除占位」。确认同时绑定 token、持久化阶段及双方进程身份。人工解除反馈 `user_confirmed`，表示按用户确认释放占位。若提交前获取到 Job 零成员证据，反馈 `job_empty`。现有 v4 SQLite 可直接打开。 [恢复架构与边界](application-architecture.md#phase-4a1-启动占位恢复) · [数据模型](data-model.md#phase-4a-启动占位)
+
+| 验证 | 实际结果 |
+| --- | --- |
+| macOS 自动化 | 全仓 `go test`、`go test -race` 和 `go vet` 通过。双实例解除与启动竞争用例在 race detector 下单独重复 20 次通过。 |
+| 前端 | 5 项 Node 测试通过，含取消／Escape 与确认快照，TypeScript 检查和 Vite 生产构建通过。绑定由 Wails v3.1.0 重新生成。 |
+| Windows 交叉验证 | Windows 目标 `go vet` 通过，应用和测试为 x64 PE，fixture 提供 x64、x86。解压校验通过。Windows 需使用 WebView2 Runtime。 |
+| Windows 实机 | 本轮应用及随包测试待 QA。请分别记录原 Job 可观察、原 Job 名称不可打开和已知根进程存活的实际分支。 |
+
+| 产物 | SHA-256 |
+| --- | --- |
+| `shionari-phase4a1-windows-x64.zip` | `5204c7345aa8ff8d635eedbe653adc3670ac51cff3acb2134e625337faf502a2` |
+| `shionari.exe` | `51c6d8adc362db489f7c4afb65cd89a1d2c02d5e3456b182e33ebddbbb1c4e9e` |
+| `launch-tests-x64.exe` | `2df7935531857d8bebed9ad822cee2d93fcbcc187e1262d33be458b0310cb72f` |
+| `launch-fixture-x64.exe` | `f8e69b6a8608d76dd18076b76c855c65b0d96157018222fa2a80cb7c6ac2820e` |
+| `launch-fixture-x86.exe` | `4e31ba723c06b3403b0dd4a335d2c82799f04039b4543da6fcadd09e0bc7ffd0` |
+
+### Windows 准备及随包测试
+
+从 [Phase 4A.1 预发布](https://github.com/yumestk/shionari/releases/tag/phase-4a1-launch-recovery) 下载 ZIP。以下在 ZIP 所在目录、普通用户桌面 PowerShell 中执行。保持四个 EXE 同目录。
+
+```powershell
+$zip = (Resolve-Path .\shionari-phase4a1-windows-x64.zip).Path
+if ((Get-FileHash -LiteralPath $zip).Hash -ne '5204c7345aa8ff8d635eedbe653adc3670ac51cff3acb2134e625337faf502a2') { throw 'ZIP SHA-256 mismatch' }
+$qa = Join-Path $env:TEMP ('Shionari-4A1-QA-' + [guid]::NewGuid())
+$pkg = Join-Path $qa 'package'
+Expand-Archive -LiteralPath $zip -DestinationPath $pkg
+Push-Location -LiteralPath $pkg
+try {
+  Get-Content .\SHA256SUMS.txt | ForEach-Object {
+    $hash, $file = $_ -split '\s+', 2
+    if ((Get-FileHash -LiteralPath ($file.Trim())).Hash -ne $hash) { throw "Artifact changed: $file" }
+  }
+  $testArgs = @('-test.v', '-test.count=1', '-test.timeout=3m')
+  .\launch-tests-x64.exe @testArgs
+  if ($LASTEXITCODE -ne 0) { throw 'Launch tests failed' }
+} finally {
+  Pop-Location
+}
+
+$env:SHIONARI_DATA_DIR = Join-Path $qa 'data'
+$exe = Join-Path $pkg 'shionari.exe'
+function Start-QAManager {
+  $proc = Start-Process -FilePath $exe -PassThru
+  $null = $proc.Handle
+  $proc
+}
+function New-QAFixture([string]$Folder, [int]$Depth, [int]$Seconds = 120) {
+  $dir = (New-Item -ItemType Directory -Path (Join-Path $qa $Folder)).FullName
+  $path = Join-Path $dir '起動 ファイル.exe'
+  Copy-Item -LiteralPath (Join-Path $pkg 'launch-fixture-x64.exe') -Destination $path
+  @{ Depth = $Depth; Seconds = $Seconds } | ConvertTo-Json -Compress |
+    Set-Content -LiteralPath (Join-Path $dir 'fixture.json') -Encoding Ascii
+  $path
+}
+$normalGame = New-QAFixture '正常終了 日本語' 2
+$crashGame = New-QAFixture '異常終了 日本語' 2
+$rootGame = New-QAFixture '初期プロセス 日本語' 0
+$before = Get-FileHash -LiteralPath @($normalGame, $crashGame, $rootGame)
+$manager = Start-QAManager
+$normalGame
+$crashGame
+$rootGame
+```
+
+期望随包测试整体 `PASS`、退出码 0。顶层 `TestNativeManagerHelper` 跳过是预期结果。若 `TestNativeLostJobRecovery` 输出 `original Job remained observable`，表示该次只覆盖自动跟踪分支，须在下方 GUI 用例另行记录失联分支是否复现。原 Phase 4A 原生套件仍覆盖两级后代、外部同名进程和不同 Job 隔离、x86、正常和强制退出、命名 Job 重新打开及启动补偿。
+
+### Windows 生产窗口复验
+
+1. **正常关闭后的失联和人工取消。** 在游戏库添加三个测试作品，分别使用上述路径。第一轮仅打开一个管理器，启动 `$normalGame`，确认三条 marker 已生成，末级叶进程仍活着。从同一 PowerShell 按下方命令保存叶的精确句柄并核对镜像路径。关窗后确认管理器退出且叶仍存活，重开 `$manager = Start-QAManager`。本轮避免让其他管理器或观察器持有 Job HANDLE。若同先前 QA 一样丢失原 Job，卡片和详情显示「跟踪中断」，仍禁用启动、改路径和删除。点击「重新检查」，在「解除占位」弹框核对警告，依次用「保留占位」和 Escape 取消，两次均应保留占位且叶进程仍活着。若原 Job 可观察，界面应继续显示运行中并在叶退出后自动清理。
+2. **叶自然退出后的人工恢复。** 在失联分支等待已持有句柄的叶进程自然退出，点击「重新检查」。占位仍应保留。打开解除确认，只有确认游戏及启动器均已退出后才提交。预期反馈「已按你的确认解除占位」，权威状态恢复启动入口，未自动创建新 fixture Group。手动再次启动，应出现独立的新 Group。释放新 Group，确认可改或清空启动路径，再删除作品。游戏 EXE 不应变化。
+3. **异常退出和独立进程。** 换 `$crashGame` 重复失联复验。仅在 `$manager` 是本次专用进程且其 HANDLE 已保存、`$manager.Path -eq $exe`、`$manager.HasExited` 为 false 时，使用 `$manager.Kill(); $manager.WaitForExit()`。记录叶跨异常退出存活。让叶自然退出或按精确 Group 释放后，再人工解除。随包原生测试在解除期间保留独立的同 EXE 进程，以验证恢复不会终止它。
+4. **已知根仍在、双实例及原 Job 自动清理。** 启动 `$rootGame`（Depth 0，叶即已知根），关闭唯一管理器后尽快重开。若 Job 丢失且根仍活着，应显示原因且不提供人工解除入口；若 Job 可观察，应正常跟踪。保留另一实例持有的原 Job HANDLE 时，重开的实例继续跟踪，精确释放 Group 后两端恢复。若可在两个窗口打开同一失联占位的确认框，由第一端解除并新启动后，再提交第二端的旧确认，预期提示占位变化且新运行保留。UI 若已刷新导致第二端无法打开旧框，记录覆盖边界，随包并发用例覆盖该竞争。
+5. **旧库与结果提交。** 可使用 Phase 4A 自建隔离库副本，确认 v4 可直接读取、作品 ID 与资料保持。若副本恰有已失联占位，按相同条件复验。QA 报告写入 `docs/validation.md`，分别记录手动释放、Job 零成员的自动结果，以及权限或进程身份疑点；附 Windows／WebView2 版本、源码 SHA、ZIP SHA、回归日志及缺陷证据。
+
+```powershell
+# 在测试作品启动后执行。每轮使用对应的合成路径，选中本次 Group 的 marker。
+$game = $normalGame
+$dir = [System.IO.Path]::GetDirectoryName($game)
+$markFile = Get-ChildItem -LiteralPath $dir -Filter 'started-*-0.json' |
+  Sort-Object LastWriteTimeUtc -Descending | Select-Object -First 1
+if (!$markFile) { throw 'Fixture leaf marker missing' }
+$leaf = Get-Content -LiteralPath $markFile.FullName -Raw | ConvertFrom-Json
+if ($leaf.Depth -ne 0 -or $leaf.Image -ne $game -or $leaf.Directory -ne $dir) { throw 'Unexpected fixture' }
+$leafProcess = Get-Process -Id $leaf.PID -ErrorAction Stop
+$null = $leafProcess.Handle
+if ($leafProcess.Path -ne $game -or $leafProcess.HasExited) { throw 'Leaf identity changed' }
+$leafProcess | Select-Object Id,StartTime,Path,HasExited
+# 关掉隔离管理器并重开后，查询先前持有的句柄。
+$leafProcess.HasExited
+# 需要提前结束本轮合成叶时，使用对应 Group 的 release 文件。
+New-Item -ItemType File -Path (Join-Path $dir ('release-' + $leaf.Group)) -Force | Out-Null
+if (!$leafProcess.WaitForExit(10000)) { throw 'Fixture leaf is still alive' }
+$leafProcess.Dispose()
+```
+
+清理前关闭隔离管理器，确认对应 Group 的 fixture 均已退出。fixture 会按配置自然退出，提前释放只写入该临时目录的 Group 标记。核对本轮 EXE 哈希仍与 `$before` 一致。恢复操作始终只改数据库占位；Job 名称缺失无法排除不可见的后代。启动者身份不确定、Job 打开或查询权限异常、已知初始进程身份无法核验时保持占位。初始进程身份从未写入时可能有 Job 外挂起进程，必须在原启动流程确定结束后，由用户先重启 Windows 再明确确认退出。这里的重启及退出由用户确认，待 Windows 实机验证。
+
+```powershell
+$before | ForEach-Object {
+  if ((Get-FileHash -LiteralPath $_.Path).Hash -ne $_.Hash) { throw "Fixture changed: $($_.Path)" }
+}
+Remove-Item Env:SHIONARI_DATA_DIR
+```
+
 ## 当前交接 · Phase 4A 本地启动与进程归属
+
+以下为 Phase 4A 历史交接。Windows 实机结果见 `docs/validation.md`。
 
 源码 `e75b881905be773188e86e570a3e4520e002a478`。Phase 3 Windows 已执行用例由 `97ecd330640c3bd3b63035f3f7816f730045fa23` 记录。资源管理器跨窗口拖放及宿主机真实断网仍待复验。 [Phase 3 QA](validation.md#phase-3-vndb-元数据与游戏导入实机验收) · [源码](https://github.com/yumestk/shionari/commit/e75b881905be773188e86e570a3e4520e002a478)
 
