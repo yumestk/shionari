@@ -578,3 +578,63 @@ LASTEXITCODE=0; REMAINING_PROCESSES=0; REMAINING_FILES=0
 ```
 
 </details>
+
+## Phase 4B · Windows 游玩会话与可靠计时验收
+
+2026-12-01，Windows 11 家庭中文版 x64 25H2（OS Build `26200.9974`），系统 WebView2 Runtime `158.0.4370.45`，PowerShell `7.6.9`，普通用户桌面 Session 1。验收源码 `4d0cd32c6ee12f639be5890f24bf7b281ce695a3`，标签 `phase-4b-play-sessions` 解析到该提交，验收前同步的 `main` 为 `9331b50e64a487a64a48d3f6b5ce25d900031c68`。先跑完整原生套件，再用原包生产窗口在独立临时库复验。主库从上一轮关闭后的 v4 QA 库复制，额外预置三条指向已校验合成 EXE 的测试档案。历史读取和中断结算使用另一份显式预置数据的隔离副本。 [开发交接](development.md) · [预发布包](https://github.com/yumestk/shionari/releases/tag/phase-4b-play-sessions)
+
+| 产物 | Windows 实算 SHA-256 |
+| --- | --- |
+| `shionari-phase4b-windows-x64.zip` | `d624bd4b906dd5156ee4b6a7230bdd87115ea5f361ffc1b19518a40cff400829` |
+| `shionari.exe` | `86b13b31c393871b562d2de21f490a3c8589b3f88319346d15def469a710315f` |
+| `launch-tests-x64.exe` | `1a0717c1c39b0314db4d5669ccde4948784e3b80e045a775e9c89f9b32f6ca7c` |
+| `launch-fixture-x64.exe` | `f8e69b6a8608d76dd18076b76c855c65b0d96157018222fa2a80cb7c6ac2820e` |
+| `launch-fixture-x86.exe` | `4e31ba723c06b3403b0dd4a335d2c82799f04039b4543da6fcadd09e0bc7ffd0` |
+| `README.txt` | `c24b3892918a9420237ada3094e051483097dbb68eb685d5a1a4fa9d78a5633f` |
+
+ZIP 匹配发布摘要及交接值。四个 EXE 匹配交接及随包清单，README 匹配随包清单。
+
+### 原生套件与首条失败
+
+执行 `launch-tests-x64.exe -test.v -test.count=1 -test.timeout=3m`，整体 **FAIL**，退出码 `1`。顶层 18 项通过、1 项失败、1 项预期跳过（`TestNativeManagerHelper`）。临时目录递归枚举为 0，按专用目录的镜像路径前缀查询残留进程为 0。`TestNativeLostJobRecovery` 通过，此次命中原 Job 失联分支。首条测试失败如下。 [完整原生输出](evidence/phase-4b-windows/native.log)
+
+```text
+=== RUN   TestNativePlayCheckpoint
+    recovery_windows_test.go:231: Windows interrupt clocks unavailable
+--- FAIL: TestNativePlayCheckpoint (0.00s)
+```
+
+生产源码从 `kernel32.dll` 读取 `QueryInterruptTimePrecise` 与 `QueryUnbiasedInterruptTimePrecise`。同一 Windows x64 会话中，独立 `GetProcAddress` 只读探测查询这两个名字均返回 `127`（`ERROR_PROC_NOT_FOUND`）。对 `kernelbase.dll` 的同名导出查询均成功。本轮使用原预发布二进制，探针只记录导出是否存在。 [系统 API 探针](evidence/phase-4b-windows/clock-probe.log)
+
+### 主隔离库与实际进程
+
+| 用例 | 结果 | 实际观测 |
+| --- | --- | --- |
+| SQLite v4 → v5 | PASS | 首次打开前后 `user_version` 为 4 → 5，19 条旧作品的全部字段、启动路径、封面引用及文件内容保持一致。既有占位 ID 9、19 的完整行不变。含 3 条本轮合成档案共 22 条。首次打开后会话与段均为零，外键检查无异常。原 v4 QA 库 SHA-256 一致。 |
+| 单实例启动及子进程跟踪 | PASS | A（ID 20）的 Group `26892` 中根 PID `26892` 和中间 PID `45540` 已退出，叶 PID `37964`（FILETIME `134405881592684270`）仍属原 Job，活动成员 1、累计 3。观察期间至少一次将窗口切至后台。叶退出后占位消失。 |
+| 单实例时长、检查点与正常结算 | **FAIL** | 固定叶句柄后开始 Stopwatch，较进程创建晚 `73 ms`。约 0、6、12、18 秒四次采样均确认同一叶仍活跃。发出退出信号时为 `21,004 ms`，等待该 HANDLE 确认退出时为 `21,045 ms`，叶退出码 `0`。SQLite 运行中和退出后均无 `play_sessions` 或 `play_spans`，累计已确认 `0 ms`，实测区间相差 `21,045 ms`，超出交接的 `2,000 ms` 容差。未产生 `job_empty` 会话记录。 |
+| 多作品及双实例进程归属 | PASS | A、B 同时运行，独立 Group `13492`、`42280`，各叶对另一个 Job 的成员检查为 false。第二窗口也显示两者运行。正常关闭发起窗口 PID `37808`（退出码 0）后，两个 Job 和原叶仍活跃。放行 A 后其占位清除，B 继续运行。 |
+| 多作品计时与双实例唯一写入所有者 | **FAIL** | 两个真实 Job 同时活动、两窗口共享库，但两部作品始终无开放会话、计时写入者或检查点。零条重复开放会话是空集结果，无法验证有效时段不重叠或只累计一份。 |
+| 强制退出、原 Job 丢失与解除占位 | PASS | 只强制退出已固定 HANDLE 且已核验路径、身份的本轮隔离管理器 PID `23292`，退出码 `-1`。C（ID 22）原 Job 返回 Win32 `2`，叶 PID `39904`、FILETIME `134405883403030879` 在重开时不变。按 Group `46632` 放行并等待叶退出，重新检查仍为「跟踪中断」。用生产窗口人工解除后只移除占位，期间未创建会话或新合成进程。 |
+| 运行中删除保护 | PASS | 在第二窗口打开正在运行的 A，可见「删除作品」禁用。未发生删除。 |
+| 原生计时所有者切换、结算原因与崩溃持久化 | NOT TESTED | 交付版本在本机没有认领任何原生计时所有者，阻断旧所有者的 `manager_closed`、有效的新会话交接、两检查点之后异常退出及仅保留已提交量、实际记录 `interrupted` 等端到端场景。进程生存和失联已单独实测。 |
+
+主库实际数据使用 Python SQLite `mode=ro` 查询。单实例、并行、正常关闭、强制退出、重开及人工解除的读回均无时长记录。重复开放会话查询和外键检查为空，无法据主库的空集判断有效时段、owner 切换及累计算法通过。 [主库 SQLite 与 Job 观测](evidence/phase-4b-windows/observations.jsonl) · [Stopwatch 与只读核对](evidence/phase-4b-windows/verification.json) · [迁移核对](evidence/phase-4b-windows/migration.json)
+
+### 独立预置副本
+
+此副本仅用于验证生产窗口的历史查询及已存在检查点的恢复语义。库内预置记录与其时长均来自 QA 构造。
+
+| 用例 | 结果 | 实际观测 |
+| --- | --- | --- |
+| 已有检查点的中断结算 | PASS（预置） | 副本给已失联且原所有者死亡的 ID 9 预置一个开放会话和 `6,500 ms` 的已持久化段。重开后会话以 `interrupted` 关闭，`closed_at_utc_ms = last_confirmed_at_utc_ms = 1796114658622`，已确认时长仍为 `6,500 ms`，原占位仍在。 |
+| 人工解除保留 `interrupted` | PASS（预置） | 在同一副本，从生产窗口人工解除 ID 9，SQLite 证实占位消失，会话的结束原因、时间、版本、时长和有效段保持一致。界面确认表示占位解除，无操作系统正常退出结算。 |
+| 历史合计、最近游玩及重开回读 | PASS（预置） | A 的 `manager_closed` 11 秒和 `interrupted` 5 秒共 `16,000 ms`，重开仍显示 16 秒及两条不同原因。B 的 `job_empty` 段为 `9,000 ms` 且结算更晚，C 无历史。「最近添加」顺序 C、B、A，切换「最近游玩」后为 B、A、C。只读段求和与 A 的显示一致，跨会话重叠查询为空。 |
+| 结算后的删除语义 | PASS（提示）／ NOT TESTED（实际级联） | 已结算的预置档案可打开删除确认，明确提示游玩历史和累计时长会删除、游戏本体与存档保留。应用内最终删除需要当场确认，未取得针对该合成档案的同意，未提交。 |
+
+[预置副本快照](evidence/phase-4b-windows/history-observations.jsonl) · [Windows 原生截图：人工解除](evidence/phase-4b-windows/manual-release.png) · [Windows 原生截图：最近游玩排序](evidence/phase-4b-windows/seeded-recent-sort.png)
+
+### 覆盖边界与交接结论
+
+- **NOT TESTED**　宿主机真实休眠及恢复。本轮未改变电源状态，也没有可用的原生计时检查点供休眠前后对比。实机运行的确定性 `TestPlayClockAndJobLifetime` 通过，模拟了休眠、UTC 正反跳变及超过观测阈值的间隔。所有者与检查点失败的确定性测试也通过。以上均不代替生产真实 Windows 时钟验收。
+- **FAIL**　原生测试和生产窗口在当前 Windows 环境均无法进行计时。本次 Windows 计时验收未通过。独立样本的进程、SQLite 迁移和已持久化历史验证结果如上。合成 EXE 前后哈希一致，清理后没有本轮生产管理器或合成进程残留。 [管理器身份与退出日志](evidence/phase-4b-windows/manager-exits.log)

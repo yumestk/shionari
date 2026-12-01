@@ -1,0 +1,4 @@
+kernel32.dll QueryInterruptTimePrecise exported=False last_error=127
+kernel32.dll QueryUnbiasedInterruptTimePrecise exported=False last_error=127
+kernelbase.dll QueryInterruptTimePrecise exported=True last_error=0
+kernelbase.dll QueryUnbiasedInterruptTimePrecise exported=True last_error=0
