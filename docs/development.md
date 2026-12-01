@@ -1,5 +1,67 @@
 # macOS 主开发端交接
 
+## Phase 4A.1 Windows 原生测试清理复验
+
+修复源码 `1e3211e6ae052f445b1dd9d9dd98d2a9db5e74ac`。基线 QA 提交 `baf6c5c1a32c2e3dd44d5dba0b0407c9b6961c93` 的两轮原生套件均在 `TestNativeLostJobRecovery` 的 `TempDir RemoveAll` 删除合成 EXE 时返回 `Access is denied`，退出码均为 1。两份日志均未记录恢复断言失败。已确认旧清理的 `outside.Wait()` 只等待派生后提前退出的启动器，无法保证末级子进程解除对 EXE 的占用。Windows 复验用于确认修复效果。 [QA 报告](validation.md#phase-4a1--windows-启动占位恢复复验) · [首轮日志](evidence/phase-4a1-windows/native-first.log) · [复跑日志](evidence/phase-4a1-windows/native-retry.log)
+
+原启动组、外部组与重新启动组在测试清理阶段各自放行，经 marker 与镜像路径校验后用进程 HANDLE 有界等待，再关闭 HANDLE。注册清理早于叶进程断言，正常和异常断言路径都会执行。外部进程仍须通过人工解除后的存活断言。生产代码和合成 fixture 源码未变，更换的仅是 Windows 原生测试 runner。本轮沿用之前的生产窗口验收结果。
+
+macOS 全仓 `go test`、`go test -race`、`go vet` 及 5 项前端测试通过。Windows 目标 `go vet`、x64 原生测试与 x64／x86 fixture 交叉编译通过。Windows 运行待复验。
+
+| 产物 | SHA-256 |
+| --- | --- |
+| `shionari-phase4a1-native-retest-windows-x64.zip` | `7bddb2cd1d3c464e24f0a993cce098adb3acc1a83c45942c1a11f2fbe889d941` |
+| `launch-tests-x64.exe` | `1916932a0a6a4b1adec1851da5c89bf79d24e1adbbe4f50a7f2b74ca81d1018b` |
+| `launch-fixture-x64.exe` | `f8e69b6a8608d76dd18076b76c855c65b0d96157018222fa2a80cb7c6ac2820e` |
+| `launch-fixture-x86.exe` | `4e31ba723c06b3403b0dd4a335d2c82799f04039b4543da6fcadd09e0bc7ffd0` |
+
+从 [独立复验预发布](https://github.com/yumestk/shionari/releases/tag/phase-4a1-native-cleanup-retest) 下载 ZIP，在下载目录打开普通用户桌面 PowerShell。先单独运行 20 次，再运行完整套件。两次分别使用隔离的测试临时目录并检查进程与文件残留。
+
+```powershell
+$zip = (Resolve-Path .\shionari-phase4a1-native-retest-windows-x64.zip).Path
+if ((Get-FileHash -LiteralPath $zip).Hash -ne '7bddb2cd1d3c464e24f0a993cce098adb3acc1a83c45942c1a11f2fbe889d941') { throw 'ZIP SHA-256 mismatch' }
+$qa = Join-Path $env:TEMP ('Shionari-4A1-Native-Retest-' + [guid]::NewGuid())
+$pkg = Join-Path $qa 'package'
+Expand-Archive -LiteralPath $zip -DestinationPath $pkg
+Get-Content -LiteralPath (Join-Path $pkg 'SHA256SUMS.txt') | ForEach-Object {
+  $hash, $name = $_ -split '\s+', 2
+  if ((Get-FileHash -LiteralPath (Join-Path $pkg ($name.Trim()))).Hash -ne $hash) {
+    throw "Artifact SHA-256 mismatch: $name"
+  }
+}
+$runner = Join-Path $pkg 'launch-tests-x64.exe'
+$savedTemp, $savedTmp, $savedFixtures = $env:TEMP, $env:TMP, $env:SHIONARI_FIXTURES
+function Invoke-NativeQA([string]$Name, [string[]]$TestArguments) {
+  $caseDir = (New-Item -ItemType Directory -Path (Join-Path $qa $Name)).FullName
+  $env:TEMP = $caseDir
+  $env:TMP = $caseDir
+  $env:SHIONARI_FIXTURES = $pkg
+  $log = Join-Path $qa ($Name + '.log')
+  & $runner @TestArguments | Tee-Object -FilePath $log
+  $exit = $LASTEXITCODE
+  $prefix = $caseDir.TrimEnd('\') + '\'
+  $leftProcesses = @(Get-CimInstance Win32_Process -ErrorAction Stop | Where-Object {
+    $_.ExecutablePath -and $_.ExecutablePath.StartsWith($prefix, [StringComparison]::OrdinalIgnoreCase)
+  })
+  $leftFiles = @(Get-ChildItem -LiteralPath $caseDir -Force -Recurse -ErrorAction Stop)
+  "LASTEXITCODE=$exit; REMAINING_PROCESSES=$($leftProcesses.Count); REMAINING_FILES=$($leftFiles.Count)" |
+    Tee-Object -FilePath $log -Append
+  $leftProcesses | Select-Object ProcessId, CreationDate, ExecutablePath
+  $leftFiles | Select-Object FullName
+}
+try {
+  Invoke-NativeQA 'single-20' @('-test.run=^TestNativeLostJobRecovery$', '-test.v', '-test.count=20', '-test.timeout=5m')
+  Invoke-NativeQA 'full-suite' @('-test.v', '-test.count=1', '-test.timeout=3m')
+} finally {
+  $env:TEMP = $savedTemp
+  $env:TMP = $savedTmp
+  $env:SHIONARI_FIXTURES = $savedFixtures
+}
+$qa
+```
+
+判定标准是 `single-20.log` 有 20 条 `--- PASS: TestNativeLostJobRecovery`，`full-suite.log` 整体 PASS，只有顶层 `TestNativeManagerHelper` 预期跳过。两份日志的退出码、残留进程与残留文件计数均为 0，无 `TempDir RemoveAll` 或新增失败。遇到 `original Job remained observable` 时，单列该次可重新打开原 Job 的结果，不计为失联路径覆盖。保留原始 FAIL 和两份旧日志，在 [Windows QA 记录](validation.md) 追加新标签、源码 SHA、复验输出与结论。
+
 ## 当前交接 · Phase 4A.1 启动占位恢复
 
 源码 `020b2d41be281a672dd21c4054bff24297a282d8`。本轮复验以 Phase 4A Windows QA 提交 `6ff1fb550c35e5167f165de28ce349928908e10f` 为基线。该轮实测中，原 Job 返回 Win32 2 时叶进程仍存活，叶进程后来退出，占位仍保留。Phase 3 资源管理器跨窗口拖放和宿主机真实断网仍待验证。 [源码](https://github.com/yumestk/shionari/commit/020b2d41be281a672dd21c4054bff24297a282d8) · [Phase 4A Windows 证据](validation.md#phase-4a--windows-本地启动与进程归属)
