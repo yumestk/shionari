@@ -1,5 +1,146 @@
 # macOS 主开发端交接
 
+## 当前交接 · Phase 4B 游玩会话与可靠计时
+
+源码 `4d0cd32c6ee12f639be5890f24bf7b281ce695a3`。基线 Windows QA `e3b9f1cc9baa1819957e82d73421a65aad8c5cec` 确认 Phase 4A.1 单例测试连续 20 次与完整原生套件均通过，没有残留进程或文件。已有未覆盖项保留原样。 [Windows QA](https://github.com/yumestk/shionari/blob/e3b9f1cc9baa1819957e82d73421a65aad8c5cec/docs/validation.md) · [源码](https://github.com/yumestk/shionari/commit/4d0cd32c6ee12f639be5890f24bf7b281ce695a3)
+
+Phase 4B 复用原 Job 检查，只有确认活动成员后才创建会话。每作品一个计时写入所有者，SQLite 检查点约每 5 秒提交，释放占位与结束同 token 的开放会话在同一事务。现有 v4 启动占位及作品资料随增量迁移保留，不回填历史。详情分别显示当前会话已确认时长和已结算总时长，「最近游玩」按含有效时长的已结算会话排序。 [计时架构](application-architecture.md#phase-4b-游玩会话与计时) · [数据模型](data-model.md#时长与日期统计)
+
+| 验证 | 结果 |
+| --- | --- |
+| macOS 自动化 | 全仓 `go test`、`go test -race` 和 `go vet` 通过。双实例所有权竞争在 race detector 下重复 20 次通过。模拟时钟及 SQLite 覆盖休眠、UTC 跳变、跨年、旧所有者、真实 COMMIT 约束失败及丢失提交回执。 |
+| 前端 | 6 项测试、TypeScript 检查、Vite 生产构建通过，Wails v3.1.0 重新生成绑定。 |
+| Windows 交叉验证 | Windows 目标 `go vet` 通过。生产应用和 Windows 原生测试交叉编译为 x64 PE，fixture 为 x64 和 x86。 |
+| Windows 实机 | 本轮待 QA。请执行原生测试和下方生产窗口实测。 |
+
+| 产物 | SHA-256 |
+| --- | --- |
+| `shionari-phase4b-windows-x64.zip` | `d624bd4b906dd5156ee4b6a7230bdd87115ea5f361ffc1b19518a40cff400829` |
+| `shionari.exe` | `86b13b31c393871b562d2de21f490a3c8589b3f88319346d15def469a710315f` |
+| `launch-tests-x64.exe` | `1a0717c1c39b0314db4d5669ccde4948784e3b80e045a775e9c89f9b32f6ca7c` |
+| `launch-fixture-x64.exe` | `f8e69b6a8608d76dd18076b76c855c65b0d96157018222fa2a80cb7c6ac2820e` |
+| `launch-fixture-x86.exe` | `4e31ba723c06b3403b0dd4a335d2c82799f04039b4543da6fcadd09e0bc7ffd0` |
+
+### Windows 准备与原生测试
+
+下载 [Phase 4B Windows x64 预发布](https://github.com/yumestk/shionari/releases/tag/phase-4b-play-sessions)。在有 WebView2 Runtime 的 Windows 普通用户桌面 PowerShell 中执行，保留同一目录下的四个 EXE。旧库复验只用关闭应用后复制的 v4 QA 数据目录。以下默认创建新库。
+
+```powershell
+$zip = (Resolve-Path .\shionari-phase4b-windows-x64.zip).Path
+if ((Get-FileHash -LiteralPath $zip).Hash -ne 'd624bd4b906dd5156ee4b6a7230bdd87115ea5f361ffc1b19518a40cff400829') { throw 'ZIP SHA-256 mismatch' }
+$qa = Join-Path $env:TEMP ('Shionari-4B-QA-' + [guid]::NewGuid())
+$pkg = Join-Path $qa 'package'
+Expand-Archive -LiteralPath $zip -DestinationPath $pkg
+Get-Content -LiteralPath (Join-Path $pkg 'SHA256SUMS.txt') | ForEach-Object {
+  $hash, $name = $_ -split '\s+', 2
+  if ((Get-FileHash -LiteralPath (Join-Path $pkg ($name.Trim()))).Hash -ne $hash) { throw "Artifact changed: $name" }
+}
+$runner = Join-Path $pkg 'launch-tests-x64.exe'
+$oldTemp, $oldTmp, $oldFixtures = $env:TEMP, $env:TMP, $env:SHIONARI_FIXTURES
+$nativeTemp = (New-Item -ItemType Directory -Path (Join-Path $qa 'native-temp')).FullName
+try {
+  $env:TEMP = $nativeTemp
+  $env:TMP = $nativeTemp
+  $env:SHIONARI_FIXTURES = $pkg
+  & $runner '-test.v' '-test.count=1' '-test.timeout=3m' | Tee-Object -FilePath (Join-Path $qa 'native.log')
+  $nativeCode = $LASTEXITCODE
+} finally {
+  $env:TEMP = $oldTemp
+  $env:TMP = $oldTmp
+  $env:SHIONARI_FIXTURES = $oldFixtures
+}
+$nativePrefix = $nativeTemp + '\'
+$left = @(Get-CimInstance Win32_Process | Where-Object {
+  $_.ExecutablePath -and $_.ExecutablePath.StartsWith($nativePrefix, [StringComparison]::OrdinalIgnoreCase)
+})
+if ($nativeCode -ne 0 -or $left.Count -ne 0 -or @(Get-ChildItem -LiteralPath $nativeTemp -Force).Count -ne 0) {
+  throw "Native suite or cleanup failed. Evidence at $qa"
+}
+
+$oldDataDir = $env:SHIONARI_DATA_DIR
+$env:SHIONARI_DATA_DIR = Join-Path $qa 'data'
+$db = Join-Path $env:SHIONARI_DATA_DIR 'shionari.sqlite'
+$exe = Join-Path $pkg 'shionari.exe'
+function Start-QAManager {
+  $p = Start-Process -FilePath $exe -PassThru
+  $null = $p.Handle
+  $p
+}
+function New-GameFixture([string]$Name) {
+  $dir = (New-Item -ItemType Directory -Path (Join-Path $qa $Name)).FullName
+  $game = Join-Path $dir '起動 ファイル.exe'
+  Copy-Item -LiteralPath (Join-Path $pkg 'launch-fixture-x64.exe') -Destination $game
+  Set-Content -LiteralPath (Join-Path $dir 'fixture.json') -Value '{"Depth":2,"Seconds":300}' -Encoding Ascii
+  $game
+}
+$gameA = New-GameFixture '计时 日本語 A'
+$gameB = New-GameFixture '计时 日本語 B'
+$before = Get-FileHash -LiteralPath @($gameA, $gameB)
+$manager1 = Start-QAManager
+$gameA
+$gameB
+```
+
+原生测试应整体 PASS、退出码 0，只跳过作为子进程入口的顶层 `TestNativeManagerHelper`。`TestNativePlayCheckpoint` 使用真实 Windows 单调时钟，要求根退出后叶仍能形成检查点，释放叶后会话结算为 `job_empty`。`TestNativeLostJobRecovery` 验证失联恢复和 HANDLE 清理。若记录 `original Job remained observable`，该次只算可重开 Job 分支覆盖。
+
+### 进程观察与 SQLite 只读核对
+
+每次从应用启动一个合成档案后，选择对应 `$gameA` 或 `$gameB`。先读取同一 Group 的 marker 并固定进程 HANDLE。后续等待该 HANDLE，而非重新按 PID 猜测身份。
+
+```powershell
+$game = $gameA
+$dir = [System.IO.Path]::GetDirectoryName($game)
+$file = Get-ChildItem -LiteralPath $dir -Filter 'started-*-0.json' |
+  Sort-Object LastWriteTimeUtc -Descending | Select-Object -First 1
+if (!$file) { throw 'Fixture leaf marker missing' }
+$mark = Get-Content -LiteralPath $file.FullName -Raw | ConvertFrom-Json
+if ($mark.Depth -ne 0 -or $mark.Image -ne $game -or $mark.Directory -ne $dir) { throw 'Unexpected fixture marker' }
+$leaf = Get-Process -Id $mark.PID -ErrorAction Stop
+$null = $leaf.Handle
+if ($leaf.Path -ne $game -or $leaf.HasExited) { throw 'Fixture identity changed' }
+$leaf | Select-Object Id,StartTime,Path,HasExited
+$measure = [Diagnostics.Stopwatch]::StartNew()
+# 完成目标观察后，才运行以下四行放行并核对退出。
+New-Item -ItemType File -Path (Join-Path $dir ('release-' + $mark.Group)) -Force | Out-Null
+$measure.Stop()
+$measure.ElapsedMilliseconds
+if (!$leaf.WaitForExit(10000)) { throw 'Fixture leaf still alive' }
+$leaf.Dispose()
+```
+
+可使用官方 Windows x64 便携 `sqlite3.exe`，指定其完整路径。所有命令使用只读打开模式。 [SQLite 下载](https://www.sqlite.org/download.html) · [SQLite CLI](https://www.sqlite.org/cli.html)
+
+```powershell
+$sqlite = (Resolve-Path .\sqlite3.exe).Path
+$query = @'
+PRAGMA user_version;
+SELECT work_id, token, phase, owner_pid, root_pid FROM launches ORDER BY work_id;
+SELECT w.title,s.id,s.launch_token,s.owner_pid,s.owner_created,s.started_at_utc_ms,s.last_confirmed_at_utc_ms,
+       s.closed_at_utc_ms,s.end_reason,s.revision,COALESCE(SUM(p.credited_ms),0) AS credited_ms
+FROM play_sessions s JOIN works w ON w.id=s.work_id
+LEFT JOIN play_spans p ON p.session_id=s.id
+GROUP BY s.id ORDER BY s.work_id,s.started_at_utc_ms;
+SELECT session_id,sequence,start_utc_ms,credited_ms FROM play_spans ORDER BY session_id,sequence;
+SELECT work_id,COUNT(*) AS open_sessions FROM play_sessions WHERE closed_at_utc_ms IS NULL
+GROUP BY work_id HAVING COUNT(*) > 1;
+PRAGMA foreign_key_check;
+'@
+& $sqlite -readonly -cmd '.timeout 3000' -header -column $db $query
+if ($LASTEXITCODE -ne 0) { throw 'Read-only SQLite verification failed' }
+```
+
+`user_version` 应为 5，重复开放会话与外键检查应无结果。`launch_token` 用于将真实 Job 与对应会话配对。旧库首次打开前后比对作品 ID、路径、封面、VNDB 和原占位字段，迁移本身没有创建时长。
+
+### 生产窗口验收
+
+1. **连续观测和结算。** 手动添加 A、B，各自填入对应 fixture 路径。从卡片启动 A，在叶 marker 出现后立即固定 HANDLE 并开始 Stopwatch。保持活动约 18–25 秒，至少一次让 Shionari 在后台。检查根／中间进程提前退出后 A 仍处于运行，SQLite 通常每约 5 秒更新当前会话的段和版本，已结算总时长尚未包含当前值。按 Group 放行，保存 Stopwatch、进程退出与 SQLite 证据。空闲机器上，单实例结算值与连续活跃区间之差预期 ≤2 秒，覆盖首次与最后观测误差。若工具晚于 marker 开始采样，应记录时间偏差再比较。两个活跃端点之间没有零成员时间插值。保存后结束原因为 `job_empty`，旧占位与开放会话一起消失。
+2. **多作品及双实例。** 同时启动 A、B，验证两者各自累计且释放 A 不影响 B。另开 `$manager2 = Start-QAManager`，共享同一隔离数据目录。重复点击 A 时最多一个 Group，一个开放会话只有一个 `owner_pid`。两窗口读到同一已确认时长。稳定区间的同一作品累计至多一份。若另一个进程先看见零成员并结算，可能损失所有者尚未提交的一批，比较误差放宽到 8 秒（5 秒检查点加观测边界和采样记录开销）。
+3. **管理器正常关闭。** 根据 SQLite 的 `owner_pid` 找到计时所有者，关闭对应窗口，另一个实例继续持有并查询 Job。原叶 HANDLE 仍有活动，旧会话以 `manager_closed` 结算。另一实例重新查询获得新会话，使用同一个启动 token 但不同会话 ID，继续计时。核对原所有者进程正常退出，两会话的有效段不重复。
+4. **计时所有者异常退出。** 使用一个新 Group，先等待至少两个检查点。记录所有者 PID、生命周期及已保存时长。保留第二实例查询 HANDLE，只对已固定 HANDLE、路径等于 `$exe` 且还活着的本轮隔离管理器执行 `$ownerProc.Kill(); $ownerProc.WaitForExit()`（将 `$ownerProc` 赋为与 `owner_pid` 对应的 `$manager1` 或 `$manager2`）。核对叶仍存活。旧会话以 `interrupted` 关闭，关闭时间等于最后确认时间，时长只由已成功持久化的段组成。重新取得观测后新会话从零开始。若最后一次查询在进程退出前恰好跨检查点，按退出后的已提交证据核对。可再用仅一个实例复现原 Job 名称丢失的分支，确认中断时不新计时，原叶退出后人工解除不产生正常退出记录。若人工解除前旧会话已中断，原记录不改写。
+5. **休眠与历史。** 启动合成 fixture，记录检查点和当前段。通过 Windows 电源菜单休眠或睡眠约 15–30 秒再恢复，保持同一 Group 活着。与可信活跃观测相比，新增段之间应留出休眠空档，无补算。记录系统电源状态及实际计数。无法触发真实睡眠时单独标记未测。UTC 正反跳变、长观测间隔与跨年使用确定性测试覆盖。结束后重开应用，核对「最近游玩」顺序、累计值、历史中断标签和无历史空态。删除测试档案前核对历史删除文案；运行中试图删除应被禁用，结算并确认删除后对应会话和段应消失，合成 EXE 哈希保持一致。
+
+仅放行自己启动并确认身份的精确 Group，关闭所有隔离管理器后再清理。核对 `$before` 中的原始测试 EXE 哈希，恢复 `$env:SHIONARI_DATA_DIR = $oldDataDir`。请在 [Windows 验收记录](validation.md) 追加本包源码、哈希、Windows／WebView2 版本、实测误差与本轮通过、失败或未测项目，保留此前验收与覆盖边界。
+
 ## Phase 4A.1 Windows 原生测试清理复验
 
 修复源码 `1e3211e6ae052f445b1dd9d9dd98d2a9db5e74ac`。基线 QA 提交 `baf6c5c1a32c2e3dd44d5dba0b0407c9b6961c93` 的两轮原生套件均在 `TestNativeLostJobRecovery` 的 `TempDir RemoveAll` 删除合成 EXE 时返回 `Access is denied`，退出码均为 1。两份日志均未记录恢复断言失败。已确认旧清理的 `outside.Wait()` 只等待派生后提前退出的启动器，无法保证末级子进程解除对 EXE 的占用。Windows 复验用于确认修复效果。 [QA 报告](validation.md#phase-4a1--windows-启动占位恢复复验) · [首轮日志](evidence/phase-4a1-windows/native-first.log) · [复跑日志](evidence/phase-4a1-windows/native-retry.log)
