@@ -1,5 +1,11 @@
 # macOS 主开发端交接
 
+## 开发路线 · Phase 4C 真实本地游戏验收
+
+Phase 4A 与 4B 已通过合成样本实机验收。Phase 4C 沿用通过验收的 Phase 4B 时钟修复包（源码 `0770d8680e2a46a70516192221ad17ee213d88b4`），只做普通 EXE、32 位旧游戏、Unicode 路径与汉化启动器派生子进程的真实游戏验收。清单中的结果等待 Windows QA 实测。保留 4B 真实休眠和最终删除等原有未测项。 [Phase 4B 实机复验](validation.md#phase-4b--windows-原生时钟兼容性复验) · [Phase 4C 验收清单](windows-acceptance.md#phase-4c--真实本地-galgame-兼容性验收)
+
+Steam AppID、协议启动及 Steam 游戏自动计时移至 v0.1 之后的独立待办。v0.1 启动配置沿用本地 EXE，维持现有生产代码和数据结构。若真实样本暴露缺陷，先记录可重现步骤、版本与进程证据，再针对具体缺陷处理。 [MVP 范围](mvp-scope.md#非目标) · [数据模型](data-model.md#phase-4a-启动占位)
+
 ## 当前交接 · Phase 4B Windows 原生时钟兼容性复验
 
 修复源码 `0770d8680e2a46a70516192221ad17ee213d88b4`。Windows QA 提交 `552b2a7a81cf4d13f5e464b180331cdda340d7cd` 的原预发布套件记录 `TestNativePlayCheckpoint` 失败。探针在 `kernel32.dll` 查找两项 Precise 导出均返回 127，在 `kernelbase.dll` 均找到。生产窗口的合成叶实际运行 21,045 ms，SQLite 有效时长 0 ms，原记录保留 FAIL。 [QA 报告](validation.md#phase-4b--windows-游玩会话与可靠计时验收) · [原时钟探针](evidence/phase-4b-windows/clock-probe.log) · [原生测试日志](evidence/phase-4b-windows/native.log)

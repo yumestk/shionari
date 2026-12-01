@@ -16,12 +16,12 @@ play_sessions 1 ── 0..* play_spans      v5
 | 概念 | 取值 | 来源 |
 | --- | --- | --- |
 | 游玩进度 | 未游玩、游玩中、已通关、已搁置 | 作品上的用户档案字段，有效会话和游玩进度各自维护。 |
-| 安装状态 | 已安装、未安装、路径失效。Steam 可为未知。 | 由配置和目标平台检查得出。无配置为未安装。Windows 检查已配置 EXE，报告文件缺失或不可访问的原因。macOS 保留 Windows 路径并提示未检查。 |
+| 安装状态 | 已安装、未安装、路径失效。 | 由配置和目标平台检查得出。无配置为未安装。Windows 检查已配置 EXE，报告文件缺失或不可访问的原因。macOS 保留 Windows 路径并提示未检查。 |
 | 运行状态 | 未运行、启动中、运行中、跟踪中断（结算中留到 4B） | 由持久化启动占位与 Windows Job 观察推导。游玩进度和收藏与运行状态独立。 |
 
 ## Walking Skeleton 的 Schema
 
-以下是已实施的 `001_create_works.sql` 设计。添加只有标题的作品无需创建配置行。初始配置只含 EXE 路径，后续引入 Steam 时再迁移增加类型与相关字段。
+以下是已实施的 `001_create_works.sql` 设计。添加只有标题的作品无需创建配置行。v0.1 启动配置只存本地 EXE 路径。
 
 ```sql
 CREATE TABLE works (
@@ -80,13 +80,13 @@ CREATE TABLE launch_configs (
 | 表 | 建议字段与约束 |
 | --- | --- |
 | `works` | 保留首个闭环字段，按后续详情扩展增加 `rating`（可空，刻度待定）、`note TEXT` 和更新时间。 |
-| `launch_configs` | `work_id` 仍为主键和外键。增加 `kind TEXT NOT NULL`，限定为 `exe` 或 `steam`。用条件约束保证 EXE 有路径且无 AppID，Steam 有正数 AppID 且无 EXE 工作目录或参数。AppID 用 `INTEGER`，范围为 1–4294967295。EXE 可有工作目录和参数，默认工作目录为入口文件的目录。 |
+| `launch_configs` | v0.1 沿用 `work_id` 主键与外键及 `exe_path`。工作目录默认取 EXE 所在目录。 |
 | `play_sessions` | v5 新增，包含随机稳定文本 ID、作品外键、启动 token、所有者 PID／FILETIME、UTC 开始／最近确认／关闭时间、结束原因和检查点版本。按作品和开始时间索引查询历史。部分唯一索引保证每作品最多一个开放会话。一个 token 可对应多次会话。 |
 | `play_spans` | `session_id TEXT` 外键、`sequence INTEGER`、`start_utc_ms INTEGER`、`credited_ms INTEGER`，`(session_id, sequence)` 为主键，仅持久化有正时长的段。连续观测按相同 sequence 更新绝对毫秒值，间断后另开 sequence。作品删除时级联删除会话和时间段。 |
 
-EXE 原始路径用于展示和未来启动。路径比较值仅服务重复提示，除作品内唯一配置外没有全库路径唯一约束。Steam AppID 的比较及同一安装的进一步判定随启动功能演进。 [SQLite 唯一部分索引](https://www.sqlite.org/partialindex.html#unique_partial_indexes)
+EXE 原始路径用于展示和直接启动。路径比较值仅服务重复提示，除作品内唯一配置外没有全库路径唯一约束。[SQLite 唯一部分索引](https://www.sqlite.org/partialindex.html#unique_partial_indexes)
 
-Windows 启动前先锁定本次作品，防止并发请求在写开放会话之前重复启动。只对可确认归属的进程进行补偿或跟踪，恢复遇到仍活跃的候选时利用可信进程身份避免重复启动。Steam 协议派发由 `steam_appid` 形成受控请求，派发成功本身无权创建已确认游玩时长。
+Windows 启动前先锁定本次作品，防止并发请求在写开放会话之前重复启动。只对可确认归属的进程进行补偿或跟踪，恢复遇到仍活跃的候选时利用可信进程身份避免重复启动。
 
 ## 时长与日期统计
 
