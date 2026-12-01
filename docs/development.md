@@ -1,5 +1,88 @@
 # macOS 主开发端交接
 
+## 当前交接 · Phase 4B Windows 原生时钟兼容性复验
+
+修复源码 `0770d8680e2a46a70516192221ad17ee213d88b4`。Windows QA 提交 `552b2a7a81cf4d13f5e464b180331cdda340d7cd` 的原预发布套件记录 `TestNativePlayCheckpoint` 失败。探针在 `kernel32.dll` 查找两项 Precise 导出均返回 127，在 `kernelbase.dll` 均找到。生产窗口的合成叶实际运行 21,045 ms，SQLite 有效时长 0 ms，原记录保留 FAIL。 [QA 报告](validation.md#phase-4b--windows-游玩会话与可靠计时验收) · [原时钟探针](evidence/phase-4b-windows/clock-probe.log) · [原生测试日志](evidence/phase-4b-windows/native.log)
+
+两个 VOID API 均属于 `api-ms-win-core-realtime-l1-1-1.dll`。优先用虚拟契约名做系统 DLL 加载，再依次尝试 `kernel32.dll`、`kernelbase.dll`。固定版本 x/sys 的 `NewLazySystemDLL` 在目标 Windows 版本走 `LoadLibraryExW` 和 `LOAD_LIBRARY_SEARCH_SYSTEM32`，按裸模块名让系统解析虚拟契约。首个完整组合或失败结果在进程内缓存且只记录一次。Windows 原生 smoke 会验证这一路径是否能解析虚拟契约并记录实际来源。本机只核对了文档和固定版本源码。 [API Set 加载](https://learn.microsoft.com/en-us/windows/win32/apiindex/windows-apisets) · [Precise API 归属](https://learn.microsoft.com/en-us/uwp/win32-and-com/win32-apis#apis-from-api-ms-win-core-realtime-l1-1-1dll) · [LoadLibraryExW](https://learn.microsoft.com/en-us/windows/win32/api/libloaderapi/nf-libloaderapi-loadlibraryexw)
+
+有效时长仍取不含休眠的计数，两 API 的 out ULONGLONG 按 100 ns 转换。已有 Job 周期、检查点、休眠／UTC 跳变判定、结算及 v5 Schema 原样保留。时钟不可用时，游戏仍显示运行中，同时提示「计时不可用，当前无法记录游玩时长」。正常建立计时时，详情在首个已确认时长前显示「等待首次检查点」。
+
+macOS 全仓 Go 测试、race detector、go vet、6 项前端测试、TypeScript 检查和生产构建通过。Windows 目标 go vet、x64 应用和原生测试、x64／x86 fixture 交叉编译通过。本轮 Windows 运行仍待 QA。
+
+| 产物 | SHA-256 |
+| --- | --- |
+| `shionari-phase4b-clock-fix-windows-x64.zip` | `22b770b92315a80f5512a61c488248524430c4fc90273739262ba6592bd797e0` |
+| `shionari.exe` | `fef0a46898d96950f150771191515ff2180af2527d159d3d0053fe4f58a60a6f` |
+| `launch-tests-x64.exe` | `5a1de9f6f623b4766d4d94c9f946346bff03bbd6eb9a45384e3e673a393637fe` |
+| `launch-fixture-x64.exe` | `f8e69b6a8608d76dd18076b76c855c65b0d96157018222fa2a80cb7c6ac2820e` |
+| `launch-fixture-x86.exe` | `4e31ba723c06b3403b0dd4a335d2c82799f04039b4543da6fcadd09e0bc7ffd0` |
+| `README.txt` | `5b5f9600206d517191cf6fe8748d2d450295011770ffc1a92ea2d80b058fd2c4` |
+
+### Windows 原生套件
+
+下载 [Phase 4B 时钟修复预发布](https://github.com/yumestk/shionari/releases/tag/phase-4b-windows-clock-fix)，从下载目录在普通用户桌面 PowerShell 执行。三个阶段依次执行，各自保存输出。ZIP 内四个 EXE 保持同目录。
+
+```powershell
+$zip = (Resolve-Path .\shionari-phase4b-clock-fix-windows-x64.zip).Path
+if ((Get-FileHash -LiteralPath $zip).Hash -ne '22b770b92315a80f5512a61c488248524430c4fc90273739262ba6592bd797e0') { throw 'ZIP SHA-256 mismatch' }
+$qa = Join-Path $env:TEMP ('Shionari-4B-Clock-QA-' + [guid]::NewGuid())
+$pkg = Join-Path $qa 'package'
+Expand-Archive -LiteralPath $zip -DestinationPath $pkg
+Get-Content -LiteralPath (Join-Path $pkg 'SHA256SUMS.txt') | ForEach-Object {
+  $hash, $name = $_ -split '\s+', 2
+  if ((Get-FileHash -LiteralPath (Join-Path $pkg ($name.Trim()))).Hash -ne $hash) { throw "Artifact changed: $name" }
+}
+$runner = Join-Path $pkg 'launch-tests-x64.exe'
+$nativeTemp = (New-Item -ItemType Directory -Path (Join-Path $qa 'native-temp')).FullName
+$oldTemp, $oldTmp, $oldFixtures = $env:TEMP, $env:TMP, $env:SHIONARI_FIXTURES
+function Invoke-ClockQA([string]$Name, [string[]]$TestArgs) {
+  & $runner @TestArgs 2>&1 | Tee-Object -FilePath (Join-Path $qa ($Name + '.log'))
+  if ($LASTEXITCODE -ne 0) { throw "$Name failed. See $qa" }
+}
+try {
+  $env:TEMP = $nativeTemp
+  $env:TMP = $nativeTemp
+  $env:SHIONARI_FIXTURES = $pkg
+  Invoke-ClockQA 'clock-smoke' @('-test.run=^TestNativePlayClockSmoke$', '-test.v', '-test.count=1', '-test.timeout=1m')
+  Invoke-ClockQA 'checkpoint' @('-test.run=^TestNativePlayCheckpoint$', '-test.v', '-test.count=1', '-test.timeout=1m')
+  Invoke-ClockQA 'native-full' @('-test.v', '-test.count=1', '-test.timeout=3m')
+} finally {
+  $env:TEMP = $oldTemp
+  $env:TMP = $oldTmp
+  $env:SHIONARI_FIXTURES = $oldFixtures
+}
+$nativePrefix = $nativeTemp + '\'
+$left = @(Get-CimInstance Win32_Process -ErrorAction Stop | Where-Object {
+  $_.ExecutablePath -and $_.ExecutablePath.StartsWith($nativePrefix, [StringComparison]::OrdinalIgnoreCase)
+})
+if ($left.Count -ne 0 -or @(Get-ChildItem -LiteralPath $nativeTemp -Force).Count -ne 0) {
+  throw "Native suite cleanup failed. See $qa"
+}
+```
+
+1. `clock-smoke.log` 必须报告实际来源、API Set 是否解析、两次原始 100 ns 读数和两种增量。首选契约能解析时必须选它。若走兼容来源，报告契约错误与实际选中的模块。两个计数都必须通过实测量级判断。
+2. `checkpoint.log` 必须 PASS。原用例仍要求根退出后叶的真实运行写入至少 4,500 ms 检查点，叶退出后以 `job_empty` 结算且仍落在原断言范围。
+3. `native-full.log` 必须整体 PASS，`TestNativeLostJobRecovery` 通过，只有顶层 `TestNativeManagerHelper` 预期跳过。保留正常退出／异常退出、进程隔离与清理证据，无残留 fixture 或临时文件错误。
+
+### 受阻的生产窗口用例
+
+复用下方 [Phase 4B 进程观察、只读 SQL 和生产窗口步骤](#当前交接--phase-4b-游玩会话与可靠计时)。使用本次的 `$pkg`、`$qa`、应用和 fixture，从原指南的 `$oldDataDir = $env:SHIONARI_DATA_DIR` 开始准备隔离库，启动第一窗口前用以下函数替换原 `Start-QAManager`。每个进程重定向自己的标准错误，避免双实例覆盖日志。
+
+```powershell
+function Start-QAManager {
+  $log = Join-Path $qa ('app-clock-' + [guid]::NewGuid() + '.log')
+  $p = Start-Process -FilePath $exe -RedirectStandardError $log -PassThru
+  $null = $p.Handle
+  Write-Host "Manager $($p.Id) clock log $log"
+  $p
+}
+# 启动工作后从日志提取时钟来源或失败诊断。
+Get-ChildItem -LiteralPath $qa -Filter 'app-clock-*.log' | Select-String 'Windows play clock'
+```
+
+复验顺序为单实例实际时长与检查点、双实例及多作品唯一写入、正常关闭所有者后的接续、所有者异常退出后只保留检查点、Job 失联及人工解除、可执行时的真实休眠。以进程 HANDLE、Stopwatch 和 SQLite 只读快照交叉验证。单实例正常持续约 21 秒应生成非零时长、至少两个检查点和正常退出结算，沿用原交接约 2 秒容差。验证详情首个检查点前的提示，记录实际时钟来源。之前通过的迁移、跟踪和已有历史读取可引用。人工构造的历史仅用于回归历史显示，实际计时必须来自本轮真实 fixture 运行。保留原 FAIL，在 [Windows 验收记录](validation.md) 追加本轮日志与结论。
+
 ## 当前交接 · Phase 4B 游玩会话与可靠计时
 
 源码 `4d0cd32c6ee12f639be5890f24bf7b281ce695a3`。基线 Windows QA `e3b9f1cc9baa1819957e82d73421a65aad8c5cec` 确认 Phase 4A.1 单例测试连续 20 次与完整原生套件均通过，没有残留进程或文件。已有未覆盖项保留原样。 [Windows QA](https://github.com/yumestk/shionari/blob/e3b9f1cc9baa1819957e82d73421a65aad8c5cec/docs/validation.md) · [源码](https://github.com/yumestk/shionari/commit/4d0cd32c6ee12f639be5890f24bf7b281ce695a3)
