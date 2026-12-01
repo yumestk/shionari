@@ -695,3 +695,32 @@ B 结算时两个实例均在，应用没有记录实际执行 `job_empty` 提�
 Windows 截图工具保留了人工解除反馈与真实历史的最近游玩排序。所有本轮隔离窗口及合成进程均已退出，三个合成 EXE 哈希前后一致。 [Windows 原生截图](evidence/phase-4b-clock-fix-windows/actual-recent-play.png)
 
 **复验结论为 PASS。** 上轮缺失时钟导致的原生与生产计时 FAIL 原样保留。修复包已通过规定的 Windows 原生计时、检查点、双实例所有权和生产结算场景。
+
+
+## Phase 4C · Windows 真实本地 Galgame 兼容性验收
+
+2026-12-01，Windows 11 家庭中文版 x64 25H2（OS Build `26200.9974`），WebView2 Runtime `158.0.4370.45`，非管理员桌面会话（Session 1）。同步 `main` 到 `7dda5c48437fbb57b7bf6831e2d61c25cd5f47f7`。使用已通过 Phase 4B 的 `phase-4b-windows-clock-fix`，源码 `0770d8680e2a46a70516192221ad17ee213d88b4`。复算 ZIP SHA-256 为 `22b770b92315a80f5512a61c488248524430c4fc90273739262ba6592bd797e0`，解压后四个 EXE 及 README 匹配随包清单。管理器使用独立 `SHIONARI_DATA_DIR`，启动后空库已实际渲染。 [Phase 4C 验收标准](windows-acceptance.md#phase-4c--真实本地-galgame-兼容性验收) · [发布包](https://github.com/yumestk/shionari/releases/tag/phase-4b-windows-clock-fix)
+
+只读扫描授权游戏库，按游戏样本建立本地隔离副本，保留中日文和空格等路径特征，排除候选样本的已知原存档。在资源管理器基线测试中，从副本目录直接双击指定 EXE。报告使用样本代号。未测试原安装位置的启动行为。
+
+| 样本 | 入口架构与特征 | 资源管理器直接启动 | Shionari 实测 |
+| --- | --- | --- | --- |
+| S1 | x86 PE（`0x014c`），Ethornell 1.69，普通游戏 EXE，路径含中文、日文字符与空格 | PASS。实际进入可交互标题菜单。点击游戏自带 Exit 并确认后，所观测进程正常退出。 | NOT TESTED |
+| S2 | x86 PE（`0x014c`），已安装中文入口，文件版本字段为空 | FAIL。直接启动即出现 `_inmm.dll` 错误，确认后窗口未响应，未进入主菜单。 | NOT TESTED。直接启动基线失败。 |
+| S3 | x86 PE（`0x014c`），Ethornell 1.614.1，兼容版本 1.72，日文与空格路径，汉化版游戏 EXE | NOT TESTED。已准备隔离副本，桌面输入中断时还未双击其入口。 | NOT TESTED |
+
+### 实際进程与最小复现
+
+- S1 资源管理器基线观测到 PID `49912`、创建 FILETIME `134405944685348602`。实时镜像匹配副本中的 x86 入口，读取的进程当前工作目录等于 EXE 所在目录。游戏内选择 Exit 并确认后，同一 PID 与 FILETIME 组合消失。基线期间只观测到同一入口活动，未观察到已确认身份的游戏子进程接续。
+- S2 最小复现为从本地隔离副本的资源管理器目录双击已安装中文 EXE，随后对错误框按「确定」。首条错误是 `Registry information is invalid. Quit the program and execute _inmmcnf.exe.`，然后 Windows 将窗口标记为未响应。PID `29596`、创建 FILETIME `134405945294554017`，镜像和工作目录匹配副本。`Get-Process.Responding` 返回 false。错误发生在 Shionari 外，归类为该样本在当前隔离基线中的环境兼容问题。是否与副本路径变化有关尚未复核。未执行配置工具或注册表恢复。
+- 该错误的 Windows 未响应代理窗口占据前台，Computer Use 对隔离 Shionari 及第三样本的资源管理器窗口重复返回 `failed to activate captured window`。隔离管理器 PID `44756` 仍响应，窗口实际已渲染。S2 当时仍未响应，未强制终止。已请求用户正常关闭或手动切回隔离管理器。只读 SQLite 快照显示没有启动占位、会话或有效段。
+
+### 尚未覆盖
+
+| 用例 | 结果 | 边界 |
+| --- | --- | --- |
+| Shionari 普通 EXE、x86 旧游戏、Unicode 带空格路径 | NOT TESTED | S1 已取得直接启动基线和实际进程身份，Shionari 的路径保存、重开回读和启动尚未执行。 |
+| 汉化启动器退出后实际游戏子进程继续运行 | NOT TESTED | 已扫描汉化入口，尚无可安全执行且实测确认的真实派生样本。需要命令脚本、重新配置注册表或使用现有存档的候选未运行。 |
+| 真实计时、SQLite 检查点、`job_empty`、重复启动及关窗重开恢复 | NOT TESTED | 未取得真实游戏的 Shionari Job，无法对照 Stopwatch 或评估计时误差。 |
+
+**Phase 4C 尚未完成。** S1 的直接启动基线通过，S2 的直接启动基线失败。隔离管理器与 S2 进程在本次核查结束时仍存在。未提交私人路径、游戏文件、存档或截图。
