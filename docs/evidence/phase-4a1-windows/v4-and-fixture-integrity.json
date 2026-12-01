@@ -1,0 +1,74 @@
+{
+  "original_v4_database_sha256": "c654c18e9f6a009dcee6f7953198f00d0ecd4f8352db535198379798b71f340e",
+  "original_database_sha256_unchanged": true,
+  "copied_user_version": 4,
+  "old_work_count": 12,
+  "all_old_fields_identical": true,
+  "previous_phase4a_interrupted_reservation_identical": true,
+  "work_count": 19,
+  "work_13_present": true,
+  "work_13_launch_path_cleared_if_present": true,
+  "remaining_reservations": [
+    {
+      "work": 9,
+      "token_prefix": "e1be84d90131",
+      "phase": "running",
+      "owner_pid": 35736,
+      "owner_filetime": 134405166734401109,
+      "root_pid": 44264,
+      "root_filetime": 134405166955597721
+    },
+    {
+      "work": 19,
+      "token_prefix": "02077c423ec4",
+      "phase": "starting",
+      "owner_pid": 35736,
+      "owner_filetime": 134405166734401109,
+      "root_pid": 0,
+      "root_filetime": 0
+    }
+  ],
+  "old_covers": [
+    {
+      "sha256": "f50dca48a6f2e38278168d287882af31b91a4e60c0e36296e2c297c9de5ecf32",
+      "same_as_source": true
+    },
+    {
+      "sha256": "63c3d779b6dece534242fa7cfa4724c91f3d2f1c63ecb91572ea21401daf3e2f",
+      "same_as_source": true
+    }
+  ],
+  "fixture_integrity": [
+    {
+      "case": "A",
+      "relative_path": "正常終了 日本語/起動 ファイル.exe",
+      "before": "f8e69b6a8608d76dd18076b76c855c65b0d96157018222fa2a80cb7c6ac2820e",
+      "after": "f8e69b6a8608d76dd18076b76c855c65b0d96157018222fa2a80cb7c6ac2820e"
+    },
+    {
+      "case": "B",
+      "relative_path": "異常終了 日本語/起動 ファイル.exe",
+      "before": "f8e69b6a8608d76dd18076b76c855c65b0d96157018222fa2a80cb7c6ac2820e",
+      "after": "f8e69b6a8608d76dd18076b76c855c65b0d96157018222fa2a80cb7c6ac2820e"
+    },
+    {
+      "case": "C",
+      "relative_path": "初期プロセス 日本語/起動 ファイル.exe",
+      "before": "f8e69b6a8608d76dd18076b76c855c65b0d96157018222fa2a80cb7c6ac2820e",
+      "after": "f8e69b6a8608d76dd18076b76c855c65b0d96157018222fa2a80cb7c6ac2820e"
+    },
+    {
+      "case": "D",
+      "relative_path": "Job 観察 日本語/起動 ファイル.exe",
+      "before": "f8e69b6a8608d76dd18076b76c855c65b0d96157018222fa2a80cb7c6ac2820e",
+      "after": "f8e69b6a8608d76dd18076b76c855c65b0d96157018222fa2a80cb7c6ac2820e"
+    },
+    {
+      "case": "E",
+      "relative_path": "x86 小さな作品/起動 ファイル.exe",
+      "before": "4e31ba723c06b3403b0dd4a335d2c82799f04039b4543da6fcadd09e0bc7ffd0",
+      "after": "4e31ba723c06b3403b0dd4a335d2c82799f04039b4543da6fcadd09e0bc7ffd0"
+    }
+  ],
+  "normal_fixture_release_marker_absent": true
+}

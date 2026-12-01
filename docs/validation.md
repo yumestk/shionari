@@ -364,3 +364,77 @@ f50dca48a6f2e38278168d287882af31b91a4e60c0e36296e2c297c9de5ecf32
 - 原生测试输出和八次生产管理器的 PID、FILETIME、退出码与 WebView2 日志。 [原生测试](evidence/phase-4a-windows/native-tests.log) · [管理器日志](evidence/phase-4a-windows/manager-exits.log)
 - SQLite 只读占位快照、fixture 的 PID／父 PID／架构／工作目录、Job 活动成员数及 Win32 成员检查。JSONL 中只保留 token 前缀和镜像路径匹配结果。历史 marker 的 PID 有时被另一进程重用，镜像不匹配的记录未作为 fixture 存活证据。 [Job 与进程观测](evidence/phase-4a-windows/job-and-process-observations.jsonl) · [迁移、最终 SQLite 状态及复核哈希](evidence/phase-4a-windows/sqlite-and-fixtures.json)
 - Windows「截图工具」全屏原始 PNG。第一张显示 A、B 并行运行及 C 可启动。第二张在 D 的叶进程自然退出并再次重开后截取，仍显示「跟踪中断」。 [并行运行](evidence/phase-4a-windows/parallel-running.png) · [自然退出后的跟踪中断](evidence/phase-4a-windows/tracking-interrupted.png)
+
+## Phase 4A.1 · Windows 启动占位恢复复验
+
+2026-11-30 执行实机复验，2026-12-01 核对退出与收尾。Windows 11 家庭中文版 x64 25H2（OS Build `26200.9974`），系统 WebView2 Runtime `158.0.4370.45`。普通用户 PowerShell 和桌面会话（Session 1）。先跑随包 Windows 测试，再运行生产窗口。生产窗口使用独立临时 `SHIONARI_DATA_DIR`，由上一轮 Windows QA v4 库副本和本轮合成 fixture 构成。新增合成档案是在隔离副本中预置的，启动和恢复均在生产窗口执行。验收源码 `020b2d41be281a672dd21c4054bff24297a282d8`，标签 `phase-4a1-launch-recovery` 解析至该提交，交接 `main` 为 `6182245493d7bcafd6f11a9e96eeda1d4d8d57fe`。 [开发交接](development.md#当前交接--phase-4a1-启动占位恢复) · [GitHub 预发布](https://github.com/yumestk/shionari/releases/tag/phase-4a1-launch-recovery)
+
+| 实际校验产物 | SHA-256 |
+| --- | --- |
+| `shionari-phase4a1-windows-x64.zip` | `5204c7345aa8ff8d635eedbe653adc3670ac51cff3acb2134e625337faf502a2` |
+| `shionari.exe` | `51c6d8adc362db489f7c4afb65cd89a1d2c02d5e3456b182e33ebddbbb1c4e9e` |
+| `launch-tests-x64.exe` | `2df7935531857d8bebed9ad822cee2d93fcbcc187e1262d33be458b0310cb72f` |
+| `launch-fixture-x64.exe` | `f8e69b6a8608d76dd18076b76c855c65b0d96157018222fa2a80cb7c6ac2820e` |
+| `launch-fixture-x86.exe` | `4e31ba723c06b3403b0dd4a335d2c82799f04039b4543da6fcadd09e0bc7ffd0` |
+| `README.txt` | `19f09327844e5dd9b05a9fb718babe578b3195c2a865678721b5f4cb4877510c` |
+
+ZIP 匹配 GitHub 发布摘要和交接值。包内四个 EXE 匹配交接值与随包清单，README 匹配清单。
+
+### 随包 Windows 原生测试
+
+两轮均执行 `launch-tests-x64.exe -test.v -test.count=1 -test.timeout=3m`，第二轮为测试进程指定独立 `TEMP` 和 `TMP`。两轮都是 **FAIL，退出码 1**。各有 11 项通过、1 项失败、1 项预期跳过。 [首轮完整输出](evidence/phase-4a1-windows/native-first.log) · [复跑完整输出](evidence/phase-4a1-windows/native-retry.log)
+
+| 用例 | 实际结果 |
+| --- | --- |
+| `TestNativeTreeAndIsolation`、`TestNativeX86`、`TestNativeFailureAndCleanup`、`TestNativePIDIdentity`、`TestNativeManagerExit`、`TestNativeNamedReopen` | PASS。Windows 原生进程、Job、正常／强制退出及启动补偿回归。 |
+| `TestRecoveryBlockedByCurrentEvidence`、`TestRecoveryFreshEvidenceAndReasons`、`TestRecoverySerializesTwoInstancesAndRejectsLateCallbacks`、`TestReservationAcrossInstancesAndMutations`、`TestRecoveryAndFailedLaunch` | PASS。在 Windows 运行的服务测试使用模拟平台覆盖阻断条件、`job_empty` 与 `user_confirmed` 返回值、两实例并发请求和过期回调。 |
+| `TestNativeLostJobRecovery` | FAIL。两轮首条失败均发生在 Go `TempDir RemoveAll` 删除合成 EXE 时，Windows 返回 `Access is denied`。日志没有业务断言失败，仍按该测试的最终退出状态记 FAIL。文件当时不可删除的原因未确认。 |
+| `TestNativeManagerHelper` | 预期跳过。仅用作子进程入口。 |
+
+首条原生失败日志（仅遮盖本机临时目录路径）如下。
+
+```text
+testing.go:1617: TempDir RemoveAll cleanup: unlinkat <TEST_TMP>\TestNativeLostJobRecovery2839584493\001\作品 日本語\起動 ファイル.exe: Access is denied.
+--- FAIL: TestNativeLostJobRecovery (2.70s)
+FAIL
+LASTEXITCODE=1
+```
+
+### 生产窗口实机复验
+
+首次启动 B 未留下 marker，QA 复核发现合成配置的 600 秒超出随包 fixture 上限。将本轮临时配置改为 300 秒后复验，随后 B 正常启动。产物在本轮均以交付版本运行。
+| 用例 | 结果 | 实际观测 |
+| --- | --- | --- |
+| Phase 4A 启动及 Job 隔离回归 | PASS | D（ID 16）快速双击只产生一个占位和一个 Group。Unicode 及空格路径的 x64 D、同一 EXE 的独立作品 F（ID 18）、x86 E（ID 17，marker 为 `386`）同时运行。工作目录均匹配 EXE 所在目录。D／F 的 launcher 和中间进程退出后，叶仍各自属于原 Job，计数均为活动 1、累计 3。三个叶的成员检查只对各自 Job 为 true。释放 F、E 不影响 D。 |
+| 正常关窗、叶存活、失联重新检查 | PASS | A（ID 13）原管理器 PID `46120` 以 `0` 退出。只保留叶进程的查询／等待 HANDLE，关窗期间没有外部 Job HANDLE。原 Job 返回 Win32 `2`，叶 PID `27828`、FILETIME `134405197198016521` 不变。重开显示「跟踪中断」；「重新检查」后可进入人工解除，启动入口缺失，删除禁用且启动路径只读。 |
+| 点击取消与 Escape | PASS | 在 A 的同一失联记录上先点「保留占位」，再打开并按 Escape。两次都关闭对话框并保留同一 token `bdd93a530d6c`（前缀），叶 PID／FILETIME 不变，SQLite 仍锁住作品。 |
+| 游戏自然退出后的 `user_confirmed` | PASS | A 的叶按 fixture 的 140 秒配置自然退出，原 HANDLE 等待返回 `WAIT_OBJECT_0`，磁盘未出现原 Group 的 release 文件。「重新检查」后启动占位仍在。确认退出并提交后，界面显示「已按你的确认解除占位」，SQLite 删除 A 的旧行，之间没有新增进程 marker。 |
+| 恢复手动启动和路径修改 | PASS | 人工解除后手动启动 A 才生成新 Group `29072`、新 token `61f772261e06`，原 Group 为 `49972`。按新 Group 释放、清空启动路径并保存，界面显示「未配置启动路径」，只读查询确认已存储。 |
+| 恢复删除入口 | PASS | 人工解除及新运行结束后，删除按钮已启用，生产窗口可打开「删除作品档案」最终确认，目标为本轮合成档案 A，确认删除按钮可用。 |
+| 强制退出、失联和人工解除 | PASS | 精确强制退出本轮独占管理器 PID `34584`，进程镜像、Session、创建时间和原 HANDLE 已核对，退出码 `-1`。B（ID 14）的末级 PID `25076` 和 C（ID 15）的初始 PID `31384` 均持续运行；两个原 Job 均返回 Win32 `2`。放行 B 的原 Group 并等到退出后，人工解除返回 `user_confirmed` 对应的成功文案。 |
+| 已知初始进程仍在时拒绝人工解除 | PASS | C 为 Depth 0，PID 与 FILETIME 均匹配数据库已知根。重开和主动重新检查均提示「已知初始进程仍存活，暂时不能解除占位」，未提供解除入口且保留 SQLite 原行。按该 Group 释放、核对句柄退出，再检查后才出现解除入口，人工解除成功。 |
+| 人工解除没有启动或终止进程 | PASS | B 原 Group 已退出时，从同一 EXE 单独启动的外部 Group `4368` 仍在。提交解除前后外部叶 PID `25012`、FILETIME `134405200879464394` 均一致，且没有新增 Group。手动再次启动后，外部叶对 B 新 Job 的 `IsProcessInJob` 为 false。 |
+| 双实例旧 token 及过期确认 | PASS | 两个生产窗口都打开 B 旧占位 `9e33ffcf8cab` 的确认框。第一窗口解除并手动重启，产生 token `a35203dc7436`、Group `30640`。第二窗口提交此前已打开的旧确认，实际提示「启动占位已经变化。请重新检查后再操作。」。拒绝前后，新 SQLite 行、原 Job 活动成员数及叶 PID／FILETIME 一致。 |
+| 原 Job 可观测及 `job_empty` 自动解除 | PASS | 第二实例和只读 QA 观察器跨第一实例关窗持有原 Job。第三实例重开后仍显示 D 为运行中，原 token `69a53aee2bc6`、Group `1772`、叶 PID `39624` 与身份不变。精确放行该 Group 后，原 Job 的 `ActiveProcesses` 实测由 1 降为 0，累计仍为 3。两窗口无需人工确认即恢复启动入口，SQLite 移除占位。 |
+| v4 数据库兼容性 | PASS | 打开 Phase 4A 的 v4 库副本，`user_version` 仍是 4。12 条已有档案的全部作品字段、启动路径、封面引用和文件哈希与源库一致。原已失联占位 ID 9 在复制库中仍可识别且显示新恢复入口，保留原行。作为复制源的上轮 QA SQLite 哈希一致。 |
+| 初始进程身份缺失的恢复门槛 | PASS（部分覆盖） | 在打开应用前，仅在隔离库写入 ID 19 的 `starting` 样本，根 PID／FILETIME 均为 0，owner 取自已退出的上一轮 QA 管理器。生产窗口显示「我已重启 Windows」与退出确认两项。只勾选后者时提交仍禁用，Escape 后占位仍在。 |
+| 合成 EXE 与清理 | PASS | 测试结束复算五份合成启动 EXE 哈希一致。九个 Group 的实际状态见观测日志。所有本轮生产管理器和已启动合成进程均已确认退出，最终仍保留上轮兼容性占位 ID 9 和本轮故障样本 ID 19。 |
+
+### 结果语义与覆盖边界
+
+- **`job_empty`** 在生产窗口以原 Job 的 Windows 零成员证据、自动移除 SQLite 占位以及两窗口恢复入口交叉确认。自动刷新不显示人工解除文案。随包 `TestRecoveryFreshEvidenceAndReasons` 另外验证了提交时重新获得零成员证据的 `job_empty` 返回值，该返回值用例使用模拟 Job。
+- **`user_confirmed`** 失联时仍无法打开原 Job。A、B、C 的人工解除仅表示按操作者确认释放占位。QA 对指定合成进程的独立句柄观测记录在证据中。该文案和结果本身不代表 Windows 已确认原作业的全部进程退出。
+
+| 未验证项 | 结果 | 实际边界 |
+| --- | --- | --- |
+| 初始身份未写入的真实崩溃时窗及宿主 Windows 重启后的最终解除 | NOT TESTED | 本轮用隔离库故障样本覆盖重启确认门槛。没有人为制造 Job 外的挂起进程，没有重启宿主机，也没有勾选「我已重启 Windows」。 |
+| 两生产窗口同时提交恢复与启动请求 | NOT TESTED | 生产窗口覆盖两端持有同一确认及过期提交。真正交错的并发事务由随包服务测试覆盖。 |
+| 生产窗口最终提交删除及数据库回读 | NOT TESTED | Computer Use 技能要求应用内删除前当场确认，未收到针对该合成档案的明确同意，本轮保留作品 13。删除入口及确认已实测。 |
+
+### 实机证据
+
+- 原生测试退出输出、普通桌面会话的管理器身份与退出日志。 [首轮](evidence/phase-4a1-windows/native-first.log) · [复跑](evidence/phase-4a1-windows/native-retry.log) · [管理器日志](evidence/phase-4a1-windows/manager-exits.log)
+- Windows 原命名 Job 计数、进程归属和身份、每阶段 SQLite 占位快照，以及 v4 兼容性和 fixture 哈希。 [Job／进程／SQLite 观测](evidence/phase-4a1-windows/job-process-sqlite-observations.jsonl) · [数据库与文件核验](evidence/phase-4a1-windows/v4-and-fixture-integrity.json)
+- Windows 截图工具的原始 PNG。 [人工解除成功](evidence/phase-4a1-windows/user-confirmed.png) · [过期确认被拒](evidence/phase-4a1-windows/stale-confirmation.png) · [缺失身份的重启门槛](evidence/phase-4a1-windows/missing-root-restart-gate.png) · [删除确认入口恢复](evidence/phase-4a1-windows/delete-entry-restored.png)
+
+**结论。** 生产窗口已执行的恢复和回归场景符合交接预期。Windows 随包套件的临时 EXE 清理失败可复现，整轮验收保留该 FAIL。
