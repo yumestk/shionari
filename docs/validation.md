@@ -438,3 +438,143 @@ LASTEXITCODE=1
 - Windows 截图工具的原始 PNG。 [人工解除成功](evidence/phase-4a1-windows/user-confirmed.png) · [过期确认被拒](evidence/phase-4a1-windows/stale-confirmation.png) · [缺失身份的重启门槛](evidence/phase-4a1-windows/missing-root-restart-gate.png) · [删除确认入口恢复](evidence/phase-4a1-windows/delete-entry-restored.png)
 
 **结论。** 生产窗口已执行的恢复和回归场景符合交接预期。Windows 随包套件的临时 EXE 清理失败可复现，整轮验收保留该 FAIL。
+
+## Phase 4A.1 · Windows 原生测试清理复验
+
+2026-12-01，Windows 11 家庭中文版 x64 25H2（OS Build `26200.9974`），PowerShell `7.6.9`，普通用户桌面会话 Session 1（`Elevated=False`）。修复源码 `1e3211e6ae052f445b1dd9d9dd98d2a9db5e74ac`，标签 `phase-4a1-native-cleanup-retest` 解析至该提交，复验前同步至 `main` 的 `8a2b034738501742db7e843a5cf339a7895ff43e`。 [开发交接](development.md#phase-4a1-windows-原生测试清理复验) · [独立复验包](https://github.com/yumestk/shionari/releases/tag/phase-4a1-native-cleanup-retest)
+
+| 产物 | Windows 实算 SHA-256 |
+| --- | --- |
+| `shionari-phase4a1-native-retest-windows-x64.zip` | `7bddb2cd1d3c464e24f0a993cce098adb3acc1a83c45942c1a11f2fbe889d941` |
+| `launch-tests-x64.exe` | `1916932a0a6a4b1adec1851da5c89bf79d24e1adbbe4f50a7f2b74ca81d1018b` |
+| `launch-fixture-x64.exe` | `f8e69b6a8608d76dd18076b76c855c65b0d96157018222fa2a80cb7c6ac2820e` |
+| `launch-fixture-x86.exe` | `4e31ba723c06b3403b0dd4a335d2c82799f04039b4543da6fcadd09e0bc7ffd0` |
+| `README.txt` | `f37258ac73c155234e0a8b8a1861755a71b33063523673a3d0406b37c915ed45` |
+
+ZIP 匹配发布摘要和交接值，三个 EXE 同时匹配交接值和随包清单，README 匹配随包清单。两轮分别使用独立 `TEMP` 和 `TMP`，由 `SHIONARI_FIXTURES` 指定同一已校验的包目录。
+
+| 复验 | 结果 | 实际失联恢复次数 | 原 Job 仍可观测次数 | 退出码 | 残留合成进程 | 残留临时文件或子目录 |
+| --- | --- | ---: | ---: | ---: | ---: | ---: |
+| `-test.run=^TestNativeLostJobRecovery$ -test.v -test.count=20 -test.timeout=5m` | PASS，20/20 | 20 | 0 | 0 | 0 | 0 |
+| `-test.v -test.count=1 -test.timeout=3m` | PASS，12 项顶层测试通过，仅顶层 `TestNativeManagerHelper` 按预期跳过 | 1 | 0 | 0 | 0 | 0 |
+
+分支计数只统计 `TestNativeLostJobRecovery`。该用例若重新打开原 Job，会输出 `original Job remained observable` 并提前返回。两轮共 21 次通过，均无此输出，因此记为失联恢复 21 次、原 Job 仍可观测 0 次。完整套件中的独立 `TestNativeNamedReopen` 通过。
+
+每轮运行后按对应测试临时目录的可执行文件路径前缀查询 Win32 进程，并递归枚举目录内的文件和子目录。两轮结果均为零，最终复核亦为零。两份日志均无 `Access is denied`、`TempDir RemoveAll` 或新增测试失败。
+
+**结论为 PASS。** 上一轮两次原生清理 FAIL 保留。此次仅复验原生测试 runner，沿用上一轮生产窗口结果。 [历史 Windows 验收及失败日志](#phase-4a1--windows-启动占位恢复复验)
+
+<details>
+<summary>single-20.log 完整输出</summary>
+
+```text
+=== RUN   TestNativeLostJobRecovery
+--- PASS: TestNativeLostJobRecovery (1.09s)
+=== RUN   TestNativeLostJobRecovery
+--- PASS: TestNativeLostJobRecovery (1.11s)
+=== RUN   TestNativeLostJobRecovery
+--- PASS: TestNativeLostJobRecovery (1.09s)
+=== RUN   TestNativeLostJobRecovery
+--- PASS: TestNativeLostJobRecovery (1.13s)
+=== RUN   TestNativeLostJobRecovery
+--- PASS: TestNativeLostJobRecovery (1.07s)
+=== RUN   TestNativeLostJobRecovery
+--- PASS: TestNativeLostJobRecovery (1.08s)
+=== RUN   TestNativeLostJobRecovery
+--- PASS: TestNativeLostJobRecovery (1.08s)
+=== RUN   TestNativeLostJobRecovery
+--- PASS: TestNativeLostJobRecovery (1.05s)
+=== RUN   TestNativeLostJobRecovery
+--- PASS: TestNativeLostJobRecovery (1.09s)
+=== RUN   TestNativeLostJobRecovery
+--- PASS: TestNativeLostJobRecovery (1.10s)
+=== RUN   TestNativeLostJobRecovery
+--- PASS: TestNativeLostJobRecovery (1.11s)
+=== RUN   TestNativeLostJobRecovery
+--- PASS: TestNativeLostJobRecovery (1.09s)
+=== RUN   TestNativeLostJobRecovery
+--- PASS: TestNativeLostJobRecovery (1.08s)
+=== RUN   TestNativeLostJobRecovery
+--- PASS: TestNativeLostJobRecovery (1.14s)
+=== RUN   TestNativeLostJobRecovery
+--- PASS: TestNativeLostJobRecovery (1.06s)
+=== RUN   TestNativeLostJobRecovery
+--- PASS: TestNativeLostJobRecovery (1.05s)
+=== RUN   TestNativeLostJobRecovery
+--- PASS: TestNativeLostJobRecovery (1.12s)
+=== RUN   TestNativeLostJobRecovery
+--- PASS: TestNativeLostJobRecovery (1.08s)
+=== RUN   TestNativeLostJobRecovery
+--- PASS: TestNativeLostJobRecovery (1.03s)
+=== RUN   TestNativeLostJobRecovery
+--- PASS: TestNativeLostJobRecovery (1.09s)
+PASS
+LASTEXITCODE=0; REMAINING_PROCESSES=0; REMAINING_FILES=0
+```
+
+</details>
+
+<details>
+<summary>full-suite.log 完整输出</summary>
+
+```text
+=== RUN   TestNativeTreeAndIsolation
+--- PASS: TestNativeTreeAndIsolation (1.00s)
+=== RUN   TestNativeX86
+--- PASS: TestNativeX86 (0.77s)
+=== RUN   TestNativeFailureAndCleanup
+=== RUN   TestNativeFailureAndCleanup/assignment
+=== RUN   TestNativeFailureAndCleanup/identity_commit
+--- PASS: TestNativeFailureAndCleanup (0.81s)
+    --- PASS: TestNativeFailureAndCleanup/assignment (0.80s)
+    --- PASS: TestNativeFailureAndCleanup/identity_commit (0.00s)
+=== RUN   TestNativePIDIdentity
+--- PASS: TestNativePIDIdentity (0.00s)
+=== RUN   TestNativeManagerHelper
+    platform_windows_test.go:243: helper process only
+--- SKIP: TestNativeManagerHelper (0.00s)
+=== RUN   TestNativeManagerExit
+=== RUN   TestNativeManagerExit/normal
+=== RUN   TestNativeManagerExit/crash
+--- PASS: TestNativeManagerExit (1.79s)
+    --- PASS: TestNativeManagerExit/normal (0.92s)
+    --- PASS: TestNativeManagerExit/crash (0.87s)
+=== RUN   TestNativeNamedReopen
+--- PASS: TestNativeNamedReopen (0.87s)
+=== RUN   TestRecoveryBlockedByCurrentEvidence
+=== RUN   TestRecoveryBlockedByCurrentEvidence/owner_running
+=== RUN   TestRecoveryBlockedByCurrentEvidence/owner_unknown
+=== RUN   TestRecoveryBlockedByCurrentEvidence/known_root_live
+=== RUN   TestRecoveryBlockedByCurrentEvidence/known_root_unknown
+=== RUN   TestRecoveryBlockedByCurrentEvidence/recoverable_live_Job
+=== RUN   TestRecoveryBlockedByCurrentEvidence/assigned_suspended_member
+=== RUN   TestRecoveryBlockedByCurrentEvidence/unknown_root_but_Job_live
+=== RUN   TestRecoveryBlockedByCurrentEvidence/access_denied
+=== RUN   TestRecoveryBlockedByCurrentEvidence/query_failure
+=== RUN   TestRecoveryBlockedByCurrentEvidence/zero_Job_known_root_live
+--- PASS: TestRecoveryBlockedByCurrentEvidence (0.13s)
+    --- PASS: TestRecoveryBlockedByCurrentEvidence/owner_running (0.01s)
+    --- PASS: TestRecoveryBlockedByCurrentEvidence/owner_unknown (0.01s)
+    --- PASS: TestRecoveryBlockedByCurrentEvidence/known_root_live (0.01s)
+    --- PASS: TestRecoveryBlockedByCurrentEvidence/known_root_unknown (0.01s)
+    --- PASS: TestRecoveryBlockedByCurrentEvidence/recoverable_live_Job (0.01s)
+    --- PASS: TestRecoveryBlockedByCurrentEvidence/assigned_suspended_member (0.01s)
+    --- PASS: TestRecoveryBlockedByCurrentEvidence/unknown_root_but_Job_live (0.02s)
+    --- PASS: TestRecoveryBlockedByCurrentEvidence/access_denied (0.01s)
+    --- PASS: TestRecoveryBlockedByCurrentEvidence/query_failure (0.01s)
+    --- PASS: TestRecoveryBlockedByCurrentEvidence/zero_Job_known_root_live (0.01s)
+=== RUN   TestRecoveryFreshEvidenceAndReasons
+--- PASS: TestRecoveryFreshEvidenceAndReasons (0.03s)
+=== RUN   TestRecoverySerializesTwoInstancesAndRejectsLateCallbacks
+--- PASS: TestRecoverySerializesTwoInstancesAndRejectsLateCallbacks (0.02s)
+=== RUN   TestNativeLostJobRecovery
+--- PASS: TestNativeLostJobRecovery (1.14s)
+=== RUN   TestReservationAcrossInstancesAndMutations
+--- PASS: TestReservationAcrossInstancesAndMutations (0.02s)
+=== RUN   TestRecoveryAndFailedLaunch
+--- PASS: TestRecoveryAndFailedLaunch (0.02s)
+PASS
+LASTEXITCODE=0; REMAINING_PROCESSES=0; REMAINING_FILES=0
+```
+
+</details>
