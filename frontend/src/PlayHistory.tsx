@@ -29,7 +29,9 @@ const endings: Record<string, string> = {
   user_confirmed: "跟踪中断 · 人工解除",
 };
 
-export function PlayHistory({ workId, running }: { workId: string; running: boolean }) {
+export function PlayHistory({ workId, running, clockUnavailable }: {
+  workId: string; running: boolean; clockUnavailable: boolean;
+}) {
   const [history, setHistory] = useState<History>();
   const [error, setError] = useState("");
 
@@ -63,8 +65,8 @@ export function PlayHistory({ workId, running }: { workId: string; running: bool
     {!history && !error && <p>正在读取游玩记录…</p>}
     {history && <>
       <dl>
-        {(history.current || running) && <>
-          <dt>当前会话（已确认）</dt><dd>{history.current ? duration(history.current.creditedMs) : "等待计时确认"}</dd>
+        {!clockUnavailable && (history.current || running) && <>
+          <dt>当前会话（已确认）</dt><dd>{history.current?.creditedMs ? duration(history.current.creditedMs) : "等待首次检查点"}</dd>
         </>}
         <dt>累计已结算</dt><dd>{duration(history.settledMs)}</dd>
         <dt>最近游玩</dt><dd>{history.lastPlayedAtUtcMs == null ? "暂无" : date(history.lastPlayedAtUtcMs)}</dd>

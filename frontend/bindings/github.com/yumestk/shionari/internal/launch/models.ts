@@ -9,4 +9,5 @@ export interface Status {
     "recoveryKey": string;
     "recoveryRequiresRestart": boolean;
     "lastPlayedAtUtcMs": number | null;
+    "playClockUnavailable": boolean;
 }

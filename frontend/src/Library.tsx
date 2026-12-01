@@ -21,6 +21,9 @@ function LaunchControl({ state, title, start, recheck, recover, busy, detailed =
     {display.canStart ? (
       <button type="button" disabled={busy} onClick={start} aria-label={`启动游戏 ${title}`}>启动游戏</button>
     ) : <span role="status">{display.label}</span>}
+    <div role="status">
+      {state?.playClockUnavailable && <p>计时不可用，当前无法记录游玩时长。</p>}
+    </div>
     {detailed && state?.detail && <p>{state.detail}</p>}
     {state?.state === "interrupted" && <div className="row recovery-actions">
       <button type="button" disabled={busy} onClick={recheck}>重新检查</button>
@@ -347,7 +350,8 @@ export function Library({ visible }: { visible: boolean }) {
           </div>
           <LaunchControl state={launchStates[selected.id]} title={selected.title} start={() => start(selected)}
             recheck={() => void refreshLaunches()} recover={showRecovery} busy={busy || Boolean(launchError)} detailed />
-          {visible && <PlayHistory key={selected.id} workId={selected.id} running={launchStates[selected.id]?.state === "running"} />}
+          {visible && <PlayHistory key={selected.id} workId={selected.id} running={launchStates[selected.id]?.state === "running"}
+            clockUnavailable={launchStates[selected.id]?.playClockUnavailable === true} />}
           <div className="row detail-actions">
             <button type="button" disabled={busy} onClick={() => show({ kind: "edit", id: selected.id })}>编辑作品</button>
             <button type="button" disabled={busy}

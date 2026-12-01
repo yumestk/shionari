@@ -33,6 +33,7 @@ type Status struct {
 	RecoveryKey             string `json:"recoveryKey"`
 	RecoveryRequiresRestart bool   `json:"recoveryRequiresRestart"`
 	LastPlayedAtUtcMs       *int64 `json:"lastPlayedAtUtcMs"`
+	PlayClockUnavailable    bool   `json:"playClockUnavailable"`
 }
 
 type identityState uint8
@@ -74,9 +75,10 @@ type Service struct {
 }
 
 type observation struct {
-	state, detail string
-	recoveryKey   string
-	restart       bool
+	state, detail        string
+	recoveryKey          string
+	restart              bool
+	playClockUnavailable bool
 }
 
 func New(lib *library.Library, notify func()) *Service {
@@ -201,6 +203,7 @@ func (s *Service) Statuses(ctx context.Context) ([]Status, error) {
 		}
 		if observed, ok := view[work.ID]; ok {
 			status.State, status.Detail = observed.state, observed.detail
+			status.PlayClockUnavailable = observed.playClockUnavailable
 			status.RecoveryKey, status.RecoveryRequiresRestart = observed.recoveryKey, observed.restart
 		}
 		statuses = append(statuses, status)
@@ -272,6 +275,7 @@ func (s *Service) refresh(ctx context.Context) (map[string]observation, error) {
 func (s *Service) observe(ctx context.Context, run library.Launch) observation {
 	result := s.checkLaunch(run)
 	now := s.samplePlay()
+	result.playClockUnavailable = result.state == Running && s.clock != nil && !now.valid
 	if result.state != Idle {
 		if run.Phase == "running" || s.timers[run.Token] != nil {
 			logPlayError(s.observePlay(ctx, run, result.state == Running, now))

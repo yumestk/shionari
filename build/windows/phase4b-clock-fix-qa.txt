@@ -1,0 +1,15 @@
+Shionari Phase 4B Windows x64 clock compatibility retest
+
+Extract all files together. Verify SHA256SUMS.txt. Keep both synthetic
+fixtures beside the test runner. Use ordinary desktop PowerShell and WebView2.
+
+  .\launch-tests-x64.exe '-test.run=^TestNativePlayClockSmoke$' '-test.v' '-test.count=1' '-test.timeout=1m'
+  .\launch-tests-x64.exe '-test.run=^TestNativePlayCheckpoint$' '-test.v' '-test.count=1' '-test.timeout=1m'
+  .\launch-tests-x64.exe '-test.v' '-test.count=1' '-test.timeout=3m'
+
+Record the selected clock module, API-set resolution, both native clock readings
+and their increments. Verify real checkpoints before repeating live timing in
+the production window. Use only isolated QA data and the supplied fixtures.
+
+PowerShell, log capture, and acceptance criteria:
+https://github.com/yumestk/shionari/blob/main/docs/development.md#当前交接--phase-4b-windows-原生时钟兼容性复验
