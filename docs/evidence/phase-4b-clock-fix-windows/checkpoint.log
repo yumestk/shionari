@@ -1,0 +1,5 @@
+=== RUN   TestNativePlayCheckpoint
+2026/12/01 17:35:45 Windows play clock source: api-ms-win-core-realtime-l1-1-1.dll
+--- PASS: TestNativePlayCheckpoint (6.60s)
+PASS
+LASTEXITCODE=0; REMAINING_PROCESSES=0; REMAINING_FILES=0

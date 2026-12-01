@@ -1,0 +1,92 @@
+=== RUN   TestNativeTreeAndIsolation
+--- PASS: TestNativeTreeAndIsolation (0.97s)
+=== RUN   TestNativeX86
+--- PASS: TestNativeX86 (0.78s)
+=== RUN   TestNativeFailureAndCleanup
+=== RUN   TestNativeFailureAndCleanup/assignment
+=== RUN   TestNativeFailureAndCleanup/identity_commit
+--- PASS: TestNativeFailureAndCleanup (0.76s)
+    --- PASS: TestNativeFailureAndCleanup/assignment (0.75s)
+    --- PASS: TestNativeFailureAndCleanup/identity_commit (0.00s)
+=== RUN   TestNativePIDIdentity
+--- PASS: TestNativePIDIdentity (0.00s)
+=== RUN   TestNativeManagerHelper
+    platform_windows_test.go:243: helper process only
+--- SKIP: TestNativeManagerHelper (0.00s)
+=== RUN   TestNativeManagerExit
+=== RUN   TestNativeManagerExit/normal
+=== RUN   TestNativeManagerExit/crash
+--- PASS: TestNativeManagerExit (1.72s)
+    --- PASS: TestNativeManagerExit/normal (0.89s)
+    --- PASS: TestNativeManagerExit/crash (0.83s)
+=== RUN   TestNativeNamedReopen
+--- PASS: TestNativeNamedReopen (0.86s)
+=== RUN   TestResolveInterruptClocks
+=== RUN   TestResolveInterruptClocks/API_set
+=== RUN   TestResolveInterruptClocks/kernel32_fallback
+=== RUN   TestResolveInterruptClocks/kernelbase_fallback
+=== RUN   TestResolveInterruptClocks/partial_pair_rejected
+=== RUN   TestResolveInterruptClocks/all_unavailable
+--- PASS: TestResolveInterruptClocks (0.00s)
+    --- PASS: TestResolveInterruptClocks/API_set (0.00s)
+    --- PASS: TestResolveInterruptClocks/kernel32_fallback (0.00s)
+    --- PASS: TestResolveInterruptClocks/kernelbase_fallback (0.00s)
+    --- PASS: TestResolveInterruptClocks/partial_pair_rejected (0.00s)
+    --- PASS: TestResolveInterruptClocks/all_unavailable (0.00s)
+=== RUN   TestUnavailableClockLeavesRunningJobAndNoPlayTime
+--- PASS: TestUnavailableClockLeavesRunningJobAndNoPlayTime (0.02s)
+=== RUN   TestNativePlayClockSmoke
+2026/12/01 17:35:57 Windows play clock source: api-ms-win-core-realtime-l1-1-1.dll
+    play_clock_windows_test.go:20: API set via NewLazySystemDLL: resolved
+    play_clock_windows_test.go:28: clock source=api-ms-win-core-realtime-l1-1-1.dll; first (100ns) uptime=16048902495663 awake=12833908184276; second (100ns) uptime=16048903501754 awake=12833909190374; deltas uptime=100.6091ms awake=100.6098ms reference=100.5448ms
+--- PASS: TestNativePlayClockSmoke (0.11s)
+=== RUN   TestPlayClockAndJobLifetime
+--- PASS: TestPlayClockAndJobLifetime (0.07s)
+=== RUN   TestPlayOwnershipCrashAndClose
+2026/12/01 17:35:57 persist play observation: play session changed
+--- PASS: TestPlayOwnershipCrashAndClose (0.03s)
+=== RUN   TestPlayInterruptedAndManualRelease
+--- PASS: TestPlayInterruptedAndManualRelease (0.04s)
+=== RUN   TestPlayCheckpointWriteFailureDiscardsUnconfirmedTime
+2026/12/01 17:35:57 persist play observation: constraint failed: fixture error (1811)
+--- PASS: TestPlayCheckpointWriteFailureDiscardsUnconfirmedTime (0.04s)
+=== RUN   TestPlayHandoffUsesFreshObservation
+--- PASS: TestPlayHandoffUsesFreshObservation (0.03s)
+=== RUN   TestPlayDeadOwnerSettlesAsInterruptedWhenJobAlreadyEmpty
+--- PASS: TestPlayDeadOwnerSettlesAsInterruptedWhenJobAlreadyEmpty (0.03s)
+=== RUN   TestRecoveryBlockedByCurrentEvidence
+=== RUN   TestRecoveryBlockedByCurrentEvidence/owner_running
+=== RUN   TestRecoveryBlockedByCurrentEvidence/owner_unknown
+=== RUN   TestRecoveryBlockedByCurrentEvidence/known_root_live
+=== RUN   TestRecoveryBlockedByCurrentEvidence/known_root_unknown
+=== RUN   TestRecoveryBlockedByCurrentEvidence/recoverable_live_Job
+=== RUN   TestRecoveryBlockedByCurrentEvidence/assigned_suspended_member
+=== RUN   TestRecoveryBlockedByCurrentEvidence/unknown_root_but_Job_live
+=== RUN   TestRecoveryBlockedByCurrentEvidence/access_denied
+=== RUN   TestRecoveryBlockedByCurrentEvidence/query_failure
+=== RUN   TestRecoveryBlockedByCurrentEvidence/zero_Job_known_root_live
+--- PASS: TestRecoveryBlockedByCurrentEvidence (0.13s)
+    --- PASS: TestRecoveryBlockedByCurrentEvidence/owner_running (0.01s)
+    --- PASS: TestRecoveryBlockedByCurrentEvidence/owner_unknown (0.01s)
+    --- PASS: TestRecoveryBlockedByCurrentEvidence/known_root_live (0.01s)
+    --- PASS: TestRecoveryBlockedByCurrentEvidence/known_root_unknown (0.01s)
+    --- PASS: TestRecoveryBlockedByCurrentEvidence/recoverable_live_Job (0.01s)
+    --- PASS: TestRecoveryBlockedByCurrentEvidence/assigned_suspended_member (0.01s)
+    --- PASS: TestRecoveryBlockedByCurrentEvidence/unknown_root_but_Job_live (0.01s)
+    --- PASS: TestRecoveryBlockedByCurrentEvidence/access_denied (0.02s)
+    --- PASS: TestRecoveryBlockedByCurrentEvidence/query_failure (0.02s)
+    --- PASS: TestRecoveryBlockedByCurrentEvidence/zero_Job_known_root_live (0.01s)
+=== RUN   TestRecoveryFreshEvidenceAndReasons
+--- PASS: TestRecoveryFreshEvidenceAndReasons (0.03s)
+=== RUN   TestRecoverySerializesTwoInstancesAndRejectsLateCallbacks
+--- PASS: TestRecoverySerializesTwoInstancesAndRejectsLateCallbacks (0.03s)
+=== RUN   TestNativeLostJobRecovery
+--- PASS: TestNativeLostJobRecovery (1.08s)
+=== RUN   TestNativePlayCheckpoint
+--- PASS: TestNativePlayCheckpoint (6.57s)
+=== RUN   TestReservationAcrossInstancesAndMutations
+--- PASS: TestReservationAcrossInstancesAndMutations (0.03s)
+=== RUN   TestRecoveryAndFailedLaunch
+--- PASS: TestRecoveryAndFailedLaunch (0.02s)
+PASS
+LASTEXITCODE=0; REMAINING_PROCESSES=0; REMAINING_FILES=0

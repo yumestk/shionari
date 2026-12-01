@@ -1,0 +1,22 @@
+MANAGER fx1 PID=39704 SESSION=1 FILETIME=134405914121036046
+MANAGER fx1 EXIT=0
+2026/12/01 17:36:52 [WebView2] Environment created successfully
+2026/12/01 17:36:52 Windows play clock source: api-ms-win-core-realtime-l1-1-1.dll
+MANAGER fx2 PID=14056 SESSION=1 FILETIME=134405914877020898
+MANAGER fx2 EXIT=0
+2026/12/01 17:38:07 [WebView2] Environment created successfully
+2026/12/01 17:38:07 Windows play clock source: api-ms-win-core-realtime-l1-1-1.dll
+MANAGER fxh2 PID=47560 SESSION=1 FILETIME=134405928479070954
+KILL qa-owned manager PID=47560 FILETIME=134405928479070954
+MANAGER fxh2 EXIT=-1
+2026/12/01 18:00:47 [WebView2] Environment created successfully
+2026/12/01 18:00:48 Windows play clock source: api-ms-win-core-realtime-l1-1-1.dll
+MANAGER fxh3 PID=38488 SESSION=1 FILETIME=134405928779594059
+KILL qa-owned manager PID=38488 FILETIME=134405928779594059
+MANAGER fxh3 EXIT=-1
+2026/12/01 18:01:18 [WebView2] Environment created successfully
+2026/12/01 18:01:18 Windows play clock source: api-ms-win-core-realtime-l1-1-1.dll
+MANAGER fxr PID=17212 SESSION=1 FILETIME=134405929461133399
+MANAGER fxr EXIT=0
+2026/12/01 18:02:26 [WebView2] Environment created successfully
+2026/12/01 18:02:26 Windows play clock source: api-ms-win-core-realtime-l1-1-1.dll

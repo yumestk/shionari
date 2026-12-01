@@ -638,3 +638,60 @@ ZIP 匹配发布摘要及交接值。四个 EXE 匹配交接及随包清单，RE
 
 - **NOT TESTED**　宿主机真实休眠及恢复。本轮未改变电源状态，也没有可用的原生计时检查点供休眠前后对比。实机运行的确定性 `TestPlayClockAndJobLifetime` 通过，模拟了休眠、UTC 正反跳变及超过观测阈值的间隔。所有者与检查点失败的确定性测试也通过。以上均不代替生产真实 Windows 时钟验收。
 - **FAIL**　原生测试和生产窗口在当前 Windows 环境均无法进行计时。本次 Windows 计时验收未通过。独立样本的进程、SQLite 迁移和已持久化历史验证结果如上。合成 EXE 前后哈希一致，清理后没有本轮生产管理器或合成进程残留。 [管理器身份与退出日志](evidence/phase-4b-windows/manager-exits.log)
+
+## Phase 4B · Windows 原生时钟兼容性复验
+
+2026-12-01，在 Windows 11 家庭中文版 x64 25H2（OS Build `26200.9974`）、WebView2 Runtime `158.0.4370.45`、PowerShell `7.6.9` 的非管理员桌面会话（Session 1）执行。验收源码 `0770d8680e2a46a70516192221ad17ee213d88b4`，标签 `phase-4b-windows-clock-fix` 解析至该提交，开始时 `main` 为 `040d37186e6cc5d8d065538cfe395821a74df21c`。生产窗口使用上轮主 QA v5 库的独立副本，初始无会话及有效时段，只将 A、B、C 的启动路径指向本轮合成 EXE。全部历史和时长均由本轮真实运行生成。迁移、进程跟踪和既有恢复门槛沿用历史证据。 [开发交接](development.md) · [预发布包](https://github.com/yumestk/shionari/releases/tag/phase-4b-windows-clock-fix) · [上轮 FAIL 与证据](#phase-4b--windows-游玩会话与可靠计时验收)
+
+| 产物 | Windows 实算 SHA-256 |
+| --- | --- |
+| `shionari-phase4b-clock-fix-windows-x64.zip` | `22b770b92315a80f5512a61c488248524430c4fc90273739262ba6592bd797e0` |
+| `shionari.exe` | `fef0a46898d96950f150771191515ff2180af2527d159d3d0053fe4f58a60a6f` |
+| `launch-tests-x64.exe` | `5a1de9f6f623b4766d4d94c9f946346bff03bbd6eb9a45384e3e673a393637fe` |
+| `launch-fixture-x64.exe` | `f8e69b6a8608d76dd18076b76c855c65b0d96157018222fa2a80cb7c6ac2820e` |
+| `launch-fixture-x86.exe` | `4e31ba723c06b3403b0dd4a335d2c82799f04039b4543da6fcadd09e0bc7ffd0` |
+| `README.txt` | `5b5f9600206d517191cf6fe8748d2d450295011770ffc1a92ea2d80b058fd2c4` |
+
+ZIP 与发布摘要及交接值一致，四个 EXE 和 README 与交接及随包清单一致。
+
+### 原生时钟与测试套件
+
+| 顺序与用例 | 结果 | 退出码 | 残留进程 | 残留临时文件或子目录 |
+| --- | --- | ---: | ---: | ---: |
+| `TestNativePlayClockSmoke` | PASS，API Set 解析成功并选中 | 0 | 0 | 0 |
+| `TestNativePlayCheckpoint` | PASS，运行 6.60 秒，原检查点与 `job_empty` 时长断言通过 | 0 | 0 | 0 |
+| 完整原生套件 | PASS，22 项顶层通过，仅 `TestNativeManagerHelper` 按预期跳过，含 `TestNativeLostJobRecovery` 和完整套件内的计时检查点 | 0 | 0 | 0 |
+
+Smoke 的进程日志选中 `api-ms-win-core-realtime-l1-1-1.dll`。独立地址归属探针确认两项函数都解析到 `KERNELBASE.dll`。以下读数为单独 Smoke 的实际输出，原始单位为 100 ns。完整套件的第二组读数保留在日志内。五个生产窗口的独立标准错误日志均记录选用同一个 API Set，未记录时钟不可用。 [Smoke](evidence/phase-4b-clock-fix-windows/clock-smoke.log) · [检查点](evidence/phase-4b-clock-fix-windows/checkpoint.log) · [完整套件](evidence/phase-4b-clock-fix-windows/native-full.log) · [宿主 DLL 探针](evidence/phase-4b-clock-fix-windows/clock-host.log) · [应用时钟与进程退出](evidence/phase-4b-clock-fix-windows/manager-clock-and-exits.log)
+
+| 时钟 | 第一次原始值 | 第二次原始值 | 原始增量 | 换算增量 |
+| --- | ---: | ---: | ---: | ---: |
+| uptime | 16048779055859 | 16048780061651 | 1005792 | 100.5792 ms |
+| awake | 12833784744472 | 12833785750273 | 1005801 | 100.5801 ms |
+
+Smoke 的参考间隔为 `100.6738 ms`。三个原生阶段结束后均按隔离目录镜像路径前缀查询进程，并递归枚举测试临时目录。
+
+### 生产窗口计时与恢复
+
+持有本轮合成叶进程的原 HANDLE，从 marker 识别后开始 Stopwatch，直到该 HANDLE 确认退出。两次观察均比叶创建晚 `100 ms`，分别给出直接差与补入该偏移后的差。SQLite 使用只读模式读取 `play_sessions` 与 `play_spans`。 [Stopwatch、累计与重叠核对](evidence/phase-4b-clock-fix-windows/verification.json) · [SQLite、Job 与进程身份快照](evidence/phase-4b-clock-fix-windows/observations.jsonl)
+
+| 实测样本 | Group／叶 PID | Stopwatch 至确认退出 | SQLite 结算 | 直接差 | 补入 100 ms 偏移后 | 结果 |
+| --- | --- | ---: | ---: | ---: | ---: | --- |
+| A 单实例 | 36612／20612 | 21,081 ms | 20,843 ms | 238 ms | 338 ms | PASS，低于 2,000 ms |
+| B 双实例观测 | 44828／16012 | 28,066 ms | 25,938 ms | 2,128 ms | 2,228 ms | PASS，低于 8,000 ms |
+
+B 结算时两个实例均在，应用没有记录实际执行 `job_empty` 提交的进程，误差按双实例场景标准评估。
+
+| 用例 | 结果 | 实际观测 |
+| --- | --- | --- |
+| 首次检查点提示、周期性写入、`job_empty` | PASS | 实际详情先显示「等待首次检查点」，SQLite 同期版本 0、有效时长 0。A 后续三次采样录得 `5,243 → 10,443 → 15,643 ms`，版本 `1 → 2 → 3`。运行中详情显示当前已确认 10 秒、累计已结算 0 秒。根退出后叶持续属于原 Job，叶退出时计至 `20,843 ms`，原因 `job_empty`，占位随结算清除。 |
+| 多作品并行和双实例唯一计时 | PASS | A、B 同时有独立 Job（Group `31764`、`44828`）。两窗口均见运行中。SQLite 各有一个开放会话，均由 PID `39704` 写入，当时已确认分别为 `20,682`、`10,339 ms`。交叉 Job 成员为 false。B 结算后 A 的原 Job 仍有一个活动成员。A 的第一次并行 Group 到达 fixture 自然截止时间，随后用新的 Group 验证接续。 |
+| 正常关闭计时所有者与接续 | PASS | 新 A Group `43680` 始终为同一叶 PID `27680`、FILETIME `134405928448741878`。PID `39704` 正常退出（0），原会话 `324d58bb…` 以 `manager_closed` 结算 `21,763 ms`。第二实例 PID `47560` 保留原 Job，用同一 token `d992b550f2fc…` 和新会话 `a105f3d9…` 从 0 开始；新起点比前一会话最后确认晚 `190 ms`。 |
+| 异常退出计时所有者与接续 | PASS | PID `47560` 已提交版本 5、`25,999 ms` 后，按精确进程身份强制结束（-1）。原会话以 `interrupted` 关闭，关闭时间等于最后确认时间 `1796119292800`，段和版本保持不变。第三实例 PID `38488` 仍能观察同一叶，新会话 `740bff08…` 从 0 开始，起点距旧确认 `4,056 ms`，没有补算这段时间。新会话先确认 `5,197 ms`，放行叶后以 `job_empty` 结算 `11,046 ms`。 |
+| 原 Job 丢失与人工解除 | PASS | 唯一窗口 PID `38488` 启动 C 后提交版本 3、`15,489 ms`，再精确强制退出（-1）。原 Job 返回 Win32 `2`，重开时叶 PID `47224`、FILETIME `134405929249360410` 均不变。会话 `4cd45524…` 以 `interrupted` 关闭，关闭时间等于最后确认 `1796119340404`。按 Group `27692` 放行叶并人工解除后，仅占位被移除，原会话、结束原因、时长与段逐项相同。 |
+| 实际历史、累计、排序、重开回读 | PASS | 重开后共有 7 条已关闭会话与 7 个有效段。A 五条合计 `375,932 ms`，详情显示 6 分 15 秒，三类标签分别可读。B 为 `25,938 ms`，C 为 `15,489 ms`。默认最近添加顺序 C、B、A，改为最近游玩后 C、A、B，匹配有效会话的最后确认时间。最终只读查询没有重复开放会话、同作品有效段重叠或外键异常。 |
+| 真实休眠和最终删除 | NOT TESTED | 本轮未取得执行这两项的明确授权。套件中的确定性时钟测试覆盖模拟休眠及观测中断。 |
+
+Windows 截图工具保留了人工解除反馈与真实历史的最近游玩排序。所有本轮隔离窗口及合成进程均已退出，三个合成 EXE 哈希前后一致。 [Windows 原生截图](evidence/phase-4b-clock-fix-windows/actual-recent-play.png)
+
+**复验结论为 PASS。** 上轮缺失时钟导致的原生与生产计时 FAIL 原样保留。修复包已通过规定的 Windows 原生计时、检查点、双实例所有权和生产结算场景。
