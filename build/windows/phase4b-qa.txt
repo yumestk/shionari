@@ -1,0 +1,18 @@
+Shionari Phase 4B Windows x64 QA
+
+Extract all files together. Use normal desktop PowerShell and WebView2.
+Verify SHA256SUMS.txt. Keep the two fixture binaries beside the test runner.
+
+  .\launch-tests-x64.exe '-test.v' '-test.count=1' '-test.timeout=3m'
+
+Expect PASS and exit code 0. TestNativeManagerHelper skips at the top level.
+TestNativePlayCheckpoint uses the real Windows interrupt clocks and a
+two-level synthetic process tree. TestNativeLostJobRecovery still covers
+the lost-Job branch and waits on fixture handles before removing test files.
+
+Use only a fresh SHIONARI_DATA_DIR or a copy of an earlier QA database.
+Fixture processes emit started-<group>-<depth>.json. Release a known group
+by writing release-<group> inside that fixture's directory.
+
+Windows handoff, read-only SQLite checks, and acceptance criteria:
+https://github.com/yumestk/shionari/blob/main/docs/development.md#当前交接--phase-4b-游玩会话与可靠计时

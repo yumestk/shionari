@@ -8,4 +8,5 @@ export interface Status {
     "detail": string;
     "recoveryKey": string;
     "recoveryRequiresRestart": boolean;
+    "lastPlayedAtUtcMs": number | null;
 }

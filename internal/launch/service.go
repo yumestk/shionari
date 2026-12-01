@@ -32,6 +32,7 @@ type Status struct {
 	Detail                  string `json:"detail"`
 	RecoveryKey             string `json:"recoveryKey"`
 	RecoveryRequiresRestart bool   `json:"recoveryRequiresRestart"`
+	LastPlayedAtUtcMs       *int64 `json:"lastPlayedAtUtcMs"`
 }
 
 type identityState uint8
@@ -68,6 +69,8 @@ type Service struct {
 	mu      sync.Mutex
 	jobs    map[string]job
 	view    map[string]observation
+	clock   playClock
+	timers  map[string]*playTimer
 }
 
 type observation struct {
@@ -77,12 +80,21 @@ type observation struct {
 }
 
 func New(lib *library.Library, notify func()) *Service {
-	return newService(lib, nativePlatform(), notify)
+	os := nativePlatform()
+	if os == nil {
+		return newService(lib, nil, notify)
+	}
+	return newServiceWithClock(lib, os, notify, nativePlayClock)
 }
 
 func newService(lib *library.Library, os platform, notify func()) *Service {
+	return newServiceWithClock(lib, os, notify, nil)
+}
+
+func newServiceWithClock(lib *library.Library, os platform, notify func(), clock playClock) *Service {
 	ctx, cancel := context.WithCancel(context.Background())
-	s := &Service{lib: lib, os: os, notify: notify, cancel: cancel, done: make(chan struct{}), jobs: make(map[string]job)}
+	s := &Service{lib: lib, os: os, notify: notify, cancel: cancel, done: make(chan struct{}),
+		jobs: make(map[string]job), clock: clock, timers: make(map[string]*playTimer)}
 	go s.watch(ctx)
 	return s
 }
@@ -92,9 +104,15 @@ func (s *Service) Close() {
 	<-s.done
 	s.life.Lock()
 	defer s.life.Unlock()
+	if s.closing {
+		return
+	}
 	s.closing = true
 	s.mu.Lock()
 	defer s.mu.Unlock()
+	ctx, cancel := context.WithTimeout(context.Background(), 6*time.Second)
+	defer cancel()
+	logPlayError(s.closePlay(ctx))
 	for token, job := range s.jobs {
 		job.close()
 		delete(s.jobs, token)
@@ -172,7 +190,7 @@ func (s *Service) Statuses(ctx context.Context) ([]Status, error) {
 	}
 	statuses := make([]Status, 0, len(works))
 	for _, work := range works {
-		status := Status{WorkID: work.ID, State: Idle, Installation: "unconfigured"}
+		status := Status{WorkID: work.ID, State: Idle, Installation: "unconfigured", LastPlayedAtUtcMs: work.LastPlayedAtUtcMs}
 		if s.os == nil {
 			status.Installation = "unsupported"
 		} else if work.LaunchPath != nil {
@@ -216,6 +234,9 @@ func (s *Service) refresh(ctx context.Context) (map[string]observation, error) {
 	s.mu.Lock()
 	runs, err := s.lib.Launches(ctx)
 	if err != nil {
+		for _, timer := range s.timers {
+			timer.last.valid = false
+		}
 		s.mu.Unlock()
 		return nil, err
 	}
@@ -233,6 +254,12 @@ func (s *Service) refresh(ctx context.Context) (map[string]observation, error) {
 			delete(s.jobs, token)
 		}
 	}
+	for token := range s.timers {
+		if !seen[token] {
+			// A release in another instance atomically settled this token.
+			delete(s.timers, token)
+		}
+	}
 	changed := !maps.Equal(s.view, next)
 	s.view = next
 	s.mu.Unlock()
@@ -244,16 +271,21 @@ func (s *Service) refresh(ctx context.Context) (map[string]observation, error) {
 
 func (s *Service) observe(ctx context.Context, run library.Launch) observation {
 	result := s.checkLaunch(run)
+	now := s.samplePlay()
 	if result.state != Idle {
+		if run.Phase == "running" || s.timers[run.Token] != nil {
+			logPlayError(s.observePlay(ctx, run, result.state == Running, now))
+		}
 		return result
 	}
-	if err := s.lib.ReleaseObservedLaunch(ctx, run); err != nil {
+	if err := s.lib.ReleaseObservedLaunch(ctx, run, s.playEnd(run.Token, library.PlayJobEmpty, now)); err != nil {
 		if errors.Is(err, library.ErrLaunchChanged) {
 			return interrupted("启动占位已经变化。请重新检查。")
 		}
 		return interrupted("已观测到 Job 没有活动成员，但暂时无法保存结果。请重新检查。")
 	}
 	s.closeJob(run.Token)
+	delete(s.timers, run.Token)
 	return result
 }
 

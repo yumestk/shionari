@@ -6,8 +6,8 @@ Phase 4A 使用同一个 SQLite 文件中的作品表与可选 EXE 配置表。�
 
 ```text
 works 1 ───── 0..1 launch_configs
-works 1 ───── 0..* play_sessions        后续
-play_sessions 1 ── 0..* play_spans      后续
+works 1 ───── 0..* play_sessions        v5
+play_sessions 1 ── 0..* play_spans      v5
 ```
 
 - 作品的本地 ID 为 SQLite `INTEGER PRIMARY KEY AUTOINCREMENT`。同库内删除后不会把旧 ID 分配给下一部作品，前端 ID 用字符串表示。VNDB ID 可空、可重复，用于关联外部资料。路径、标题和 VNDB ID 变化时保持本地 ID 与历史。
@@ -73,7 +73,7 @@ CREATE TABLE launch_configs (
 
 `004_launches.sql` 新增 `launches`，每个作品最多一条占位。字段为作品 ID、随机 Job token、阶段、发起管理器与初始游戏进程各自的 PID 与创建 FILETIME。既有作品、路径、VNDB 资料和封面维持原样。未启动的作品没有占位。占位的外键禁止删除作品，业务事务检查同一占位以拦截路径变更。占位可跨同一 Windows 主机上的应用进程访问，共用同一个 SQLite 数据目录。
 
-持久化阶段为 `starting`（已占位）、`assigned`（已加入 Job 且身份已提交）、`running`（恢复线程已确认）或 `blocked`（启动/补偿结果不确定）。Go 结合原 Job 查询和身份产生前端运行状态。成功确认无活动成员后删除占位。原 Job 不可访问时保留「跟踪中断」。4A.1 在用户确认且通过当前占位与进程复核时允许人工解除，使用现有 v4 表。人工解除与 Job 零成员分别返回不同原因，前者没有正常退出证据。没有时长、会话或检查点字段。 [启动与进程归属](application-architecture.md#phase-4a-本地启动与进程归属)
+持久化阶段为 `starting`（已占位）、`assigned`（已加入 Job 且身份已提交）、`running`（恢复线程已确认）或 `blocked`（启动/补偿结果不确定）。Go 结合原 Job 查询和身份产生前端运行状态。成功确认无活动成员后删除占位。原 Job 不可访问时保留「跟踪中断」。4A.1 在用户确认且通过当前占位与进程复核时允许人工解除，使用现有 v4 表。人工解除与 Job 零成员分别返回不同原因，前者没有正常退出证据。计时数据由 v5 的会话与段表维护。 [启动与进程归属](application-architecture.md#phase-4a-本地启动与进程归属)
 
 ## MVP 数据演进
 
@@ -81,8 +81,8 @@ CREATE TABLE launch_configs (
 | --- | --- |
 | `works` | 保留首个闭环字段，按后续详情扩展增加 `rating`（可空，刻度待定）、`note TEXT` 和更新时间。 |
 | `launch_configs` | `work_id` 仍为主键和外键。增加 `kind TEXT NOT NULL`，限定为 `exe` 或 `steam`。用条件约束保证 EXE 有路径且无 AppID，Steam 有正数 AppID 且无 EXE 工作目录或参数。AppID 用 `INTEGER`，范围为 1–4294967295。EXE 可有工作目录和参数，默认工作目录为入口文件的目录。 |
-| `play_sessions` | `id INTEGER PRIMARY KEY`、`work_id INTEGER NOT NULL` 外键、`started_at_utc_ms INTEGER`、`last_confirmed_at_utc_ms INTEGER NULL`、`closed_at_utc_ms INTEGER NULL`、`end_reason TEXT NULL`。按 `(work_id, started_at_utc_ms)` 索引查询明细。以 `closed_at_utc_ms IS NULL` 的唯一部分索引阻止同一作品产生第二条开放记录。 |
-| `play_spans` | `session_id INTEGER` 外键、`sequence INTEGER`、`start_utc_ms INTEGER`、`credited_ms INTEGER`，`(session_id, sequence)` 为主键，已确认计入时长为非负整数。一次连续有效观测用一段，断续时才新开段。按实际查询负载添加时间索引。 |
+| `play_sessions` | v5 新增，包含随机稳定文本 ID、作品外键、启动 token、所有者 PID／FILETIME、UTC 开始／最近确认／关闭时间、结束原因和检查点版本。按作品和开始时间索引查询历史。部分唯一索引保证每作品最多一个开放会话。一个 token 可对应多次会话。 |
+| `play_spans` | `session_id TEXT` 外键、`sequence INTEGER`、`start_utc_ms INTEGER`、`credited_ms INTEGER`，`(session_id, sequence)` 为主键，仅持久化有正时长的段。连续观测按相同 sequence 更新绝对毫秒值，间断后另开 sequence。作品删除时级联删除会话和时间段。 |
 
 EXE 原始路径用于展示和未来启动。路径比较值仅服务重复提示，除作品内唯一配置外没有全库路径唯一约束。Steam AppID 的比较及同一安装的进一步判定随启动功能演进。 [SQLite 唯一部分索引](https://www.sqlite.org/partialindex.html#unique_partial_indexes)
 
@@ -91,12 +91,12 @@ Windows 启动前先锁定本次作品，防止并发请求在写开放会话之
 ## 时长与日期统计
 
 - 用 UTC Unix 毫秒记录事件时间和每个有效时间段的起点。会话起止或封账时间用于展示与审计，累计时长以已确认的 `credited_ms` 为准。运行中的单调时钟用于累计当前连续段的增量。已知休眠、观测失联或时钟跳变时，从最后可信检查点断开，重新确认后开新段，间隔不自动补计。
-- 检查点在一个事务内把段内的已确认增量与会话的确认信息写库。正常退出补齐最后一个可确认增量，重复结算通过开放条件更新并返回既有结果。异常重开以最近已提交的段与确认时间收尾，标注中断，避免重放和跨重启补算。运行状态和故障原因可单独显示。
+- 检查点在一个事务内用预期版本写入段内的绝对已确认时长及最近确认时间。正常退出补齐最后一个可确认增量，重复结算通过开放条件保持已提交结果。异常重开以最近已提交的段与确认时间收尾，标注中断。启动占位删除的同一事务先结算该 token 的开放会话，触发器阻止遗漏。结束原因包括 `job_empty`、`manager_closed`、`interrupted` 和 `user_confirmed`。
 - 作品累计时长由已结算会话的段求和，最近游玩按已结算且含有效时长的会话排列。热力图对当前选定本地时区的自然日累计，每段视为半开区间 `[start_utc_ms, start_utc_ms + credited_ms)`，按当地午夜切开。日界线使用该时区的日期规则计算，夏令时切换不能用固定 24 小时近似。跨年按首尾自然年边界取交集。按毫秒累计、展示时再取整。
-- 例子按同一时区计算。23:58 开始可信计时 5 分钟，前一日 2 分钟，后一日 3 分钟。若只在午夜前成功提交 1 分钟，崩溃后只计这一分钟。时区变更时建议按当前显示时区重分桶，保留 UTC 原记录。是否固定为游玩当时的时区，以及休眠与时钟跳变的判定策略，等会话闭环前确认。 [Go time](https://pkg.go.dev/time#Time.AddDate)
+- 例子按同一时区计算。23:58 开始可信计时 5 分钟，前一日 2 分钟，后一日 3 分钟。若只在午夜前成功提交 1 分钟，崩溃后只计这一分钟。时区变更时建议按当前显示时区重分桶，保留 UTC 原记录。本阶段只保留 UTC 原始时间与段。详情使用宿主本地时区显示。 [Go time](https://pkg.go.dev/time#Time.AddDate)
 
 ## 删除、封面与备份
 
-- 建议删除作品前显示将删除的会话和时长，运行或结算期间先阻止删除。确认后在一个事务内删除作品、配置、会话及段，关联通过外键级联。若要保留历史，先确认归档与删除的产品语义再实施。始终保持用户原始游戏和存档原位。
+- 删除作品前明确提示关联的会话和时长一并删除，运行或结算期间先阻止删除。确认后在一个事务内删除作品、配置、会话及段，关联通过外键级联。若要保留历史，先确认归档与删除的产品语义再实施。始终保持用户原始游戏和存档原位。
 - VNDB 封面与本地源图都沿用受管文件和数据库引用约束。
 - 手动备份要在同一视图中保存 SQLite 快照、被引用的封面和清单。可暂停库和封面写入，使用 SQLite 支持的备份方式生成快照。恢复先在临时目录验证清单、路径、数据库和版本，再以互斥方式替换。失败保留原数据，完整备份或恢复均不对游戏和存档写入。 [SQLite Backup API](https://www.sqlite.org/backup.html)

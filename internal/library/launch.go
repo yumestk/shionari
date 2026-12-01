@@ -28,7 +28,7 @@ type Launch struct {
 
 func launchOccupied(ctx context.Context, tx *sql.Tx, id int64) (bool, error) {
 	var locked bool
-	err := tx.QueryRowContext(ctx, "SELECT EXISTS(SELECT 1 FROM launches WHERE work_id = ?)", id).Scan(&locked)
+	err := tx.QueryRowContext(ctx, "SELECT EXISTS(SELECT 1 FROM launches WHERE work_id = ?) OR EXISTS(SELECT 1 FROM play_sessions WHERE work_id = ? AND closed_at_utc_ms IS NULL)", id, id).Scan(&locked)
 	return locked, err
 }
 
@@ -93,8 +93,18 @@ func (l *Library) BlockLaunch(ctx context.Context, token string) error {
 }
 
 func (l *Library) ReleaseLaunch(ctx context.Context, token string) error {
-	_, err := l.db.ExecContext(ctx, `DELETE FROM launches WHERE token=?`, token)
-	return err
+	tx, err := l.db.BeginTx(ctx, nil)
+	if err != nil {
+		return err
+	}
+	defer tx.Rollback()
+	if err := finishPlay(ctx, tx, token, PlaySettlement{Reason: PlayInterrupted}); err != nil {
+		return err
+	}
+	if _, err := tx.ExecContext(ctx, `DELETE FROM launches WHERE token=?`, token); err != nil {
+		return err
+	}
+	return tx.Commit()
 }
 
 func (l *Library) Launches(ctx context.Context) ([]Launch, error) {
@@ -126,13 +136,21 @@ func scanLaunch(row interface{ Scan(...any) error }) (Launch, error) {
 }
 
 // ReleaseObservedLaunch guards observations that were made outside a write transaction.
-func (l *Library) ReleaseObservedLaunch(ctx context.Context, run Launch) error {
-	return deleteObservedLaunch(ctx, l.db, run)
+func (l *Library) ReleaseObservedLaunch(ctx context.Context, run Launch, end PlaySettlement) error {
+	tx, err := l.db.BeginTx(ctx, nil)
+	if err != nil {
+		return err
+	}
+	defer tx.Rollback()
+	if err := endAndDeleteLaunch(ctx, tx, run, end); err != nil {
+		return err
+	}
+	return tx.Commit()
 }
 
 // CheckAndReleaseLaunch serializes the final read, non-mutating OS checks and deletion
 // with launch reservations, including those made by another manager instance.
-func (l *Library) CheckAndReleaseLaunch(ctx context.Context, workID string, check func(Launch) error) error {
+func (l *Library) CheckAndReleaseLaunch(ctx context.Context, workID string, check func(Launch) (PlaySettlement, error)) error {
 	id, err := parseID(workID)
 	if err != nil {
 		return err
@@ -149,19 +167,21 @@ func (l *Library) CheckAndReleaseLaunch(ctx context.Context, workID string, chec
 	if err != nil {
 		return err
 	}
-	if err := check(run); err != nil {
+	end, err := check(run)
+	if err != nil {
 		return err
 	}
-	if err := deleteObservedLaunch(ctx, tx, run); err != nil {
+	if err := endAndDeleteLaunch(ctx, tx, run, end); err != nil {
 		return err
 	}
 	return tx.Commit()
 }
 
-func deleteObservedLaunch(ctx context.Context, db interface {
-	ExecContext(context.Context, string, ...any) (sql.Result, error)
-}, run Launch) error {
-	result, err := db.ExecContext(ctx, `DELETE FROM launches
+func endAndDeleteLaunch(ctx context.Context, tx *sql.Tx, run Launch, end PlaySettlement) error {
+	if err := finishPlay(ctx, tx, run.Token, end); err != nil {
+		return err
+	}
+	result, err := tx.ExecContext(ctx, `DELETE FROM launches
 		WHERE work_id=? AND token=? AND phase=? AND owner_pid=? AND owner_created=? AND root_pid=? AND root_created=?`,
 		run.WorkID, run.Token, run.Phase, run.Owner.PID, run.Owner.Created, run.Root.PID, run.Root.Created)
 	if err != nil {

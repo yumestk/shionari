@@ -17,8 +17,8 @@ var (
 )
 
 const (
-	ReleaseJobEmpty      = "job_empty"
-	ReleaseUserConfirmed = "user_confirmed"
+	ReleaseJobEmpty      = library.PlayJobEmpty
+	ReleaseUserConfirmed = library.PlayUserConfirmed
 )
 
 func interrupted(detail string) observation { return observation{state: Interrupted, detail: detail} }
@@ -103,30 +103,31 @@ func (s *Service) Recover(ctx context.Context, workID, expected string, confirme
 	s.mu.Lock()
 	var token string
 	var reason string
-	err := s.lib.CheckAndReleaseLaunch(ctx, workID, func(run library.Launch) error {
+	err := s.lib.CheckAndReleaseLaunch(ctx, workID, func(run library.Launch) (library.PlaySettlement, error) {
 		if expected == "" || expected != recoveryKey(run) {
-			return library.ErrLaunchChanged
+			return library.PlaySettlement{}, library.ErrLaunchChanged
 		}
 		result := s.checkLaunch(run)
 		token = run.Token
 		if result.state == Idle {
 			reason = ReleaseJobEmpty
-			return nil
+			return s.playEnd(token, reason, s.samplePlay()), nil
 		}
 		if result.recoveryKey == "" {
 			if result.detail == "" {
-				return fmt.Errorf("%w：原启动流程尚未结束，或原 Job 仍有活动成员。", ErrRecoveryBlocked)
+				return library.PlaySettlement{}, fmt.Errorf("%w：原启动流程尚未结束，或原 Job 仍有活动成员。", ErrRecoveryBlocked)
 			}
-			return fmt.Errorf("%w：%s", ErrRecoveryBlocked, result.detail)
+			return library.PlaySettlement{}, fmt.Errorf("%w：%s", ErrRecoveryBlocked, result.detail)
 		}
 		if result.restart && !restarted {
-			return ErrRecoveryRestart
+			return library.PlaySettlement{}, ErrRecoveryRestart
 		}
 		reason = ReleaseUserConfirmed
-		return nil
+		return s.playEnd(token, reason, playSample{}), nil
 	})
 	if err == nil {
 		s.closeJob(token)
+		delete(s.timers, token)
 	}
 	s.mu.Unlock()
 	s.changed()

@@ -160,7 +160,7 @@ func TestRecoveryFreshEvidenceAndReasons(t *testing.T) {
 		t.Fatal(err)
 	}
 	for _, oldSnapshot := range []library.Launch{uncertain, replacement} {
-		if err := lib.ReleaseObservedLaunch(ctx, oldSnapshot); !errors.Is(err, library.ErrLaunchChanged) {
+		if err := lib.ReleaseObservedLaunch(ctx, oldSnapshot, library.PlaySettlement{Reason: library.PlayJobEmpty}); !errors.Is(err, library.ErrLaunchChanged) {
 			t.Fatal(err)
 		}
 		if _, err := s.Recover(ctx, work.ID, recoveryKey(oldSnapshot), true, true); !errors.Is(err, library.ErrLaunchChanged) {
@@ -230,7 +230,7 @@ func TestRecoverySerializesTwoInstancesAndRejectsLateCallbacks(t *testing.T) {
 	if err := <-startResult; err != nil {
 		t.Fatal(err)
 	}
-	if err := first.ReleaseObservedLaunch(ctx, old); !errors.Is(err, library.ErrLaunchChanged) {
+	if err := first.ReleaseObservedLaunch(ctx, old, library.PlaySettlement{Reason: library.PlayJobEmpty}); !errors.Is(err, library.ErrLaunchChanged) {
 		t.Fatal(err)
 	}
 	if _, err := a.Recover(ctx, work.ID, snapshot, true, false); !errors.Is(err, library.ErrLaunchChanged) {

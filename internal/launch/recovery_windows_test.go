@@ -111,7 +111,7 @@ func TestNativeLostJobRecovery(t *testing.T) {
 	if _, err := second.Recover(ctx, work.ID, status.RecoveryKey, true, false); !errors.Is(err, library.ErrLaunchChanged) {
 		t.Fatal(err)
 	}
-	if err := lib.ReleaseObservedLaunch(ctx, run); !errors.Is(err, library.ErrLaunchChanged) {
+	if err := lib.ReleaseObservedLaunch(ctx, run, library.PlaySettlement{Reason: library.PlayJobEmpty}); !errors.Is(err, library.ErrLaunchChanged) {
 		t.Fatal(err)
 	}
 	requireState(t, second, work.ID, Running)
@@ -224,4 +224,36 @@ func waitFixtureIdle(t *testing.T, s *Service, id string) {
 	waitUntil(t, "reservation released", func() bool {
 		return testStatus(t, s, id).State == Idle
 	})
+}
+
+func TestNativePlayCheckpoint(t *testing.T) {
+	if !nativePlayClock().valid {
+		t.Fatal("Windows interrupt clocks unavailable")
+	}
+	ctx := t.Context()
+	dir, path := fixture(t, "x64", 2)
+	lib := openTestLibrary(t, t.TempDir())
+	work := createTestWork(t, lib, path)
+	s := New(lib, nil)
+	t.Cleanup(s.Close)
+	startPlayFixture(t, s, work.ID)
+	runs, err := lib.Launches(ctx)
+	if err != nil || len(runs) != 1 {
+		t.Fatalf("expected reservation: %+v %v", runs, err)
+	}
+	root := runs[0].Root
+	child := trackRecoveryFixture(t, dir, path, int(root.PID))
+	waitUntil(t, "fixture root exits", func() bool { return (windowsPlatform{}).liveness(root) == gone })
+	waitUntil(t, "native play checkpoint", func() bool {
+		record := playHistory(t, lib, work.ID)
+		return record.Current != nil && record.Current.CreditedMs >= 4500
+	})
+	release(t, dir, int(root.PID))
+	waitFixtureExit(t, child)
+	waitFixtureIdle(t, s, work.ID)
+	record := playHistory(t, lib, work.ID)
+	if record.Current != nil || len(record.History) != 1 ||
+		*record.History[0].EndReason != library.PlayJobEmpty || record.SettledMs < 4500 || record.SettledMs > 8500 {
+		t.Fatalf("unexpected native checkpoint and settlement: %+v", record)
+	}
 }

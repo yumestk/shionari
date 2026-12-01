@@ -1,0 +1,226 @@
+package launch
+
+import (
+	"context"
+	"crypto/rand"
+	"encoding/hex"
+	"errors"
+	"log"
+	"time"
+
+	"github.com/yumestk/shionari/internal/library"
+)
+
+const (
+	playCheckpointEvery = 5 * time.Second
+	playMaximumGap      = 2 * time.Second
+	playSleepTolerance  = 5 * time.Millisecond
+	playWallTolerance   = 150 * time.Millisecond
+)
+
+type playSample struct {
+	utc           int64
+	uptime, awake time.Duration
+	valid         bool
+}
+
+type playClock func() playSample
+
+type playTimer struct {
+	owner           library.PlayOwner
+	claimed, broken bool
+	last            playSample
+	start, sequence int64
+	revision        int64
+	elapsed, saved  time.Duration
+	lastWrite       time.Duration
+}
+
+func (timer *playTimer) checkpoint() *library.PlayCheckpoint {
+	if !timer.claimed || timer.broken || timer.elapsed.Milliseconds() <= timer.saved.Milliseconds() {
+		return nil
+	}
+	return &library.PlayCheckpoint{
+		PlayOwner: timer.owner, Revision: timer.revision, Sequence: timer.sequence,
+		Start: timer.start, Credited: timer.elapsed.Milliseconds(), Confirmed: timer.last.utc,
+	}
+}
+
+func uninterruptedPlay(previous, current playSample) bool {
+	if !previous.valid || !current.valid {
+		return false
+	}
+	elapsed := current.uptime - previous.uptime
+	awake := current.awake - previous.awake
+	wall := time.Duration(current.utc-previous.utc) * time.Millisecond
+	return elapsed >= 0 && elapsed <= playMaximumGap && awake >= 0 &&
+		within(elapsed-awake, playSleepTolerance) && wall >= 0 && within(wall-elapsed, playWallTolerance)
+}
+
+func within(delta, tolerance time.Duration) bool { return delta >= -tolerance && delta <= tolerance }
+
+func (timer *playTimer) beginSpan(sample playSample) {
+	timer.sequence++
+	timer.last = sample
+	timer.start = sample.utc
+	timer.elapsed, timer.saved = 0, 0
+	timer.lastWrite = sample.uptime
+}
+
+func (s *Service) savePlay(ctx context.Context, timer *playTimer) error {
+	point := timer.checkpoint()
+	if point == nil {
+		return nil
+	}
+	if err := s.lib.CheckpointPlay(ctx, *point); err != nil {
+		// A failed acknowledgement might have committed the same absolute
+		// value. Reconcile by closing the old session without replay.
+		timer.broken = true
+		return err
+	}
+	timer.saved, timer.lastWrite = timer.elapsed, timer.last.uptime
+	timer.revision++
+	return nil
+}
+
+// advancePlay is called only after a fresh positive Job observation.
+func (s *Service) advancePlay(ctx context.Context, timer *playTimer, now playSample) error {
+	if !uninterruptedPlay(timer.last, now) {
+		if err := s.savePlay(ctx, timer); err != nil {
+			return err
+		}
+		timer.beginSpan(now)
+		return nil
+	}
+	timer.elapsed += now.awake - timer.last.awake
+	timer.last = now
+	if now.uptime-timer.lastWrite >= playCheckpointEvery {
+		return s.savePlay(ctx, timer)
+	}
+	return nil
+}
+
+// observePlay runs under the same lock as Job observation, without a new poller.
+func (s *Service) observePlay(ctx context.Context, run library.Launch, active bool, now playSample) error {
+	if s.clock == nil {
+		return nil
+	}
+	timer := s.timers[run.Token]
+	if timer != nil && (timer.broken || !active || !now.valid) {
+		var point *library.PlayCheckpoint
+		if !timer.broken {
+			point = timer.checkpoint()
+		}
+		if err := s.lib.CloseOwnedPlay(ctx, timer.owner, library.PlayInterrupted, nil, point); err != nil {
+			timer.broken = true
+			return err
+		}
+		delete(s.timers, run.Token)
+		timer = nil
+	}
+	if !active || !now.valid {
+		_, err := s.lib.SyncPlay(ctx, run, library.PlayOwner{}, nil, s.ownerGone)
+		return err
+	}
+	if timer == nil {
+		owner, err := s.os.identity()
+		if err != nil {
+			return err
+		}
+		var id [16]byte
+		rand.Read(id[:])
+		timer = &playTimer{owner: library.PlayOwner{ID: hex.EncodeToString(id[:]), Token: run.Token, ProcessIdentity: owner}}
+		s.timers[run.Token] = timer
+	}
+	if !timer.claimed {
+		var fresh playSample
+		ok, err := s.lib.SyncPlay(ctx, run, timer.owner, func() (int64, bool) {
+			// The old owner's final checkpoint may have happened after our
+			// first observation. Take a new baseline under the write lock.
+			if s.checkLaunch(run).state != Running {
+				return 0, false
+			}
+			fresh = s.samplePlay()
+			return fresh.utc, fresh.valid
+		}, s.ownerGone)
+		if err == nil && ok {
+			timer.claimed = true
+			timer.beginSpan(fresh)
+		}
+		return err
+	}
+	return s.advancePlay(ctx, timer, now)
+}
+
+func (s *Service) ownerGone(owner library.ProcessIdentity) bool { return s.os.liveness(owner) == gone }
+
+func (s *Service) playEnd(token, reason string, now playSample) library.PlaySettlement {
+	end := library.PlaySettlement{Reason: reason}
+	if reason == library.PlayJobEmpty {
+		if s.os != nil {
+			end.OwnerGone = s.ownerGone
+		}
+		if now.valid {
+			end.At = &now.utc
+		}
+		if timer := s.timers[token]; timer != nil {
+			end.Point = timer.checkpoint()
+		}
+	}
+	return end
+}
+
+func (s *Service) samplePlay() playSample {
+	if s.clock != nil {
+		return s.clock()
+	}
+	return playSample{}
+}
+
+// Flush only this instance's sessions before releasing its Job handles.
+func (s *Service) closePlay(ctx context.Context) error {
+	if len(s.timers) == 0 {
+		return nil
+	}
+	runs, readErr := s.lib.Launches(ctx)
+	var result error
+	seen := make(map[string]bool, len(runs))
+	for _, run := range runs {
+		timer := s.timers[run.Token]
+		if timer == nil {
+			continue
+		}
+		seen[run.Token] = true
+		observed := s.checkLaunch(run)
+		now := s.samplePlay()
+		if observed.state == Idle {
+			err := s.lib.ReleaseObservedLaunch(ctx, run, s.playEnd(run.Token, library.PlayJobEmpty, now))
+			if !errors.Is(err, library.ErrLaunchChanged) {
+				result = errors.Join(result, err)
+			}
+			continue
+		}
+		reason := library.PlayInterrupted
+		var at *int64
+		if observed.state == Running && now.valid && !timer.broken {
+			reason, at = library.PlayManagerClosed, &now.utc
+			result = errors.Join(result, s.advancePlay(ctx, timer, now))
+			if timer.broken {
+				reason, at = library.PlayInterrupted, nil
+			}
+		}
+		result = errors.Join(result, s.lib.CloseOwnedPlay(ctx, timer.owner, reason, at, timer.checkpoint()))
+	}
+	for token, timer := range s.timers {
+		if !seen[token] {
+			result = errors.Join(result, s.lib.CloseOwnedPlay(ctx, timer.owner, library.PlayInterrupted, nil, nil))
+		}
+	}
+	return errors.Join(readErr, result)
+}
+
+func logPlayError(err error) {
+	if err != nil && !errors.Is(err, context.Canceled) {
+		log.Printf("persist play observation: %v", err)
+	}
+}

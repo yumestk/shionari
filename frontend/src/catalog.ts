@@ -16,7 +16,7 @@ export const categories = [
 ] as const;
 
 export type Category = (typeof categories)[number][0];
-export type Sort = "recent" | "title";
+export type Sort = "recent" | "title" | "played";
 
 const collator = new Intl.Collator("zh-Hans", { numeric: true, sensitivity: "base" });
 
@@ -30,11 +30,22 @@ function normalize(text: string) {
   return text.normalize("NFKC").toLowerCase();
 }
 
+function playedFirst(a: WorkSummary, b: WorkSummary) {
+  const first = a.lastPlayedAtUtcMs;
+  const second = b.lastPlayedAtUtcMs;
+  if (first == null) return second == null ? 0 : 1;
+  if (second == null) return -1;
+  return second - first;
+}
+
 export function selectWorks(works: readonly WorkSummary[], query: string, category: Category, sort: Sort) {
   const needle = normalize(query.trim());
   return works.filter((work) => {
     if (needle && !normalize(work.title).includes(needle)) return false;
     if (category === "favorite") return work.favorite;
     return category === "all" || category === work.progress;
-  }).sort((a, b) => (sort === "title" ? collator.compare(a.title, b.title) : 0) || newestFirst(a, b));
+  }).sort((a, b) => {
+    const order = sort === "title" ? collator.compare(a.title, b.title) : sort === "played" ? playedFirst(a, b) : 0;
+    return order || newestFirst(a, b);
+  });
 }

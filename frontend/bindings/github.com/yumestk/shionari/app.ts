@@ -35,6 +35,10 @@ export function DeleteWork(id: string): $CancellablePromise<void> {
     return $Call.ByID(1362830759, id);
 }
 
+export function GetPlayHistory(id: string): $CancellablePromise<library$0.PlayHistory> {
+    return $Call.ByID(3468179527, id);
+}
+
 export function GetWork(id: string): $CancellablePromise<library$0.WorkSummary> {
     return $Call.ByID(1440385242, id);
 }

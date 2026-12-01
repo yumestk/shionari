@@ -3,6 +3,7 @@ import { Events } from "@wailsio/runtime";
 import { App as Native } from "../bindings/github.com/yumestk/shionari";
 import type { WorkInput, WorkSummary } from "../bindings/github.com/yumestk/shionari/internal/library";
 import type { ImportResult } from "../bindings/github.com/yumestk/shionari";
+import { PlayHistory } from "./PlayHistory";
 import { ImportView, VNDBFields } from "./ImportView";
 import { Cover, problem, WorkForm } from "./WorkForm";
 import { categories, progressLabels, selectWorks, type Category, type Sort } from "./catalog";
@@ -55,7 +56,11 @@ export function Library({ visible }: { visible: boolean }) {
   const heading = useRef<HTMLHeadingElement>(null);
   const confirmation = useRef<HTMLDialogElement>(null);
   const selected = "id" in view ? list.find((work) => work.id === view.id) : undefined;
-  const results = selectWorks(list, query, category, sort);
+  const sortable = sort === "played" ? list.map((work) => {
+    const current = launchStates[work.id];
+    return current ? { ...work, lastPlayedAtUtcMs: current.lastPlayedAtUtcMs } : work;
+  }) : list;
+  const results = selectWorks(sortable, query, category, sort);
 
   const reload = useCallback(async () => {
     setLoading(true);
@@ -90,6 +95,12 @@ export function Library({ visible }: { visible: boolean }) {
   useEffect(() => {
     if (visible) void refreshLaunches();
   }, [list, visible, refreshLaunches]);
+  useEffect(() => {
+    if (!visible || view.kind !== "grid" || sort !== "played") return;
+    void refreshLaunches();
+    const timer = window.setInterval(() => void refreshLaunches(), 5000);
+    return () => window.clearInterval(timer);
+  }, [visible, view.kind, sort, refreshLaunches]);
   useEffect(() => {
     if (visible) heading.current?.focus();
   }, [view.kind, selected?.id, visible]);
@@ -255,9 +266,13 @@ export function Library({ visible }: { visible: boolean }) {
             <div className="field">
               <label htmlFor="work-sort">排序</label>
               <select id="work-sort" name="sort" value={sort}
-                onChange={(event) => setSort(event.target.value === "title" ? "title" : "recent")}>
+                onChange={(event) => {
+                  const order = event.target.value;
+                  setSort(order === "played" || order === "title" ? order : "recent");
+                }}>
                 <option value="recent">最近添加</option>
                 <option value="title">作品名称</option>
+                <option value="played">最近游玩</option>
               </select>
             </div>
           </div>
@@ -332,6 +347,7 @@ export function Library({ visible }: { visible: boolean }) {
           </div>
           <LaunchControl state={launchStates[selected.id]} title={selected.title} start={() => start(selected)}
             recheck={() => void refreshLaunches()} recover={showRecovery} busy={busy || Boolean(launchError)} detailed />
+          {visible && <PlayHistory key={selected.id} workId={selected.id} running={launchStates[selected.id]?.state === "running"} />}
           <div className="row detail-actions">
             <button type="button" disabled={busy} onClick={() => show({ kind: "edit", id: selected.id })}>编辑作品</button>
             <button type="button" disabled={busy}
@@ -370,7 +386,7 @@ export function Library({ visible }: { visible: boolean }) {
       <dialog ref={confirmation} aria-labelledby="delete-title" aria-describedby="delete-description"
         onClose={deleteIfConfirmed}>
         <h1 id="delete-title">删除作品档案</h1>
-        <p id="delete-description">确定删除「{target?.title}」？应用中的档案和受管封面将移除，游戏本体、原始图片和存档会保留。</p>
+        <p id="delete-description">确定删除「{target?.title}」？应用中的档案、受管封面、游玩历史和累计时长将移除。游戏本体、原始图片和存档会保留。</p>
         <form method="dialog" className="row">
           <button value="cancel">保留作品</button>
           <button className="danger" value="delete">确认删除</button>

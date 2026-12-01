@@ -107,7 +107,7 @@ func TestUpgradePhase2Database(t *testing.T) {
 		t.Fatal(before)
 	}
 	var version int
-	if err := db.QueryRow("PRAGMA user_version").Scan(&version); err != nil || version != 4 {
+	if err := db.QueryRow("PRAGMA user_version").Scan(&version); err != nil || version != 5 {
 		t.Fatalf("version = %d, %v", version, err)
 	}
 }
@@ -146,7 +146,43 @@ func TestUpgradePhase3Database(t *testing.T) {
 	if err := db.QueryRow("SELECT COUNT(*) FROM launches").Scan(&count); err != nil || count != 0 {
 		t.Fatalf("launches = %d %v", count, err)
 	}
-	if err := db.QueryRow("PRAGMA user_version").Scan(&version); err != nil || version != 4 {
+	if err := db.QueryRow("PRAGMA user_version").Scan(&version); err != nil || version != 5 {
 		t.Fatalf("version = %d %v", version, err)
+	}
+}
+
+func TestUpgradePhase4Database(t *testing.T) {
+	ctx := t.Context()
+	path := filepath.Join(t.TempDir(), "phase4.sqlite")
+	old, err := sql.Open("sqlite", path)
+	if err != nil {
+		t.Fatal(err)
+	}
+	_, err = old.Exec(createWorks + libraryDetails + vndbMetadata + launches + `
+		INSERT INTO works (id,title,created_at_utc_ms,synopsis,progress,favorite,cover_ref,vndb_id)
+		VALUES(23,'旧档案',123,'简介','playing',1,'covers/old.png','v4');
+		INSERT INTO launch_configs VALUES(23,'C:\作品\game.exe');
+		INSERT INTO launches VALUES(23,'abcdef0123456789abcdef0123456789','running',100,101,102,103);
+		PRAGMA user_version=4;
+	`)
+	closeErr := old.Close()
+	if err != nil || closeErr != nil {
+		t.Fatalf("prepare v4: %v %v", err, closeErr)
+	}
+	db, err := Open(ctx, path)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer db.Close()
+	var preserved string
+	var recorded int
+	err = db.QueryRow(`
+		SELECT w.id||'|'||w.title||'|'||w.progress||'|'||w.favorite||'|'||w.cover_ref||'|'||w.vndb_id||'|'||
+		c.exe_path||'|'||l.token||'|'||l.phase||'|'||l.owner_pid||'|'||l.owner_created||'|'||l.root_pid||'|'||l.root_created,
+		(SELECT COUNT(*) FROM play_sessions) + (SELECT COUNT(*) FROM play_spans)
+		FROM works w JOIN launches l ON l.work_id=w.id JOIN launch_configs c ON c.work_id=w.id
+	`).Scan(&preserved, &recorded)
+	if err != nil || preserved != `23|旧档案|playing|1|covers/old.png|v4|C:\作品\game.exe|abcdef0123456789abcdef0123456789|running|100|101|102|103` || recorded != 0 {
+		t.Fatalf("v4 row changed or invented time: %q %d %v", preserved, recorded, err)
 	}
 }

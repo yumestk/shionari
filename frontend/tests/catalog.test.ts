@@ -3,7 +3,7 @@ import test from "node:test";
 import { selectWorks } from "../src/catalog.ts";
 import type { WorkSummary } from "../bindings/github.com/yumestk/shionari/internal/library/models.ts";
 
-const common = { launchPath: null, synopsis: "other", coverRef: null, vndb: null, createdAtUtcMs: 12 };
+const common = { launchPath: null, synopsis: "other", coverRef: null, vndb: null, createdAtUtcMs: 12, lastPlayedAtUtcMs: null };
 const works: WorkSummary[] = [
   { ...common, id: "9007199254740992", title: "Alpha 10", progress: "playing", favorite: false },
   { ...common, id: "9007199254740993", title: "Ａlpha 2", progress: "unplayed", favorite: true },
@@ -27,4 +27,10 @@ test("stable recent order uses exact string IDs and name order uses numeric coll
   assert.deepEqual(titles(selectWorks(works, "", "all", "recent")), ["潮鳴り", "Ａlpha 2", "Alpha 10", "同じ海"]);
   assert.deepEqual(titles(selectWorks(works, "alpha", "all", "title")), ["Ａlpha 2", "Alpha 10"]);
   assert.equal(works[0].title, "Alpha 10");
+});
+
+test("recent play uses settled history and stable ties for unplayed works", () => {
+  const values = works.map((work, i) => ({ ...work, lastPlayedAtUtcMs: i < 2 ? 1700 : null }));
+  assert.deepEqual(selectWorks(values, "", "all", "played").map((work) => work.id),
+    [works[1].id, works[0].id, works[2].id, works[3].id]);
 });

@@ -52,6 +52,14 @@ func (app *App) GetWork(ctx context.Context, id string) (library.WorkSummary, er
 	return work, operationError(err, "无法读取作品详情，请重试。")
 }
 
+func (app *App) GetPlayHistory(ctx context.Context, id string) (library.PlayHistory, error) {
+	if app.library == nil {
+		return library.PlayHistory{}, unavailableAtStartup()
+	}
+	history, err := app.library.PlayHistory(ctx, id)
+	return history, operationError(err, "无法读取游玩记录。")
+}
+
 func (app *App) UpdateWork(ctx context.Context, id string, input library.WorkInput) (library.WorkSummary, error) {
 	if app.library == nil {
 		return library.WorkSummary{}, unavailableAtStartup()
