@@ -3,11 +3,14 @@ package launch
 import (
 	"context"
 	"errors"
+	"fmt"
 	"os"
 	"os/exec"
 	"path/filepath"
 	"strconv"
+	"strings"
 	"testing"
+	"time"
 
 	"github.com/yumestk/shionari/internal/library"
 	"golang.org/x/sys/windows"
@@ -30,9 +33,7 @@ func TestNativeLostJobRecovery(t *testing.T) {
 	}
 	run := rows[0]
 	group := int(run.Root.PID)
-	defer release(t, dir, group)
-	leaf := waitMarker(t, dir, group, 0)
-	child := fixtureProcessHandle(t, leaf)
+	child := trackRecoveryFixture(t, dir, path, group)
 	p := windowsPlatform{}
 	waitUntil(t, "root launcher exits", func() bool { return p.liveness(run.Root) == gone })
 	requireState(t, first, work.ID, Running)
@@ -72,17 +73,20 @@ func TestNativeLostJobRecovery(t *testing.T) {
 	requireState(t, second, work.ID, Interrupted)
 
 	// Leave an independent launch of the same EXE running during recovery.
-	outside := exec.Command(path)
+	launcherCtx, cancelLauncher := context.WithTimeout(ctx, 10*time.Second)
+	t.Cleanup(cancelLauncher)
+	outside := exec.CommandContext(launcherCtx, path)
 	outside.Dir = dir
 	if err := outside.Start(); err != nil {
 		t.Fatal(err)
 	}
 	outsideGroup := outside.Process.Pid
-	defer func() {
-		_ = os.WriteFile(filepath.Join(dir, "release-"+strconv.Itoa(outsideGroup)), nil, 0600)
-		_ = outside.Wait()
-	}()
-	outsideChild := fixtureProcessHandle(t, waitMarker(t, dir, outsideGroup, 0))
+	t.Cleanup(func() {
+		if err := outside.Wait(); err != nil {
+			t.Errorf("cleanup of fixture launcher %d: %v", outsideGroup, err)
+		}
+	})
+	outsideChild := trackRecoveryFixture(t, dir, path, outsideGroup)
 	reason, err := second.Recover(ctx, work.ID, status.RecoveryKey, true, false)
 	if err != nil || reason != ReleaseUserConfirmed {
 		t.Fatalf("expected manual release after child exit: %q %v", reason, err)
@@ -96,12 +100,14 @@ func TestNativeLostJobRecovery(t *testing.T) {
 		t.Fatal(err)
 	}
 	rows, err = lib.Launches(ctx)
-	if err != nil || len(rows) != 1 || rows[0].Token == run.Token {
-		t.Fatalf("expected a fresh reservation: %+v %v", rows, err)
+	if err != nil || len(rows) != 1 {
+		t.Fatalf("expected a replacement reservation: %+v %v", rows, err)
 	}
 	replacementGroup := int(rows[0].Root.PID)
-	defer release(t, dir, replacementGroup)
-	waitMarker(t, dir, replacementGroup, 0)
+	replacement := trackRecoveryFixture(t, dir, path, replacementGroup)
+	if rows[0].Token == run.Token {
+		t.Fatal("expected a fresh launch token")
+	}
 	if _, err := second.Recover(ctx, work.ID, status.RecoveryKey, true, false); !errors.Is(err, library.ErrLaunchChanged) {
 		t.Fatal(err)
 	}
@@ -110,6 +116,7 @@ func TestNativeLostJobRecovery(t *testing.T) {
 	}
 	requireState(t, second, work.ID, Running)
 	release(t, dir, replacementGroup)
+	waitFixtureExit(t, replacement)
 	waitFixtureIdle(t, second, work.ID)
 	if _, err := lib.Update(ctx, work.ID, library.WorkInput{Title: work.Title, Progress: work.Progress}); err != nil {
 		t.Fatal(err)
@@ -119,21 +126,96 @@ func TestNativeLostJobRecovery(t *testing.T) {
 	}
 }
 
-func fixtureProcessHandle(t *testing.T, marker fixtureMarker) windows.Handle {
+// The depth-two fixture publishes a marker in each process before spawning its
+// child. Keep the leaf handle across assertions and drain the whole group before
+// TempDir removes the shared EXE, even if an assertion calls Fatal.
+func trackRecoveryFixture(t *testing.T, dir, path string, group int) windows.Handle {
 	t.Helper()
-	handle, err := windows.OpenProcess(windows.SYNCHRONIZE, false, uint32(marker.PID))
-	if err != nil {
-		t.Fatal(err)
+	var leaf windows.Handle
+	t.Cleanup(func() {
+		gate := filepath.Join(dir, "release-"+strconv.Itoa(group))
+		released := false
+		signal := func() {
+			if !released {
+				released = true
+				if err := os.WriteFile(gate, nil, 0600); err != nil {
+					t.Errorf("release fixture group %d: %v", group, err)
+				}
+			}
+		}
+		// If marker discovery aborts, still allow the fixture to exit by its gate.
+		defer signal()
+		if leaf == 0 {
+			leaf = recoveryFixtureHandle(t, dir, path, group, 0)
+		}
+		signal()
+		for depth := 0; depth <= 2; depth++ {
+			handle := leaf
+			if depth != 0 {
+				handle = recoveryFixtureHandle(t, dir, path, group, depth)
+			}
+			if handle != 0 {
+				if err := fixtureExit(handle); err != nil {
+					t.Errorf("cleanup of fixture group %d depth %d: %v", group, depth, err)
+				}
+				if err := windows.CloseHandle(handle); err != nil {
+					t.Errorf("close fixture group %d depth %d handle: %v", group, depth, err)
+				}
+			}
+		}
+	})
+	leaf = recoveryFixtureHandle(t, dir, path, group, 0)
+	if leaf == 0 {
+		t.Fatalf("fixture group %d leaf is unavailable", group)
 	}
-	t.Cleanup(func() { _ = windows.CloseHandle(handle) })
-	return handle
+	return leaf
+}
+
+func recoveryFixtureHandle(t *testing.T, dir, path string, group, depth int) windows.Handle {
+	t.Helper()
+	marker := waitMarker(t, dir, group, depth)
+	if marker.Group != group || marker.Depth != depth ||
+		!strings.EqualFold(marker.Directory, dir) || !strings.EqualFold(marker.Image, path) {
+		t.Errorf("unexpected fixture marker for group %d depth %d: %+v", group, depth, marker)
+		return 0
+	}
+	handle, err := windows.OpenProcess(windows.SYNCHRONIZE|windows.PROCESS_QUERY_LIMITED_INFORMATION, false, uint32(marker.PID))
+	if errors.Is(err, windows.ERROR_INVALID_PARAMETER) {
+		return 0 // The marker was published, but its process has already exited.
+	}
+	if err != nil {
+		t.Errorf("open fixture group %d depth %d PID %d: %v", group, depth, marker.PID, err)
+		return 0
+	}
+	var image [windows.MAX_PATH]uint16
+	size := uint32(len(image))
+	err = windows.QueryFullProcessImageName(handle, 0, &image[0], &size)
+	if err == nil && strings.EqualFold(windows.UTF16ToString(image[:size]), path) {
+		return handle
+	}
+	// On exit or PID reuse, never wait on a handle we could not attribute.
+	state, waitErr := windows.WaitForSingleObject(handle, 0)
+	if err != nil && (waitErr != nil || state != windows.WAIT_OBJECT_0) {
+		t.Errorf("check image of fixture group %d depth %d PID %d: %v", group, depth, marker.PID, err)
+	}
+	if err := windows.CloseHandle(handle); err != nil {
+		t.Errorf("close unverified fixture handle: %v", err)
+	}
+	return 0
+}
+
+func fixtureExit(handle windows.Handle) error {
+	state, err := windows.WaitForSingleObject(handle, 5000)
+	if err != nil || state != windows.WAIT_OBJECT_0 {
+		return fmt.Errorf("fixture did not exit after its gate opened (wait result %#x, error %v)", state, err)
+	}
+	return nil
 }
 
 func waitFixtureExit(t *testing.T, handle windows.Handle) {
 	t.Helper()
-	state, err := windows.WaitForSingleObject(handle, 5000)
-	if err != nil || state != windows.WAIT_OBJECT_0 {
-		t.Fatal("fixture did not exit by test gate", state, err)
+	if err := fixtureExit(handle); err != nil {
+		t.Fatal(err)
 	}
 }
 
