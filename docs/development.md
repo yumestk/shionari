@@ -1,5 +1,22 @@
 # macOS 主开发端交接
 
+## 当前交接 · Phase 5C 游戏库与沉浸式作品详情
+
+源码 `b704f0192881a43445f0e1b958788fd63ce650c4`。游戏库改为高密度 2:3 网格。详情采用共享高清背景与「作品简介」「游玩记录」两个页签。编辑界面沿用原保存、关联和删除流程，并管理封面与高清背景。v6 迁移增加背景引用，受管背景保留原始图片，且纳入 Phase 6 备份范围。 [设计规范和七张实机截图](design/visual-foundations.md#phase-5c-实际窗口截图) · [数据模型](data-model.md#phase-5c-自定义高清背景)
+
+- 全仓 Go 测试、race detector、`go vet`、9 项前端测试、TypeScript 检查和生产构建通过。自动化验证 v5 升级、失败替换、移除和清理、损坏回退、过期读取及有效会话日期。
+- macOS Wails 生产窗口验证了 34 档案网格、悬停操作、简介页签、游玩记录页签、编辑视图、首页与详情显示同一高清背景、690 × 480 pt 小窗口。图像使用原创隔离样本，经正式 Go 存储接口写入。编辑页移除操作实测清除了引用与受管文件，原图字节保持一致。原生选择器可打开，自动化未完成文件选择及确认，完整交互待手动复验。
+- Windows x64 应用已交叉编译。Windows 窗口、真实运行和 1080p 下实际密度待手动复验。Phase 4C 和 Phase 5 的 Windows 真实使用仍由用户在 Phase 5 完成后验收。保留既有 Windows QA 记录。
+
+[Windows x64 体验包](https://github.com/yumestk/shionari/releases/tag/phase-5c-immersive-library)。在普通用户的 Windows 桌面会话解压后，用装有 WebView2 Runtime 的机器执行。需要隔离数据时，在 PowerShell 中设置 `$env:SHIONARI_DATA_DIR = Join-Path $env:TEMP ('Shionari-5C-' + [guid]::NewGuid())` 再运行 `./shionari.exe`。迁移验证使用已关闭应用的 v5 库副本。
+
+| 产物 | SHA-256 |
+| --- | --- |
+| `shionari-phase5c-windows-x64.zip` | `c5894863a6986bb6c580431083a34872a0db4913f3d4a314b380561f1f8cfd85` |
+| `shionari.exe` | `d000ce7624102d71d297d29548ec357a681a52c016596391189909940e3462bb` |
+
+人工复验先从游戏库检查搜索、筛选、排序、封面跳转、悬停及 Tab 焦点下的快捷操作。然后在编辑页用原生选择器设置、更换及移除隔离样本背景，回到首页和详情核对优先级与立即同步。另测无法解码的图片和取消选择，检查旧背景是否保留。已有实际游玩记录的作品可切换到「游玩记录」，比对首次、最近、已结算累计以及运行时的已确认时长。删除仅在隔离样本进行，确认提示和受管文件清理。
+
 ## 当前交接 · Phase 5A 与 5B 视觉基础与沉浸式首页
 
 源码 `75c2bce8b1c32fbb1c004340fcc2cdef8e626cbb`。首页使用真实作品记录，10 项上限、最近游玩优先、最近添加补齐。启动与恢复复用原 IPC。当前视图应用统一深色 Tokens，采用 Wails 原生窗口和同色 WebView 底色。个人档案提供导航入口，其他页面保留既有布局与功能。 [设计规范和五张实机截图](design/visual-foundations.md#macos-生产窗口截图)
