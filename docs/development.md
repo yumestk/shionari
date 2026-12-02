@@ -1,5 +1,27 @@
 # macOS 主开发端交接
 
+## 当前交接 · Phase 5E 视觉与交互收尾
+
+源码 `c6886feb3367b8e002ffaa6e02b589ca860cab07`。统一 Phase 5 体验包包含首页、游戏库、详情和个人档案。本轮调整展示和原生控件样式。 [设计规范与实际窗口截图](design/visual-foundations.md#phase-5e-实际窗口截图)
+
+- 全仓 Go 测试、`go vet`、14 项前端测试、TypeScript 检查和生产构建通过。时间展示覆盖正值不足一分钟、跨午夜、跨年和夏令时。
+- macOS 隔离窗口核对标准尺寸、690 × 540 小窗以及经实际 Wails WebView 缩放的 1919 × 1080 和 2560 × 1441 CSS 视口。宽屏足迹分别约 782 和 790 CSS px，均有 365 格。日期格约 11 × 11 px，横纵间距为 3 px。最近记录栏约 420 和 521 CSS px。小窗可用键盘滚至年末，年份与日期详情在滚动区外。
+- 实际窗口验证了年度切换、鼠标日期详情、空历史、数据目录错误、长标题与损坏封面兜底、焦点显示快捷操作、长简介及历史页签。宽屏封面切换期间逐帧观察到至少一层已加载背景，倒影淡出区与封面带底边之间有余量。减少动态效果仍使用已有媒体查询，本轮实机处于系统默认动效模式。
+- Windows x64 交叉编译通过。Phase 4C 真实游戏和 Phase 5 的 Windows 人工体验待用户执行。 [真实本地游戏验收清单](windows-acceptance.md#phase-4c--真实本地-galgame-兼容性验收)
+
+[统一 Phase 5 Windows x64 体验包](https://github.com/yumestk/shionari/releases/tag/phase-5-windows-preview)是未签名便携版，使用系统 WebView2 Runtime。
+
+| 产物 | SHA-256 |
+| --- | --- |
+| `shionari-phase5-windows-x64.zip` | `57c27e00ddcc0ff1232764d314d77e3f7be70fe858a1b0797904c30154c3ce7a` |
+| `shionari.exe` | `3e9939a22d0e6ff06195c3ac605af1817e30e01ae97189c3f87e706c2e0812b0` |
+
+解压到新目录，校验 ZIP 与随包 `SHA256SUMS.txt`。用普通用户启动。可在 PowerShell 设置 `$env:SHIONARI_DATA_DIR = Join-Path $env:TEMP ('Shionari-Phase5-' + [guid]::NewGuid())` 再运行 `.shionari.exe`。
+
+1. 以常规大小、宽屏和小窗检查首页封面切换及倒影、游戏库长标题和快捷操作、详情简介与历史、档案完整年度网格。核对排序和年份选择均可用键盘操作，年度网格在小窗可滚到年末。
+2. 有历史时对照最近游玩日期和分钟格式，切换年份并检查逐作品时长。使用短会话确认正值不足一分钟的提示，在 Windows 启用减少动效后复测封面切换。
+3. 使用授权的本地游戏样本执行 Phase 4C 清单。退出游戏后核对个人档案刷新与作品历史对账。
+
 ## 当前交接 · Phase 5D 个人档案与年度游玩热力图
 
 源码 `09961397319f5e798edddb8e2d7c2617bd8dade5`。个人档案读取当前作品数、已通关数、全历史已结算有效时长、当地年度活跃天数和每日逐作品时长，以及最近五条有效会话。日期归属按当前显示时区重算，跨日和跨年按有效时间段交集分配。并行作品各计入自己的有效时长。 [数据统计口径](data-model.md#phase-5d-个人档案) · [设计与五张实机截图](design/visual-foundations.md#phase-5d-实际窗口截图)
