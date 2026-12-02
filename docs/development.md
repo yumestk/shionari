@@ -1,5 +1,28 @@
 # macOS 主开发端交接
 
+## 当前交接 · Phase 5A 与 5B 视觉基础与沉浸式首页
+
+源码 `75c2bce8b1c32fbb1c004340fcc2cdef8e626cbb`。首页使用真实作品记录，10 项上限、最近游玩优先、最近添加补齐。启动与恢复复用原 IPC。当前视图应用统一深色 Tokens，采用 Wails 原生窗口和同色 WebView 底色。个人档案提供导航入口，其他页面保留既有布局与功能。 [设计规范和五张实机截图](design/visual-foundations.md#macos-生产窗口截图)
+
+- macOS 生产窗口实际执行了首次打开、鼠标选择、连续方向键及 Home／End、长标题、缺图与损坏图、较小窗口、空库添加入口。12 条隔离档案中的 10 条进入选择带。两条用于验收的历史通过 SQLite 和现有 IPC 回读。合成图与种子数据只用于隔离验收。
+- 全仓 Go 测试、`go vet`、7 项前端测试、TypeScript 检查和生产构建通过。Windows x64 应用已交叉编译及校验，实际 Windows 窗口和游戏启动待用户体验。Windows 1080p／1440p 的实际观感仍待用户验证。
+- Phase 4C 的真实游戏验收延至 Phase 5 完成后的用户人工使用测试。保留 [3caca81 的已有基线及覆盖缺口](validation.md#phase-4c--windows-真实本地-galgame-兼容性验收)。
+
+[Windows x64 体验包](https://github.com/yumestk/shionari/releases/tag/phase-5ab-immersive-home)包含便携应用和校验清单。用正常 Windows 桌面会话和 WebView2 Runtime，解压到新目录。需要独立数据时，在解压目录执行以下 PowerShell。
+
+```powershell
+$env:SHIONARI_DATA_DIR = Join-Path $env:TEMP ('Shionari-5AB-' + [guid]::NewGuid())
+(Get-FileHash -LiteralPath .\shionari.exe).Hash
+.\shionari.exe
+```
+
+| 产物 | SHA-256 |
+| --- | --- |
+| `shionari-phase5ab-windows-x64.zip` | `1a0c71a34002d9d10656bf9eb887df2c8d5d87079f20b7f403d90e33e805d980` |
+| `shionari.exe` | `3ea822ee3b8c39fdfc9b3604e407ae704c82678613f0b279fef6375e3fca8c59` |
+
+从空库入口添加测试作品与本地封面。验证四个导航、标题和游玩数据可读、小窗水平选择带、键盘滚动、图片回退，及系统启用减少动态效果时的切换。选择封面应只切换内容。针对隔离作品检查继续故事、运行中禁用重复启动、路径无效时的编辑入口、跟踪中断后通往现有恢复流程。
+
 ## 开发路线 · Phase 4C 真实本地游戏验收
 
 Phase 4A 与 4B 已通过合成样本实机验收。Phase 4C 延至 Phase 5 完成后的用户人工使用测试，只做普通 EXE、32 位旧游戏、Unicode 路径与汉化启动器派生子进程的真实游戏验收。清单中的结果仍待用户实测，后续每轮不要求由 Windows Codex 单独验收。保留 4B 真实休眠和最终删除等原有未测项。 [Phase 4B 实机复验](validation.md#phase-4b--windows-原生时钟兼容性复验) · [Phase 4C 验收清单](windows-acceptance.md#phase-4c--真实本地-galgame-兼容性验收)
