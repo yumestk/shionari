@@ -1,13 +1,13 @@
-import { Cover } from "./visual";
+import { Cover, PrimaryButton } from "./visual";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { useLaunchStatuses } from "./useLaunchStatuses";
 import { App as Native } from "../bindings/github.com/yumestk/shionari";
 import type { WorkInput, WorkSummary } from "../bindings/github.com/yumestk/shionari/internal/library";
 import type { ImportResult } from "../bindings/github.com/yumestk/shionari";
-import { PlayHistory } from "./PlayHistory";
-import { ImportView, VNDBFields } from "./ImportView";
+import { WorkDetail } from "./WorkDetail";
+import { ImportView } from "./ImportView";
 import { problem, WorkForm } from "./WorkForm";
-import { categories, progressLabels, selectWorks, type Category, type Sort } from "./catalog";
+import { categories, selectWorks, type Category, type Sort } from "./catalog";
 
 import type { Status as LaunchStatus } from "../bindings/github.com/yumestk/shionari/internal/launch";
 import { confirmedRecovery, launchPresentation, type RecoveryReview } from "./launchState";
@@ -19,9 +19,10 @@ function LaunchControl({ state, title, start, recheck, recover, busy, detailed =
 }) {
   const display = launchPresentation(state);
   return <div className={detailed ? "launch-control launch-detail" : "launch-control"}>
-    {display.canStart ? (
-      <button type="button" disabled={busy} onClick={start} aria-label={`启动游戏 ${title}`}>启动游戏</button>
-    ) : <span role="status">{display.label}</span>}
+    <PrimaryButton disabled={busy || !display.canStart} onClick={start} aria-label={`继续故事 ${title}`}>
+      <span aria-hidden="true" className="play-icon" /> 继续故事
+    </PrimaryButton>
+    {!display.canStart && <span role="status" className="detail-launch-status">{display.label}</span>}
     <div role="status">
       {state?.playClockUnavailable && <p>计时不可用，当前无法记录游玩时长。</p>}
     </div>
@@ -91,7 +92,10 @@ export function Library({ visible, request }: { visible: boolean; request?: Libr
   }, [request, visible, busy]);
 
   useEffect(() => {
-    if (visible) heading.current?.focus();
+    if (visible) {
+      window.scrollTo(0, 0);
+      heading.current?.focus({ preventScroll: true });
+    }
   }, [view.kind, selected?.id, visible]);
 
   function show(next: View) {
@@ -157,13 +161,17 @@ export function Library({ visible, request }: { visible: boolean; request?: Libr
     }, "无法更新收藏，请重试。");
   }
 
-  function editCover(work: WorkSummary, remove = false) {
+  function editImage(work: WorkSummary, kind: "cover" | "background", remove = false) {
+    const label = kind === "cover" ? "封面" : "背景";
     void run(async () => {
-      const updated = remove ? await Native.RemoveCover(work.id) : await Native.ChooseCover(work.id);
+      const action = kind === "cover"
+        ? (remove ? Native.RemoveCover : Native.ChooseCover)
+        : (remove ? Native.RemoveBackground : Native.ChooseBackground);
+      const updated = await action(work.id);
       if (!updated) return;
       put(updated);
-      setStatus(remove ? "已移除封面。" : "已保存封面。");
-    }, "无法更新封面，请重试。");
+      setStatus(remove ? `已移除${label}。` : `已保存${label}。`);
+    }, `无法更新${label}，请重试。`);
   }
 
   function start(work: WorkSummary) {
@@ -229,14 +237,23 @@ export function Library({ visible, request }: { visible: boolean; request?: Libr
     : view.kind === "detail" ? selected?.title ?? "作品详情" : "游戏库";
 
   return (
-    <section hidden={!visible} aria-labelledby="library-heading">
-      <div className="page-heading row">
+    <section hidden={!visible} className={`library-view library-${view.kind}`}
+      aria-labelledby={view.kind === "detail" && selected ? "detail-title" : "library-heading"}>
+      {view.kind === "grid" ? <div className="library-top">
+        <div className="library-title">
+          <h2 ref={heading} id="library-heading" tabIndex={-1}>游戏库</h2>
+          {!loading && !readError && list.length > 0 && <span>{list.length} 部作品</span>}
+        </div>
+        <div className="row library-search" role="search" aria-label="查找作品">
+          <input name="query" type="search" spellCheck={false} placeholder="搜索作品…" aria-label="按名称搜索"
+            value={query} onChange={(event) => setQuery(event.target.value)} />
+          <PrimaryButton disabled={loading || busy || Boolean(readError)} onClick={() => show({ kind: "add" })}>
+            <span aria-hidden="true">＋</span> 添加作品
+          </PrimaryButton>
+        </div>
+      </div> : view.kind !== "detail" && <div className="page-heading">
         <h2 ref={heading} id="library-heading" tabIndex={-1}>{title}</h2>
-        {view.kind === "grid" && <button type="button" disabled={loading || busy || Boolean(readError)}
-          onClick={() => show({ kind: "add" })}>添加作品</button>}
-        {view.kind !== "grid" && view.kind !== "add" && view.kind !== "associate" && <button type="button" disabled={busy}
-          onClick={backToGrid}>返回游戏库</button>}
-      </div>
+      </div>}
       <p role="status" className="feedback">{status}</p>
       {launchError && (view.kind === "grid" || view.kind === "detail") && <div className="row">
         <p role="alert">{launchError}</p>
@@ -246,28 +263,18 @@ export function Library({ visible, request }: { visible: boolean; request?: Libr
 
       {view.kind === "grid" && (
         <>
-          <div className="library-tools" role="search" aria-label="查找作品">
-            <div className="field">
-              <label htmlFor="work-search">按名称搜索</label>
-              <input id="work-search" name="query" type="search" spellCheck={false}
-                value={query} onChange={(event) => setQuery(event.target.value)} />
+          <div className="library-filters">
+            <div className="row categories" role="group" aria-label="作品分类">
+              {categories.map(([id, label]) => <button type="button" key={id} aria-pressed={category === id}
+                onClick={() => setCategory(id)}>{label}</button>)}
             </div>
-            <div className="field">
-              <label htmlFor="work-sort">排序</label>
-              <select id="work-sort" name="sort" value={sort}
-                onChange={(event) => {
-                  const order = event.target.value;
-                  setSort(order === "played" || order === "title" ? order : "recent");
-                }}>
-                <option value="recent">最近添加</option>
-                <option value="title">作品名称</option>
-                <option value="played">最近游玩</option>
-              </select>
-            </div>
-          </div>
-          <div className="row categories" role="group" aria-label="作品分类">
-            {categories.map(([id, label]) => <button type="button" key={id} aria-pressed={category === id}
-              onClick={() => setCategory(id)}>{label}</button>)}
+            <select id="work-sort" aria-label="排序" name="sort" value={sort}
+              onChange={(event) => {
+                const order = event.target.value;
+                setSort(order === "played" || order === "title" ? order : "recent");
+              }}>
+              <option value="played">最近游玩</option><option value="recent">最近添加</option><option value="title">作品名称</option>
+            </select>
           </div>
           {loading ? <p role="status">正在读取游戏库…</p> : readError ? (
             <>
@@ -275,28 +282,31 @@ export function Library({ visible, request }: { visible: boolean; request?: Libr
               <button type="button" onClick={() => void reload()}>重试读取</button>
             </>
           ) : <>
-            <p role="status" className="result-count">{list.length === 0 ? "游戏库暂无作品。"
-              : results.length === 0 ? "没有符合条件的作品。" : `${results.length} 部作品`}</p>
+            {!results.length && <p role="status" className="result-count">
+              {list.length === 0 ? "游戏库暂无作品。" : "没有符合条件的作品。"}
+            </p>}
             {results.length > 0 && <ul className="work-grid" role="list">
-              {results.map((work) => <li className="work-card" key={work.id}>
-                <button className="card-open" type="button" disabled={busy} onClick={() => open(work.id, "detail")}>
-                  <Cover reference={work.coverRef} lazy />
-                  <strong>{work.title}</strong>
-                  <span>{progressLabels[work.progress as keyof typeof progressLabels]}</span>
-                </button>
-                <LaunchControl state={launchStates[work.id]} title={work.title} start={() => start(work)}
-                  recheck={() => void refreshLaunches()} recover={showRecovery} busy={busy || Boolean(launchError)} />
-                <div className="row card-actions">
-                  <button type="button" aria-pressed={work.favorite} disabled={busy}
-                    aria-label={`收藏 ${work.title}`} onClick={() => toggleFavorite(work)}>收藏</button>
-                  <button type="button" aria-label={`编辑 ${work.title}`} disabled={busy}
-                    onClick={() => open(work.id, "edit")}>编辑</button>
-                  <details>
-                    <summary aria-label={`${work.title} 的更多操作`}>更多</summary>
-                    <button type="button" disabled={busy || launchPresentation(launchStates[work.id]).locked} onClick={() => confirmDelete(work)}>删除作品</button>
-                  </details>
-                </div>
-              </li>)}
+              {results.map((work) => {
+                const play = launchPresentation(launchStates[work.id]);
+                const canStart = play.canStart && !busy && !launchError;
+                return <li className="work-card" key={work.id}>
+                  <button className="card-open" type="button" disabled={busy} onClick={() => open(work.id, "detail")}>
+                    <Cover reference={work.coverRef} lazy />
+                    <strong title={work.title}>{work.title}</strong>
+                  </button>
+                  <div className="card-actions">
+                    <button type="button" aria-disabled={!canStart} title={canStart ? "启动游戏" : play.label}
+                      aria-label={canStart ? `启动游戏 ${work.title}` : `${work.title}：${play.label}`}
+                      onClick={() => { if (canStart) start(work); }}>
+                      <span className="play-icon" aria-hidden="true" />
+                    </button>
+                    <button type="button" aria-pressed={work.favorite} disabled={busy} title={work.favorite ? "取消收藏" : "收藏"}
+                      aria-label={`${work.favorite ? "取消收藏" : "收藏"} ${work.title}`} onClick={() => toggleFavorite(work)}>
+                      <span aria-hidden="true">{work.favorite ? "★" : "☆"}</span>
+                    </button>
+                  </div>
+                </li>;
+              })}
             </ul>}
           </>}
         </>
@@ -305,7 +315,27 @@ export function Library({ visible, request }: { visible: boolean; request?: Libr
       {view.kind === "edit" && selected && (
         <WorkForm key={selected.id} work={selected} error={error} busy={busy} save={save}
           pathLocked={launchPresentation(launchStates[selected.id]).locked}
-          cancel={() => show({ kind: "detail", id: selected.id })} />
+          cancel={() => show({ kind: "detail", id: selected.id })}>
+          <fieldset className="edit-media">
+            <legend>封面和背景</legend>
+            <div className="edit-images">
+              <Cover reference={selected.coverRef} />
+              {selected.backgroundRef && <img src={`/${selected.backgroundRef}`} className="edit-background-preview"
+                alt="自定义背景预览" onError={(event) => { event.currentTarget.hidden = true; }} key={selected.backgroundRef} />}
+            </div>
+            <div className="row">
+              <button type="button" onClick={() => editImage(selected, "cover")}>{selected.coverRef ? "更换封面" : "添加封面"}</button>
+              {selected.coverRef && <button type="button" onClick={() => editImage(selected, "cover", true)}>移除封面</button>}
+              <button type="button" onClick={() => editImage(selected, "background")}>{selected.backgroundRef ? "更换高清背景" : "设置高清背景"}</button>
+              {selected.backgroundRef && <button type="button" onClick={() => editImage(selected, "background", true)}>移除背景</button>}
+            </div>
+          </fieldset>
+          <div className="row edit-secondary">
+            <button type="button" onClick={() => show({ kind: "associate", id: selected.id })}>关联 VNDB</button>
+            <button type="button" className="danger" disabled={launchPresentation(launchStates[selected.id]).locked || !!launchError}
+              onClick={() => confirmDelete(selected)}>删除作品</button>
+          </div>
+        </WorkForm>
       )}
 
       {visible && (view.kind === "add" || (view.kind === "associate" && selected)) && (
@@ -314,40 +344,14 @@ export function Library({ visible, request }: { visible: boolean; request?: Libr
           onCancel={() => selected ? show({ kind: "detail", id: selected.id }) : backToGrid()} />
       )}
 
-      {view.kind === "detail" && selected && (
-        <>
-          <div className="work-detail">
-            <div>
-              <Cover reference={selected.coverRef} />
-              <div className="row cover-actions">
-                <button type="button" disabled={busy}
-                  onClick={() => editCover(selected)}>{selected.coverRef ? "更换封面" : "添加封面"}</button>
-                {selected.coverRef && <button type="button" disabled={busy}
-                  onClick={() => editCover(selected, true)}>移除封面</button>}
-              </div>
-            </div>
-            <dl>
-              <dt>简介</dt><dd className="synopsis">{selected.synopsis.trim() ? selected.synopsis : "暂无简介"}</dd>
-              <dt>启动路径</dt><dd>{selected.launchPath ?? "未设置"}</dd>
-              <dt>游玩进度</dt><dd>{progressLabels[selected.progress as keyof typeof progressLabels]}</dd>
-              <dt>收藏状态</dt><dd>{selected.favorite ? "已收藏" : "未收藏"}</dd>
-              {selected.vndb && <VNDBFields value={selected.vndb} />}
-            </dl>
-          </div>
+      {visible && view.kind === "detail" && selected && (
+        <WorkDetail key={selected.id} work={selected} busy={busy} headingRef={heading}
+          running={launchStates[selected.id]?.state === "running"}
+          clockUnavailable={launchStates[selected.id]?.playClockUnavailable === true}
+          back={backToGrid} edit={() => show({ kind: "edit", id: selected.id })} favorite={() => toggleFavorite(selected)}>
           <LaunchControl state={launchStates[selected.id]} title={selected.title} start={() => start(selected)}
             recheck={() => void refreshLaunches()} recover={showRecovery} busy={busy || Boolean(launchError)} detailed />
-          {visible && <PlayHistory key={selected.id} workId={selected.id} running={launchStates[selected.id]?.state === "running"}
-            clockUnavailable={launchStates[selected.id]?.playClockUnavailable === true} />}
-          <div className="row detail-actions">
-            <button type="button" disabled={busy} onClick={() => show({ kind: "edit", id: selected.id })}>编辑作品</button>
-            <button type="button" disabled={busy}
-              onClick={() => show({ kind: "associate", id: selected.id })}>关联 VNDB</button>
-            <button type="button" disabled={busy} onClick={() => toggleFavorite(selected)}>
-              {selected.favorite ? "取消收藏" : "收藏作品"}
-            </button>
-            <button type="button" disabled={busy || launchPresentation(launchStates[selected.id]).locked} onClick={() => confirmDelete(selected)}>删除作品</button>
-          </div>
-        </>
+        </WorkDetail>
       )}
 
       <dialog ref={recoveryDialog} aria-labelledby="recovery-title" aria-describedby="recovery-warning"
@@ -376,7 +380,7 @@ export function Library({ visible, request }: { visible: boolean; request?: Libr
       <dialog ref={confirmation} aria-labelledby="delete-title" aria-describedby="delete-description"
         onClose={deleteIfConfirmed}>
         <h1 id="delete-title">删除作品档案</h1>
-        <p id="delete-description">确定删除「{target?.title}」？应用中的档案、受管封面、游玩历史和累计时长将移除。游戏本体、原始图片和存档会保留。</p>
+        <p id="delete-description">确定删除「{target?.title}」？应用中的档案、受管封面及背景、游玩历史和累计时长将移除。游戏本体、原始图片和存档会保留。</p>
         <form method="dialog" className="row">
           <button value="cancel">保留作品</button>
           <button className="danger" value="delete">确认删除</button>

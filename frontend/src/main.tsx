@@ -6,6 +6,7 @@ import { Brand } from "./visual";
 import "./tokens.css";
 import "./style.css";
 import "./home.css";
+import "./library.css";
 
 const pages = [
   { id: "home", label: "首页" },
@@ -31,7 +32,7 @@ function Shionari() {
           onClick={() => { setRequest(undefined); setPage(id); }}>{label}</button>)}
       </nav>
     </header>
-    <main className={page === "home" ? "home-main" : "content-main"}>
+    <main className={page === "home" ? "home-main" : page === "library" ? "library-main" : "content-main"}>
       {page === "home" && <Home openLibrary={openLibrary} />}
       <Library visible={page === "library"} request={request} />
       {page === "profile" && <section><h2>个人档案</h2><p>个人档案将在后续版本开放。</p></section>}

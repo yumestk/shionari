@@ -19,6 +19,10 @@ import * as vndb$0 from "./internal/vndb/models.js";
 // @ts-ignore: Unused imports
 import * as $models from "./models.js";
 
+export function ChooseBackground(id: string): $CancellablePromise<library$0.WorkSummary | null> {
+    return $Call.ByID(1541740364, id);
+}
+
 export function ChooseCover(id: string): $CancellablePromise<library$0.WorkSummary | null> {
     return $Call.ByID(2753365347, id);
 }
@@ -65,6 +69,10 @@ export function LookupVNDB(id: string): $CancellablePromise<vndb$0.Detail> {
 
 export function RecoverLaunch(id: string, expected: string, confirmed: boolean, restarted: boolean): $CancellablePromise<string> {
     return $Call.ByID(2456995852, id, expected, confirmed, restarted);
+}
+
+export function RemoveBackground(id: string): $CancellablePromise<library$0.WorkSummary> {
+    return $Call.ByID(1696913149, id);
 }
 
 export function RemoveCover(id: string): $CancellablePromise<library$0.WorkSummary> {

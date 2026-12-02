@@ -107,7 +107,7 @@ func TestUpgradePhase2Database(t *testing.T) {
 		t.Fatal(before)
 	}
 	var version int
-	if err := db.QueryRow("PRAGMA user_version").Scan(&version); err != nil || version != 5 {
+	if err := db.QueryRow("PRAGMA user_version").Scan(&version); err != nil || version != 6 {
 		t.Fatalf("version = %d, %v", version, err)
 	}
 }
@@ -146,7 +146,7 @@ func TestUpgradePhase3Database(t *testing.T) {
 	if err := db.QueryRow("SELECT COUNT(*) FROM launches").Scan(&count); err != nil || count != 0 {
 		t.Fatalf("launches = %d %v", count, err)
 	}
-	if err := db.QueryRow("PRAGMA user_version").Scan(&version); err != nil || version != 5 {
+	if err := db.QueryRow("PRAGMA user_version").Scan(&version); err != nil || version != 6 {
 		t.Fatalf("version = %d %v", version, err)
 	}
 }
@@ -184,5 +184,41 @@ func TestUpgradePhase4Database(t *testing.T) {
 	`).Scan(&preserved, &recorded)
 	if err != nil || preserved != `23|旧档案|playing|1|covers/old.png|v4|C:\作品\game.exe|abcdef0123456789abcdef0123456789|running|100|101|102|103` || recorded != 0 {
 		t.Fatalf("v4 row changed or invented time: %q %d %v", preserved, recorded, err)
+	}
+}
+
+func TestUpgradePhase5Background(t *testing.T) {
+	ctx := t.Context()
+	path := filepath.Join(t.TempDir(), "phase5.sqlite")
+	old, err := sql.Open("sqlite", path)
+	if err != nil {
+		t.Fatal(err)
+	}
+	_, err = old.Exec(createWorks + libraryDetails + vndbMetadata + launches + playSessions + `
+		INSERT INTO works (id,title,created_at_utc_ms,cover_ref,vndb_id) VALUES(25,'旧档案',123,'covers/keep.png','v2');
+		INSERT INTO play_sessions (id,work_id,launch_token,owner_pid,owner_created,started_at_utc_ms,last_confirmed_at_utc_ms,closed_at_utc_ms,end_reason)
+		VALUES('s1',25,'run',10,11,100,1100,1100,'job_empty');
+		INSERT INTO play_spans VALUES('s1',1,100,1000);
+		PRAGMA user_version=5;
+	`)
+	if closeErr := old.Close(); err != nil || closeErr != nil {
+		t.Fatal(err, closeErr)
+	}
+	db, err := Open(ctx, path)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer db.Close()
+	var version, credit int
+	var title, cover, id string
+	var background *string
+	if err := db.QueryRow("PRAGMA user_version").Scan(&version); err != nil || version != 6 {
+		t.Fatal(version, err)
+	}
+	err = db.QueryRow(`SELECT title,cover_ref,vndb_id,background_ref,credited_ms FROM works
+		JOIN play_sessions ON work_id=works.id JOIN play_spans ON session_id=play_sessions.id WHERE works.id=25`).
+		Scan(&title, &cover, &id, &background, &credit)
+	if err != nil || title != "旧档案" || cover != "covers/keep.png" || id != "v2" || background != nil || credit != 1000 {
+		t.Fatalf("migration changed existing data: %s %s %s %v %d %v", title, cover, id, background, credit, err)
 	}
 }

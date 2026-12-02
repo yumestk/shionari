@@ -6,6 +6,7 @@ export interface PlayHistory {
     "history": PlaySession[] | null;
     "settledMs": number;
     "lastPlayedAtUtcMs": number | null;
+    "firstPlayedAtUtcMs": number | null;
 }
 
 export interface PlaySession {
@@ -41,6 +42,7 @@ export interface WorkSummary {
     "progress": string;
     "favorite": boolean;
     "coverRef": string | null;
+    "backgroundRef": string | null;
     "createdAtUtcMs": number;
     "vndb": VNDBMetadata | null;
     "lastPlayedAtUtcMs": number | null;

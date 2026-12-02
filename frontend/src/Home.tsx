@@ -98,7 +98,7 @@ export function Home({ openLibrary }: { openLibrary: (request: LibraryRequest) =
   }
 
   return <section className="home" aria-label="首页">
-    <Backdrop cover={selected?.coverRef ?? null} />
+    <Backdrop cover={selected?.coverRef ?? null} background={selected?.backgroundRef} />
     <div className="home-hero">
       {selected ? <>
         <h1 className="home-title" title={selected.title}>{selected.title}</h1>

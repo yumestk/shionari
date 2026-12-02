@@ -37,6 +37,7 @@ type WorkSummary struct {
 	Progress          string        `json:"progress"`
 	Favorite          bool          `json:"favorite"`
 	CoverRef          *string       `json:"coverRef"`
+	BackgroundRef     *string       `json:"backgroundRef"`
 	CreatedAtUtcMs    int64         `json:"createdAtUtcMs"`
 	VNDB              *VNDBMetadata `json:"vndb"`
 	LastPlayedAtUtcMs *int64        `json:"lastPlayedAtUtcMs"`
@@ -208,7 +209,7 @@ func (l *Library) Get(ctx context.Context, workID string) (WorkSummary, error) {
 }
 
 const workSelect = `
-	SELECT works.id, title, synopsis, launch_configs.exe_path, progress, favorite, cover_ref, created_at_utc_ms,
+	SELECT works.id, title, synopsis, launch_configs.exe_path, progress, favorite, cover_ref, background_ref, created_at_utc_ms,
         vndb_id, vndb_original_title, vndb_aliases, vndb_developers, vndb_released,
 		(SELECT MAX(s.last_confirmed_at_utc_ms) FROM play_sessions s
 		 WHERE s.work_id=works.id AND s.closed_at_utc_ms IS NOT NULL
@@ -245,7 +246,7 @@ func scanWork(row interface{ Scan(...any) error }) (WorkSummary, error) {
 	var vndbID sql.NullString
 	var metadata VNDBMetadata
 	var aliases, developers string
-	err := row.Scan(&id, &work.Title, &work.Synopsis, &work.LaunchPath, &work.Progress, &work.Favorite, &work.CoverRef, &work.CreatedAtUtcMs,
+	err := row.Scan(&id, &work.Title, &work.Synopsis, &work.LaunchPath, &work.Progress, &work.Favorite, &work.CoverRef, &work.BackgroundRef, &work.CreatedAtUtcMs,
 		&vndbID, &metadata.OriginalTitle, &aliases, &developers, &metadata.Released, &work.LastPlayedAtUtcMs)
 	if errors.Is(err, sql.ErrNoRows) {
 		return WorkSummary{}, ErrWorkNotFound
@@ -266,6 +267,11 @@ func scanWork(row interface{ Scan(...any) error }) (WorkSummary, error) {
 	if work.CoverRef != nil {
 		if _, ok := coverFile(*work.CoverRef); !ok {
 			work.CoverRef = nil
+		}
+	}
+	if work.BackgroundRef != nil {
+		if _, ok := coverFile(*work.BackgroundRef); !ok {
+			work.BackgroundRef = nil
 		}
 	}
 	work.ID = strconv.FormatInt(id, 10)

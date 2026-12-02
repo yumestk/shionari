@@ -123,3 +123,33 @@ func TestPlayCheckpointAndReleaseTransactions(t *testing.T) {
 		t.Fatalf("delete didn't cascade: %d %v", remaining, err)
 	}
 }
+
+func TestPlayHistoryDatesUseCreditedSpans(t *testing.T) {
+	ctx := t.Context()
+	dir := t.TempDir()
+	db, err := storage.Open(ctx, filepath.Join(dir, "history.sqlite"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer db.Close()
+	lib := library.New(db, dir)
+	work, err := lib.Create(ctx, library.WorkInput{Title: "history"})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if _, err := db.Exec(`INSERT INTO play_sessions
+		(id,work_id,launch_token,owner_pid,owner_created,started_at_utc_ms,last_confirmed_at_utc_ms,closed_at_utc_ms,end_reason)
+		VALUES ('empty',?,'a',1,2,10,3000,3000,'interrupted'),('valid',?,'b',1,2,100,1100,1150,'job_empty'),
+			('now',?,'c',1,2,2000,2100,NULL,NULL)`, work.ID, work.ID, work.ID); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := db.Exec("INSERT INTO play_spans VALUES ('valid',1,200,900),('now',1,2040,60)"); err != nil {
+		t.Fatal(err)
+	}
+	history, err := lib.PlayHistory(ctx, work.ID)
+	if err != nil || history.FirstPlayedAtUtcMs == nil || *history.FirstPlayedAtUtcMs != 200 ||
+		history.LastPlayedAtUtcMs == nil || *history.LastPlayedAtUtcMs != 2100 || history.SettledMs != 900 ||
+		history.Current == nil || history.Current.CreditedMs != 60 {
+		t.Fatalf("wrong play history: %+v %v", history, err)
+	}
+}

@@ -143,22 +143,51 @@ func (l *Library) SetDownloadedCover(ctx context.Context, work WorkSummary, data
 	return l.saveCover(ctx, work.ID, data, format, &work)
 }
 
+type imageColumn string
+
+const (
+	coverColumn      imageColumn = "cover_ref"
+	backgroundColumn imageColumn = "background_ref"
+)
+
+func (l *Library) SetBackground(ctx context.Context, workID, source string) (WorkSummary, error) {
+	data, format, err := readCoverSource(source)
+	if err != nil {
+		var invalid InputError
+		if errors.As(err, &invalid) {
+			invalid.Code, invalid.Field = "INVALID_BACKGROUND", "background"
+			invalid.Message = strings.ReplaceAll(invalid.Message, "封面", "背景")
+			return WorkSummary{}, invalid
+		}
+		return WorkSummary{}, err
+	}
+	return l.saveImage(ctx, workID, backgroundColumn, data, format, nil)
+}
+
+func (l *Library) RemoveBackground(ctx context.Context, workID string) (WorkSummary, error) {
+	return l.changeImage(ctx, workID, backgroundColumn, nil, nil, false, nil)
+}
+
 func (l *Library) saveCover(ctx context.Context, workID string, data []byte, format string, expected *WorkSummary) (WorkSummary, error) {
+	return l.saveImage(ctx, workID, coverColumn, data, format, expected)
+}
+
+func (l *Library) saveImage(ctx context.Context, workID string, column imageColumn, data []byte, format string, expected *WorkSummary) (WorkSummary, error) {
 	name := fmt.Sprintf("%x-%x.%s", randomCoverID(), sha256.Sum256(data), format)
 	ref := "covers/" + name
-	return l.changeCover(ctx, workID, &ref, data, false, expected)
+	return l.changeImage(ctx, workID, column, &ref, data, false, expected)
 }
 
 func (l *Library) RemoveCover(ctx context.Context, workID string) (WorkSummary, error) {
-	return l.changeCover(ctx, workID, nil, nil, false, nil)
+	return l.changeImage(ctx, workID, coverColumn, nil, nil, false, nil)
 }
 
 func (l *Library) Delete(ctx context.Context, workID string) error {
-	_, err := l.changeCover(ctx, workID, nil, nil, true, nil)
+	_, err := l.changeImage(ctx, workID, coverColumn, nil, nil, true, nil)
 	return err
 }
 
-func (l *Library) changeCover(ctx context.Context, workID string, ref *string, data []byte, deleting bool, expected *WorkSummary) (work WorkSummary, err error) {
+func (l *Library) changeImage(ctx context.Context, workID string, column imageColumn, ref *string, data []byte, deleting bool, expected *WorkSummary) (work WorkSummary, err error) {
 	id, err := parseID(workID)
 	if err != nil {
 		return WorkSummary{}, err
@@ -167,19 +196,22 @@ func (l *Library) changeCover(ctx context.Context, workID string, ref *string, d
 	if err != nil {
 		return WorkSummary{}, err
 	}
-	var old *string
+	var old, paired *string
 	var stored *string
 	defer func() {
 		_ = tx.Rollback()
 		if err == nil {
 			l.pruneAfterChange(ctx, old)
+			if deleting {
+				l.pruneAfterChange(ctx, paired)
+			}
 		} else if stored != nil {
 			// A commit error can be ambiguous. Check the committed reference
 			// under a new write lock before removing the candidate.
 			l.pruneAfterChange(ctx, stored)
 		}
 	}()
-	if err := tx.QueryRowContext(ctx, "SELECT cover_ref FROM works WHERE id = ?", id).Scan(&old); err != nil {
+	if err := tx.QueryRowContext(ctx, "SELECT "+string(column)+", background_ref FROM works WHERE id = ?", id).Scan(&old, &paired); err != nil {
 		if errors.Is(err, sql.ErrNoRows) {
 			err = ErrWorkNotFound
 		}
@@ -219,7 +251,7 @@ func (l *Library) changeCover(ctx context.Context, workID string, ref *string, d
 		}
 		stored = ref
 	}
-	if _, err := tx.ExecContext(ctx, "UPDATE works SET cover_ref = ? WHERE id = ?", ref, id); err != nil {
+	if _, err := tx.ExecContext(ctx, "UPDATE works SET "+string(column)+" = ? WHERE id = ?", ref, id); err != nil {
 		return WorkSummary{}, err
 	}
 	work, err = getWork(ctx, tx, id)
@@ -277,7 +309,7 @@ func (l *Library) pruneCovers(ctx context.Context, names ...string) error {
 			continue
 		}
 		var inUse bool
-		if err := tx.QueryRowContext(ctx, "SELECT EXISTS (SELECT 1 FROM works WHERE cover_ref = ?)", "covers/"+name).Scan(&inUse); err != nil {
+		if err := tx.QueryRowContext(ctx, "SELECT EXISTS (SELECT 1 FROM works WHERE cover_ref = ? OR background_ref = ?)", "covers/"+name, "covers/"+name).Scan(&inUse); err != nil {
 			return err
 		}
 		if inUse {
@@ -313,7 +345,7 @@ func (l *Library) ServeCover(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	var inUse bool
-	err := l.db.QueryRowContext(r.Context(), "SELECT EXISTS (SELECT 1 FROM works WHERE cover_ref = ?)", "covers/"+name).Scan(&inUse)
+	err := l.db.QueryRowContext(r.Context(), "SELECT EXISTS (SELECT 1 FROM works WHERE cover_ref = ? OR background_ref = ?)", "covers/"+name, "covers/"+name).Scan(&inUse)
 	if err != nil || !inUse {
 		http.NotFound(w, r)
 		return

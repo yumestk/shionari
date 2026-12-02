@@ -130,6 +130,36 @@ func (app *App) RemoveCover(ctx context.Context, id string) (library.WorkSummary
 	return work, operationError(err, "无法移除封面，请重试。")
 }
 
+func (app *App) ChooseBackground(ctx context.Context, id string) (*library.WorkSummary, error) {
+	if app.library == nil {
+		return nil, unavailableAtStartup()
+	}
+	source, err := fileSelection(runtime.GOOS, func() (string, error) {
+		return application.Get().Dialog.OpenFile().
+			AttachToWindow(app.window).
+			SetTitle("选择本地高清背景").
+			AddFilter("JPEG、PNG、WebP", "*.jpg;*.jpeg;*.png;*.webp").
+			AddFilter("所有文件", "*.*").
+			PromptForSingleSelection()
+	})
+	if err != nil || source == "" {
+		return nil, err
+	}
+	work, err := app.library.SetBackground(ctx, id, source)
+	if err != nil {
+		return nil, operationError(err, "无法保存背景，请检查应用数据目录后重试。")
+	}
+	return &work, nil
+}
+
+func (app *App) RemoveBackground(ctx context.Context, id string) (library.WorkSummary, error) {
+	if app.library == nil {
+		return library.WorkSummary{}, unavailableAtStartup()
+	}
+	work, err := app.library.RemoveBackground(ctx, id)
+	return work, operationError(err, "无法移除背景，请重试。")
+}
+
 func (app *App) assets(next http.Handler) http.Handler {
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		if strings.HasPrefix(r.URL.Path, vndb.PreviewPrefix) {

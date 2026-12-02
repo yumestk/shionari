@@ -3,7 +3,7 @@ import test from "node:test";
 import { recentWorks, selectWorks } from "../src/catalog.ts";
 import type { WorkSummary } from "../bindings/github.com/yumestk/shionari/internal/library/models.ts";
 
-const common = { launchPath: null, synopsis: "other", coverRef: null, vndb: null, createdAtUtcMs: 12, lastPlayedAtUtcMs: null };
+const common = { launchPath: null, synopsis: "other", coverRef: null, backgroundRef: null, vndb: null, createdAtUtcMs: 12, lastPlayedAtUtcMs: null };
 const works: WorkSummary[] = [
   { ...common, id: "9007199254740992", title: "Alpha 10", progress: "playing", favorite: false },
   { ...common, id: "9007199254740993", title: "Ａlpha 2", progress: "unplayed", favorite: true },

@@ -43,10 +43,11 @@ type PlaySession struct {
 }
 
 type PlayHistory struct {
-	Current           *PlaySession  `json:"current"`
-	History           []PlaySession `json:"history"`
-	SettledMs         int64         `json:"settledMs"`
-	LastPlayedAtUtcMs *int64        `json:"lastPlayedAtUtcMs"`
+	Current            *PlaySession  `json:"current"`
+	History            []PlaySession `json:"history"`
+	SettledMs          int64         `json:"settledMs"`
+	LastPlayedAtUtcMs  *int64        `json:"lastPlayedAtUtcMs"`
+	FirstPlayedAtUtcMs *int64        `json:"firstPlayedAtUtcMs"`
 }
 
 // SyncPlay claims only a still-running reservation. When identity cannot be
@@ -195,7 +196,7 @@ func (l *Library) PlayHistory(ctx context.Context, workID string) (PlayHistory, 
 		return PlayHistory{}, err
 	}
 	rows, err := l.db.QueryContext(ctx, `SELECT s.id,s.started_at_utc_ms,s.last_confirmed_at_utc_ms,
-		s.closed_at_utc_ms,s.end_reason,COALESCE(SUM(p.credited_ms),0)
+		s.closed_at_utc_ms,s.end_reason,COALESCE(SUM(p.credited_ms),0), MIN(p.start_utc_ms)
 		FROM play_sessions s LEFT JOIN play_spans p ON p.session_id=s.id WHERE s.work_id=?
 		GROUP BY s.id ORDER BY s.started_at_utc_ms DESC,s.rowid DESC`, id)
 	if err != nil {
@@ -205,8 +206,15 @@ func (l *Library) PlayHistory(ctx context.Context, workID string) (PlayHistory, 
 	result := PlayHistory{History: []PlaySession{}}
 	for rows.Next() {
 		var s PlaySession
-		if err := rows.Scan(&s.ID, &s.StartedAtUtcMs, &s.ConfirmedAtUtcMs, &s.ClosedAtUtcMs, &s.EndReason, &s.CreditedMs); err != nil {
+		var first *int64
+		if err := rows.Scan(&s.ID, &s.StartedAtUtcMs, &s.ConfirmedAtUtcMs, &s.ClosedAtUtcMs, &s.EndReason, &s.CreditedMs, &first); err != nil {
 			return PlayHistory{}, err
+		}
+		if first != nil && (result.FirstPlayedAtUtcMs == nil || *first < *result.FirstPlayedAtUtcMs) {
+			result.FirstPlayedAtUtcMs = first
+		}
+		if s.CreditedMs > 0 && (result.LastPlayedAtUtcMs == nil || s.ConfirmedAtUtcMs > *result.LastPlayedAtUtcMs) {
+			result.LastPlayedAtUtcMs = &s.ConfirmedAtUtcMs
 		}
 		if s.ClosedAtUtcMs == nil {
 			result.Current = &s
@@ -214,9 +222,6 @@ func (l *Library) PlayHistory(ctx context.Context, workID string) (PlayHistory, 
 		}
 		result.History = append(result.History, s)
 		result.SettledMs += s.CreditedMs
-		if s.CreditedMs > 0 && (result.LastPlayedAtUtcMs == nil || s.ConfirmedAtUtcMs > *result.LastPlayedAtUtcMs) {
-			result.LastPlayedAtUtcMs = &s.ConfirmedAtUtcMs
-		}
 	}
 	return result, rows.Err()
 }
