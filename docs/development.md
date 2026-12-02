@@ -1,5 +1,36 @@
 # macOS 主开发端交接
 
+## 当前交接 · Phase 5D 个人档案与年度游玩热力图
+
+源码 `09961397319f5e798edddb8e2d7c2617bd8dade5`。个人档案读取当前作品数、已通关数、全历史已结算有效时长、当地年度活跃天数和每日逐作品时长，以及最近五条有效会话。日期归属按当前显示时区重算，跨日和跨年按有效时间段交集分配。并行作品各计入自己的有效时长。 [数据统计口径](data-model.md#phase-5d-个人档案) · [设计与五张实机截图](design/visual-foundations.md#phase-5d-实际窗口截图)
+
+- 全仓 Go 测试、race detector、`go vet`、12 项前端测试、TypeScript 检查和生产构建通过。隔离 SQLite 测试覆盖累计口径、两地时区重算、跨午夜和跨年分配、闰年、夏令时长短日和跳过日、进度与删除影响及结算提交后通知。
+- macOS Wails 生产窗口使用 34 个隔离作品和 395 个种子段。实测年度切换、日期悬停的逐作品时长、键盘周间导航、最近记录跳转、空库、690 × 540 pt 小窗口及键盘滚动到年末。用同一数据的独立副本修改游玩进度并删除带历史的作品，返回档案确认已通关数从 11 降至 10、作品数从 34 降至 33，关联历史同步删除。无法打开隔离库时观察到明确错误和重试按钮。
+- Windows x64 生产应用已交叉编译并通过目标平台 `go vet`。Windows 窗口、系统时区变化和真实游戏结算后的页面即时刷新留待用户实机验证。Phase 4C 与 Phase 5 的 Windows 人工验收继续保持待验证。
+
+[Windows x64 体验包](https://github.com/yumestk/shionari/releases/tag/phase-5d-play-profile)为未签名便携版，使用系统 WebView2 Runtime。
+
+| 产物 | SHA-256 |
+| --- | --- |
+| `shionari-phase5d-windows-x64.zip` | `f6cfbfee1dce8f40726c7f8554d11de3be57e08c968eb56e1366747a3f301c88` |
+| `shionari.exe` | `d9b3f53429bb90b28036f2cdf8da3cafc19928a8d99c5f5f02879dee3ec9b0c6` |
+
+在 Windows 普通用户桌面会话中校验并解压，再通过 PowerShell 启动隔离库。
+
+```powershell
+Get-FileHash .\shionari-phase5d-windows-x64.zip -Algorithm SHA256
+$qa = Join-Path $env:TEMP ('Shionari-5D-' + [guid]::NewGuid())
+Expand-Archive -LiteralPath .\shionari-phase5d-windows-x64.zip -DestinationPath $qa
+Get-FileHash (Join-Path $qa 'shionari.exe') -Algorithm SHA256
+$env:SHIONARI_DATA_DIR = Join-Path $qa 'data'
+& (Join-Path $qa 'shionari.exe')
+```
+
+1. 从导航打开个人档案。空库应显示当前年及零值，整年日期仍可通过方向键访问。缩小窗口，确认年份选择器可见，只有日历区域横向滚动。
+2. 添加隔离作品并启动一个可正常退出的本地游戏。切回个人档案等待游戏退出。开放会话期间档案累计保持不变，结算后应刷新累计、当日热力格和最近记录。点击最近记录打开原作品详情，核对已结算时长一致。
+3. 有历史库时先关闭相关应用实例，再使用已有数据目录的隔离副本。切换年份、悬停或键盘访问日期，核对年度活跃天数和逐作品分项。切年时全历史累计和最近五条仍来自同一全历史口径。宿主时区变化被 WebView 识别后，档案会重算日期归属。
+4. 在隔离库修改游玩进度，再删除一个带历史的测试作品，重新打开档案核对作品数、通关数、历史与时长。历史记录应随隔离作品移除。
+
 ## 当前交接 · Phase 5C 游戏库与沉浸式作品详情
 
 源码 `b704f0192881a43445f0e1b958788fd63ce650c4`。游戏库改为高密度 2:3 网格。详情采用共享高清背景与「作品简介」「游玩记录」两个页签。编辑界面沿用原保存、关联和删除流程，并管理封面与高清背景。v6 迁移增加背景引用，受管背景保留原始图片，且纳入 Phase 6 备份范围。 [设计规范和七张实机截图](design/visual-foundations.md#phase-5c-实际窗口截图) · [数据模型](data-model.md#phase-5c-自定义高清背景)
