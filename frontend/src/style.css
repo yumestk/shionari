@@ -57,6 +57,23 @@ button, input, textarea, select {
 }
 
 button, :is(button, input, textarea, select):disabled { background-color: var(--color-secondary); }
+.compact-select {
+  appearance: none;
+  min-block-size: 2rem;
+  padding: .25rem 1.85rem .25rem .75rem;
+  border-radius: var(--radius-pill);
+  color: var(--color-text);
+  background:
+    linear-gradient(45deg, transparent 49%, var(--color-muted) 51%) right 14px center / 5px 5px no-repeat,
+    linear-gradient(135deg, var(--color-muted) 49%, transparent 51%) right 9px center / 5px 5px no-repeat,
+    var(--color-secondary);
+  font-size: .875rem;
+}
+.compact-select:hover { background-color: var(--color-control); }
+@media (forced-colors: active) {
+  .compact-select { appearance: auto; padding-inline-end: .75rem; background: Canvas; }
+}
+
 .primary-button {
   display: inline-flex;
   align-items: center;
@@ -174,7 +191,7 @@ button[aria-pressed="true"] {
   gap: 1rem;
 }
 
-dt { font-weight: bold; }
+dt { font-weight: 500; }
 dd { margin: 0 0 .65rem; }
 .synopsis { white-space: pre-wrap; }
 .work-form { max-inline-size: 36rem; }

@@ -5,7 +5,8 @@ import { Backdrop } from "./Backdrop";
 import { recentWorks } from "./catalog";
 import type { LibraryRequest } from "./Library";
 import { launchPresentation } from "./launchState";
-import { playDate, duration } from "./playFormat";
+import { recentPlayDate } from "./playFormat";
+import { summaryDuration } from "./playDisplay";
 import { useLaunchStatuses } from "./useLaunchStatuses";
 import { Cover, PrimaryButton } from "./visual";
 import { problem } from "./WorkForm";
@@ -22,8 +23,8 @@ function PlayFacts({ work }: { work: WorkSummary }) {
     return () => { active = false; void Promise.resolve(request.cancel()).catch(() => {}); };
   }, [work.id]);
   return <dl className="home-facts">
-    <div><dt><span aria-hidden="true">◷</span> 累计游玩</dt><dd>{failed ? "读取失败" : total === undefined ? "读取中" : duration(total)}</dd></div>
-    <div><dt>最近游玩</dt><dd>{work.lastPlayedAtUtcMs == null ? "暂无记录" : playDate(work.lastPlayedAtUtcMs)}</dd></div>
+    <div><dt><span aria-hidden="true">◷</span> 累计游玩</dt><dd>{failed ? "读取失败" : total === undefined ? "读取中" : summaryDuration(total)}</dd></div>
+    <div><dt>最近游玩</dt><dd>{work.lastPlayedAtUtcMs == null ? "暂无记录" : recentPlayDate(work.lastPlayedAtUtcMs)}</dd></div>
   </dl>;
 }
 

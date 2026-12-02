@@ -78,3 +78,21 @@
 - [历史年份切换](phase5d/history-year.jpg)
 - [无游玩记录](phase5d/no-history.jpg)
 - [较小窗口](phase5d/compact.jpg)
+
+## Phase 5E 视觉与交互收尾
+
+个人档案的年度图使用固定 11 × 11 CSS px 日期格与横纵 3 px 间距，显示周一、周三、周五和周日标签，并保留七行的语义标签。月份仍对齐实际首日所在周。宽窗使用有上限的约 65:35 双栏，窄窗将最近记录移至足迹下方，仅网格区域横向滚动。
+
+首页及作品详情主视觉区将累计有效时长显示到分钟。正值不足一分钟时有单独文案。最近游玩按本地日历显示今天、昨天和月日，跨年记录带年份。会话和历史列表支持秒级详情。游戏库排序与档案年份使用相同的胶囊式原生下拉控件，沿用全局焦点描边。首页封面带根据封面宽度保留反射区高度。
+
+### Phase 5E 实际窗口截图
+
+以下来自 macOS Wails 隔离库。宽屏截图使用 Wails WebView 临时缩放取得目标 CSS 视口。
+
+- [标准窗口个人档案](phase5e/profile.jpg)
+- [1080p 对应视口](phase5e/profile-1920.jpg)
+- [1440p 对应视口](phase5e/profile-2560.jpg)
+- [690 × 540 小窗](phase5e/compact.jpg)
+- [日期详情](phase5e/date-detail.jpg)
+- [空历史](phase5e/empty.jpg)
+- [首页小窗封面与倒影](phase5e/home-compact.jpg)

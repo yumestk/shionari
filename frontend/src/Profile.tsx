@@ -4,6 +4,7 @@ import { App as Native } from "../bindings/github.com/yumestk/shionari";
 import type { Profile as ProfileSnapshot } from "../bindings/github.com/yumestk/shionari/internal/library";
 import { LatestRequest } from "./latest";
 import { heatLevel, moveCalendarDay, profileCalendar, profileDuration } from "./profileCalendar";
+import { recentPlayDate } from "./playFormat";
 import { Cover } from "./visual";
 import { problem } from "./WorkForm";
 
@@ -40,7 +41,7 @@ function Heatmap({ profile }: { profile: ProfileSnapshot }) {
           })}
         </div>
         {weekdays.map((weekday, row) => <div role="row" className="profile-calendar-weekday" key={weekday}>
-          <div role="rowheader">{weekday}</div>
+          <div role="rowheader" aria-label={weekday}>{row % 2 === 0 ? weekday : null}</div>
           {Array.from({ length: weeks }, (_, week) => {
             const index = week * 7 + row - offset;
             const date = dates[index]?.key;
@@ -134,10 +135,6 @@ export function Profile({ openWork }: { openWork(id: string): void }) {
   const profile = result?.selection === year ? summary : undefined;
   const displayedYear = year || summary?.currentYear;
   const error = failure?.selection === year ? failure.message : "";
-  const formatter = useMemo(() => new Intl.DateTimeFormat("zh-Hans", {
-    dateStyle: "medium", timeStyle: "short", timeZone: result?.zone || undefined,
-  }), [result?.zone]);
-
   const waiting = error ? <div className="profile-load">
     <p role="alert">{error}</p>
     <button type="button" onClick={() => { setFailure(undefined); setAttempt(attempt + 1); }}>重试</button>
@@ -156,7 +153,7 @@ export function Profile({ openWork }: { openWork(id: string): void }) {
         <section className="profile-activity" aria-labelledby="profile-activity-heading">
           <div className="profile-section-heading">
             <h2 id="profile-activity-heading">游玩足迹</h2>
-            <select aria-label="游玩年份" value={displayedYear} onChange={(event) => {
+            <select className="compact-select" aria-label="游玩年份" value={displayedYear} onChange={(event) => {
               const next = Number(event.target.value);
               setYear(next === summary.currentYear ? 0 : next);
             }}>
@@ -172,7 +169,7 @@ export function Profile({ openWork }: { openWork(id: string): void }) {
               <Cover reference={item.coverRef} />
               <span className="profile-recent-copy">
                 <strong>{item.title}</strong>
-                <time dateTime={new Date(item.confirmedAtUtcMs).toISOString()}>{formatter.format(item.confirmedAtUtcMs)}</time>
+                {recentPlayDate(item.confirmedAtUtcMs, result?.zone || undefined)}
               </span>
               <span className="profile-recent-duration">{profileDuration(item.creditedMs)}</span>
             </button>

@@ -13,7 +13,7 @@
 }
 
 .profile-main { padding: 0 var(--page-gutter) var(--space-5); }
-.profile { max-inline-size: 103rem; margin-inline: auto; }
+.profile { max-inline-size: 78rem; margin-inline: auto; }
 .profile h1 {
   font: 500 clamp(2.1rem, 3.25vw, 3.8rem)/1.15 var(--font-brand);
   letter-spacing: .035em;
@@ -38,7 +38,7 @@
 .profile-stats dd {
   margin: 0;
   font-size: clamp(1.08rem, 2vw, 1.75rem);
-  font-weight: 580;
+  font-weight: 550;
   font-variant-numeric: tabular-nums;
 }
 .profile-stats dd small { color: var(--color-muted); font-size: .72em; }
@@ -59,15 +59,8 @@
   margin-block-end: var(--space-3);
 }
 .profile-section-heading h2 { font-size: 1.13rem; font-weight: 640; margin: 0; }
-.profile-section-heading select {
-  background-color: var(--color-secondary);
-  border-radius: var(--radius-pill);
-  padding-inline: .8rem;
-  color: var(--color-text);
-  font-size: .9rem;
-}
-@media (min-width: 69rem) {
-  .profile-content { grid-template-columns: minmax(0, 2.75fr) minmax(15rem, 1fr); }
+@media (min-width: 75rem) {
+  .profile-content { grid-template-columns: minmax(0, 50.25rem) minmax(0, 1fr); }
   .profile-recent { padding-inline-start: var(--space-5); border-inline-start: 1px solid rgb(125 168 224 / 18%); }
 }
 @media (max-width: 32rem) {
@@ -76,16 +69,24 @@
 }
 
 .profile-calendar-scroll { overflow-x: auto; min-inline-size: 0; }
+.profile-activity { min-inline-size: 0; max-inline-size: 50.25rem; }
 .profile-calendar {
-  --calendar-columns: 2.4rem repeat(var(--calendar-weeks), minmax(.61rem, 1fr));
-  min-inline-size: calc(2.8rem + var(--calendar-weeks) * .81rem);
-  padding: .2rem .25rem .3rem .15rem;
+  --day-size: 11px;
+  --calendar-gap: 3px;
+  --calendar-columns: 2rem repeat(var(--calendar-weeks), var(--day-size));
+  inline-size: max-content;
+  padding: 3px 4px;
 }
-.profile-calendar [role="row"] { display: grid; grid-template-columns: var(--calendar-columns); gap: .2rem; margin-block-end: .2rem; }
+.profile-calendar [role="row"] {
+  display: grid;
+  grid-template-columns: var(--calendar-columns);
+  gap: var(--calendar-gap);
+  margin-block-end: var(--calendar-gap);
+}
 .profile-calendar-months { color: var(--color-muted); font-size: .73rem; }
 .profile-calendar-months span { display: block; inline-size: max-content; padding-block-end: .24rem; }
-.profile-calendar-weekday { align-items: center; }
-.profile-calendar [role="rowheader"] { color: var(--color-muted); font-size: .71rem; white-space: nowrap; }
+.profile-calendar-weekday { align-items: center; grid-template-rows: var(--day-size); }
+.profile-calendar [role="rowheader"] { color: var(--color-muted); font-size: .69rem; line-height: 1; white-space: nowrap; }
 .profile-day {
   aspect-ratio: 1;
   border-radius: .17rem;
@@ -142,6 +143,6 @@
 .profile-recent .cover { border-radius: .32rem; }
 .profile-recent .cover > span { font-size: .52rem; }
 .profile-recent-copy { display: grid; overflow-wrap: anywhere; }
-.profile-recent-copy strong { font-size: .88rem; font-weight: 620; }
+.profile-recent-copy strong { font-size: .88rem; font-weight: 550; }
 .profile-recent-copy time, .profile-recent-duration { color: var(--color-muted); font-size: .75rem; }
 .profile-recent-duration { text-align: end; max-inline-size: 6.5rem; }

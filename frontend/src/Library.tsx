@@ -268,7 +268,7 @@ export function Library({ visible, request }: { visible: boolean; request?: Libr
               {categories.map(([id, label]) => <button type="button" key={id} aria-pressed={category === id}
                 onClick={() => setCategory(id)}>{label}</button>)}
             </div>
-            <select id="work-sort" aria-label="排序" name="sort" value={sort}
+            <select className="compact-select" id="work-sort" aria-label="排序" name="sort" value={sort}
               onChange={(event) => {
                 const order = event.target.value;
                 setSort(order === "played" || order === "title" ? order : "recent");

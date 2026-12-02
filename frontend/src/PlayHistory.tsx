@@ -3,7 +3,7 @@ import { App as Native } from "../bindings/github.com/yumestk/shionari";
 import type { PlayHistory as History } from "../bindings/github.com/yumestk/shionari/internal/library";
 import { problem } from "./WorkForm";
 
-import { duration, playDate } from "./playFormat";
+import { duration, playDate, recentPlayDate } from "./playFormat";
 
 const endings: Record<string, string> = {
   job_empty: "正常退出",
@@ -56,7 +56,7 @@ export function PlayHistory({ history, error, running, clockUnavailable }: {
         </>}
         <dt>累计已结算</dt><dd>{duration(history.settledMs)}</dd>
         <dt>首次游玩</dt><dd>{history.firstPlayedAtUtcMs == null ? "暂无" : playDate(history.firstPlayedAtUtcMs)}</dd>
-        <dt>最近游玩</dt><dd>{history.lastPlayedAtUtcMs == null ? "暂无" : playDate(history.lastPlayedAtUtcMs)}</dd>
+        <dt>最近游玩</dt><dd>{history.lastPlayedAtUtcMs == null ? "暂无" : recentPlayDate(history.lastPlayedAtUtcMs)}</dd>
       </dl>
       {settled.length === 0 ? <p>暂无已结算会话。</p> :
         <ul className="history-list">{settled.map((session) => <li key={session.id}>

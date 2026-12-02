@@ -77,7 +77,7 @@
   align-items: flex-start;
   gap: var(--cover-gap);
   margin: 0;
-  padding: 1.25rem var(--page-gutter) clamp(2rem, 7vh, 5rem);
+  padding: 1.25rem var(--page-gutter) calc(var(--cover-width) * .48 + .85rem);
   overflow-x: auto;
   scrollbar-width: thin;
   scrollbar-color: var(--color-control) transparent;
@@ -133,5 +133,4 @@
 @media (max-height: 585px) {
   .home { --cover-width: clamp(4.75rem, 10vw, 7.75rem); }
   .home-hero { min-block-size: 0; padding-block: 1.1rem; }
-  .cover-rail { padding-block-end: 2.4rem; }
 }

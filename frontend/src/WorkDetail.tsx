@@ -3,7 +3,7 @@ import type { WorkSummary } from "../bindings/github.com/yumestk/shionari/intern
 import { Backdrop } from "./Backdrop";
 import { VNDBFields } from "./ImportView";
 import { progressLabels } from "./catalog";
-import { duration } from "./playFormat";
+import { summaryDuration } from "./playDisplay";
 import { PlayHistory, usePlayHistory } from "./PlayHistory";
 import { Cover } from "./visual";
 
@@ -37,7 +37,7 @@ export function WorkDetail({ work, busy, running, clockUnavailable, back, edit, 
             <button type="button" className="library-quiet" aria-pressed={work.favorite} disabled={busy} onClick={favorite}>
               {work.favorite ? "已收藏" : "收藏"}
             </button>
-            <span>累计游玩 <strong>{history ? duration(history.settledMs) : error ? "读取失败" : "读取中"}</strong></span>
+            <span>累计游玩 <strong>{history ? summaryDuration(history.settledMs) : error ? "读取失败" : "读取中"}</strong></span>
           </div>
         </div>
       </div>

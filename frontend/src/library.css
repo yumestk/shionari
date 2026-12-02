@@ -26,10 +26,10 @@
 .library-search .primary-button { min-block-size: 2.35rem; padding-inline: var(--space-4); }
 .library-filters { margin-block: var(--space-4) var(--space-5); }
 .library-filters .categories { margin: 0; }
-.library-filters :is(button, select) { border-radius: var(--radius-pill); }
+.library-filters button { border-radius: var(--radius-pill); }
 .library-filters button { padding-inline: var(--space-3); border-color: transparent; background-color: transparent; }
 .library-filters [aria-pressed="true"] { background-color: var(--color-control); box-shadow: 0 0 14px rgb(125 168 224 / 26%); }
-.library-filters button:hover, .library-filters select:hover { border-color: var(--color-border); }
+.library-filters button:hover { border-color: var(--color-border); }
 
 .work-grid {
   grid-template-columns: repeat(auto-fill, minmax(min(100%, clamp(7.5rem, 9vw, 9rem)), 1fr));
