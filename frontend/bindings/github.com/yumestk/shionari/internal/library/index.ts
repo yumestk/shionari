@@ -4,6 +4,10 @@
 export type {
     PlayHistory,
     PlaySession,
+    Profile,
+    ProfileDay,
+    ProfileDayWork,
+    ProfileRecent,
     VNDBMetadata,
     WorkInput,
     WorkSummary

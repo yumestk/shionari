@@ -13,8 +13,9 @@ import (
 )
 
 type Library struct {
-	db      *sql.DB
-	dataDir string
+	db            *sql.DB
+	dataDir       string
+	onPlaySettled func()
 }
 
 func New(db *sql.DB, dataDir string) *Library {

@@ -18,3 +18,8 @@ export const ImportExeDrop = "import:exe-drop";
  */
 export const LaunchChanged = "launch:changed";
 
+/**
+ * Name of the custom event "profile:changed".
+ */
+export const ProfileChanged = "profile:changed";
+

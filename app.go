@@ -7,6 +7,8 @@ import (
 	"net/http"
 	"runtime"
 	"strings"
+	"time"
+	_ "time/tzdata"
 
 	"github.com/wailsapp/wails/v3/pkg/application"
 	"github.com/yumestk/shionari/internal/launch"
@@ -33,6 +35,9 @@ func (app *App) CreateWork(ctx context.Context, input library.WorkInput) (librar
 		return library.WorkSummary{}, unavailableAtStartup()
 	}
 	work, err := app.library.Create(ctx, input)
+	if err == nil {
+		app.profileChanged()
+	}
 	return work, operationError(err, "无法保存作品，请检查本地数据库后重试。")
 }
 
@@ -60,11 +65,35 @@ func (app *App) GetPlayHistory(ctx context.Context, id string) (library.PlayHist
 	return history, operationError(err, "无法读取游玩记录。")
 }
 
+func (app *App) GetProfile(ctx context.Context, year int, timeZone string) (library.Profile, error) {
+	if app.library == nil {
+		return library.Profile{}, unavailableAtStartup()
+	}
+	zone, err := time.LoadLocation(timeZone)
+	if timeZone == "" {
+		zone = time.Local
+	}
+	if err != nil {
+		return library.Profile{}, appError{Code: "INVALID_TIME_ZONE", Message: "无法识别系统时区，请检查时区设置后重试。"}
+	}
+	profile, err := app.library.Profile(ctx, year, zone, time.Now())
+	return profile, operationError(err, "无法读取个人档案，请重试。")
+}
+
+func (app *App) profileChanged() {
+	if app.window != nil {
+		app.window.EmitEvent("profile:changed", true)
+	}
+}
+
 func (app *App) UpdateWork(ctx context.Context, id string, input library.WorkInput) (library.WorkSummary, error) {
 	if app.library == nil {
 		return library.WorkSummary{}, unavailableAtStartup()
 	}
 	work, err := app.library.Update(ctx, id, input)
+	if err == nil {
+		app.profileChanged()
+	}
 	return work, operationError(err, "无法保存作品，请检查本地数据库后重试。")
 }
 
@@ -80,7 +109,11 @@ func (app *App) DeleteWork(ctx context.Context, id string) error {
 	if app.library == nil {
 		return unavailableAtStartup()
 	}
-	return operationError(app.library.Delete(ctx, id), "无法删除作品，请重试。")
+	err := app.library.Delete(ctx, id)
+	if err == nil {
+		app.profileChanged()
+	}
+	return operationError(err, "无法删除作品，请重试。")
 }
 
 func (app *App) ChooseCover(ctx context.Context, id string) (*library.WorkSummary, error) {

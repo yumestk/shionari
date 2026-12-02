@@ -98,13 +98,14 @@ func (l *Library) ReleaseLaunch(ctx context.Context, token string) error {
 		return err
 	}
 	defer tx.Rollback()
-	if err := finishPlay(ctx, tx, token, PlaySettlement{Reason: PlayInterrupted}); err != nil {
+	settled, err := finishPlay(ctx, tx, token, PlaySettlement{Reason: PlayInterrupted})
+	if err != nil {
 		return err
 	}
 	if _, err := tx.ExecContext(ctx, `DELETE FROM launches WHERE token=?`, token); err != nil {
 		return err
 	}
-	return tx.Commit()
+	return l.commitPlayChange(tx, settled)
 }
 
 func (l *Library) Launches(ctx context.Context) ([]Launch, error) {
@@ -142,10 +143,11 @@ func (l *Library) ReleaseObservedLaunch(ctx context.Context, run Launch, end Pla
 		return err
 	}
 	defer tx.Rollback()
-	if err := endAndDeleteLaunch(ctx, tx, run, end); err != nil {
+	settled, err := endAndDeleteLaunch(ctx, tx, run, end)
+	if err != nil {
 		return err
 	}
-	return tx.Commit()
+	return l.commitPlayChange(tx, settled)
 }
 
 // CheckAndReleaseLaunch serializes the final read, non-mutating OS checks and deletion
@@ -171,25 +173,27 @@ func (l *Library) CheckAndReleaseLaunch(ctx context.Context, workID string, chec
 	if err != nil {
 		return err
 	}
-	if err := endAndDeleteLaunch(ctx, tx, run, end); err != nil {
+	settled, err := endAndDeleteLaunch(ctx, tx, run, end)
+	if err != nil {
 		return err
 	}
-	return tx.Commit()
+	return l.commitPlayChange(tx, settled)
 }
 
-func endAndDeleteLaunch(ctx context.Context, tx *sql.Tx, run Launch, end PlaySettlement) error {
-	if err := finishPlay(ctx, tx, run.Token, end); err != nil {
-		return err
+func endAndDeleteLaunch(ctx context.Context, tx *sql.Tx, run Launch, end PlaySettlement) (bool, error) {
+	settled, err := finishPlay(ctx, tx, run.Token, end)
+	if err != nil {
+		return false, err
 	}
 	result, err := tx.ExecContext(ctx, `DELETE FROM launches
 		WHERE work_id=? AND token=? AND phase=? AND owner_pid=? AND owner_created=? AND root_pid=? AND root_created=?`,
 		run.WorkID, run.Token, run.Phase, run.Owner.PID, run.Owner.Created, run.Root.PID, run.Root.Created)
 	if err != nil {
-		return err
+		return false, err
 	}
 	changed, err := result.RowsAffected()
 	if err == nil && changed == 0 {
-		return ErrLaunchChanged
+		return false, ErrLaunchChanged
 	}
-	return err
+	return settled, err
 }

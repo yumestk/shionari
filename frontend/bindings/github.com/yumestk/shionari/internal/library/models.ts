@@ -18,6 +18,40 @@ export interface PlaySession {
     "creditedMs": number;
 }
 
+export interface Profile {
+    "year": number;
+    "currentYear": number;
+    "today": string;
+    "years": number[] | null;
+    "workCount": number;
+    "completedCount": number;
+    "settledMs": number;
+    "activeDays": number;
+    "days": ProfileDay[] | null;
+    "recent": ProfileRecent[] | null;
+}
+
+export interface ProfileDay {
+    "date": string;
+    "creditedMs": number;
+    "works": ProfileDayWork[] | null;
+}
+
+export interface ProfileDayWork {
+    "workId": string;
+    "title": string;
+    "creditedMs": number;
+}
+
+export interface ProfileRecent {
+    "sessionId": string;
+    "workId": string;
+    "title": string;
+    "coverRef": string | null;
+    "confirmedAtUtcMs": number;
+    "creditedMs": number;
+}
+
 export interface VNDBMetadata {
     "id": string;
     "originalTitle": string;

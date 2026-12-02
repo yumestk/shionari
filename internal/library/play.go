@@ -50,6 +50,21 @@ type PlayHistory struct {
 	FirstPlayedAtUtcMs *int64        `json:"firstPlayedAtUtcMs"`
 }
 
+// SetPlaySettlementListener is called before starting the launch service.
+func (l *Library) SetPlaySettlementListener(listener func()) {
+	l.onPlaySettled = listener
+}
+
+func (l *Library) commitPlayChange(tx *sql.Tx, settled bool) error {
+	if err := tx.Commit(); err != nil {
+		return err
+	}
+	if settled && l.onPlaySettled != nil {
+		l.onPlaySettled()
+	}
+	return nil
+}
+
 // SyncPlay claims only a still-running reservation. When identity cannot be
 // verified as dead, an existing owner retains its write rights.
 func (l *Library) SyncPlay(ctx context.Context, run Launch, candidate PlayOwner, observe func() (int64, bool), dead func(ProcessIdentity) bool) (bool, error) {
@@ -70,13 +85,15 @@ func (l *Library) SyncPlay(ctx context.Context, run Launch, candidate PlayOwner,
 	err = tx.QueryRowContext(ctx, `SELECT id, owner_pid, owner_created FROM play_sessions
 		WHERE work_id=? AND launch_token=? AND closed_at_utc_ms IS NULL`, run.WorkID, run.Token).
 		Scan(&owner.ID, &owner.PID, &owner.Created)
+	var settled bool
 	switch {
 	case err == nil && owner == candidate && observe != nil:
 		// Also handles a previous INSERT whose commit result was uncertain.
 		_, active := observe()
 		return active, nil
 	case err == nil && (owner == candidate || dead(owner.ProcessIdentity)):
-		if err := finishPlay(ctx, tx, owner.Token, PlaySettlement{Reason: PlayInterrupted}); err != nil {
+		settled, err = finishPlay(ctx, tx, owner.Token, PlaySettlement{Reason: PlayInterrupted})
+		if err != nil {
 			return false, err
 		}
 	case err == nil:
@@ -85,11 +102,11 @@ func (l *Library) SyncPlay(ctx context.Context, run Launch, candidate PlayOwner,
 		return false, err
 	}
 	if observe == nil || run.Phase != "running" {
-		return false, tx.Commit()
+		return false, l.commitPlayChange(tx, settled)
 	}
 	at, active := observe()
 	if !active {
-		return false, tx.Commit()
+		return false, l.commitPlayChange(tx, settled)
 	}
 	_, err = tx.ExecContext(ctx, `INSERT INTO play_sessions
 		(id,work_id,launch_token,owner_pid,owner_created,started_at_utc_ms,last_confirmed_at_utc_ms)
@@ -97,7 +114,7 @@ func (l *Library) SyncPlay(ctx context.Context, run Launch, candidate PlayOwner,
 	if err != nil {
 		return false, err
 	}
-	if err := tx.Commit(); err != nil {
+	if err := l.commitPlayChange(tx, settled); err != nil {
 		return false, err
 	}
 	return true, nil
@@ -155,25 +172,29 @@ func (l *Library) CloseOwnedPlay(ctx context.Context, owner PlayOwner, reason st
 			return err
 		}
 	}
-	_, err = tx.ExecContext(ctx, `UPDATE play_sessions SET closed_at_utc_ms=COALESCE(?,last_confirmed_at_utc_ms),end_reason=?
+	result, err := tx.ExecContext(ctx, `UPDATE play_sessions SET closed_at_utc_ms=COALESCE(?,last_confirmed_at_utc_ms),end_reason=?
 		WHERE id=? AND launch_token=? AND owner_pid=? AND owner_created=? AND closed_at_utc_ms IS NULL`,
 		at, reason, owner.ID, owner.Token, owner.PID, owner.Created)
 	if err != nil {
 		return err
 	}
-	return tx.Commit()
+	changed, err := result.RowsAffected()
+	if err != nil {
+		return err
+	}
+	return l.commitPlayChange(tx, changed > 0)
 }
 
-func finishPlay(ctx context.Context, tx *sql.Tx, token string, end PlaySettlement) error {
+func finishPlay(ctx context.Context, tx *sql.Tx, token string, end PlaySettlement) (bool, error) {
 	if end.Reason == PlayJobEmpty && end.OwnerGone != nil {
 		var owner ProcessIdentity
 		err := tx.QueryRowContext(ctx, `SELECT owner_pid,owner_created FROM play_sessions
 			WHERE launch_token=? AND closed_at_utc_ms IS NULL`, token).Scan(&owner.PID, &owner.Created)
 		if errors.Is(err, sql.ErrNoRows) {
-			return nil
+			return false, nil
 		}
 		if err != nil {
-			return err
+			return false, err
 		}
 		if end.OwnerGone(owner) {
 			// The game's zero observation cannot extend the dead owner's session.
@@ -182,12 +203,16 @@ func finishPlay(ctx context.Context, tx *sql.Tx, token string, end PlaySettlemen
 	}
 	if end.Point != nil && end.Point.Token == token && end.Reason == PlayJobEmpty {
 		if _, err := savePlay(ctx, tx, *end.Point); err != nil {
-			return err
+			return false, err
 		}
 	}
-	_, err := tx.ExecContext(ctx, `UPDATE play_sessions SET closed_at_utc_ms=COALESCE(?,last_confirmed_at_utc_ms),end_reason=?
+	result, err := tx.ExecContext(ctx, `UPDATE play_sessions SET closed_at_utc_ms=COALESCE(?,last_confirmed_at_utc_ms),end_reason=?
 		WHERE launch_token=? AND closed_at_utc_ms IS NULL`, end.At, end.Reason, token)
-	return err
+	if err != nil {
+		return false, err
+	}
+	changed, err := result.RowsAffected()
+	return changed > 0, err
 }
 
 func (l *Library) PlayHistory(ctx context.Context, workID string) (PlayHistory, error) {

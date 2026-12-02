@@ -10,6 +10,7 @@ declare module "@wailsio/runtime" {
         interface CustomEvents {
             "import:exe-drop": string[] | null;
             "launch:changed": boolean;
+            "profile:changed": boolean;
         }
     }
 }

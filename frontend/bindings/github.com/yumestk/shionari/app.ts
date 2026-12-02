@@ -43,6 +43,10 @@ export function GetPlayHistory(id: string): $CancellablePromise<library$0.PlayHi
     return $Call.ByID(3468179527, id);
 }
 
+export function GetProfile(year: number, timeZone: string): $CancellablePromise<library$0.Profile> {
+    return $Call.ByID(169949408, year, timeZone);
+}
+
 export function GetWork(id: string): $CancellablePromise<library$0.WorkSummary> {
     return $Call.ByID(1440385242, id);
 }

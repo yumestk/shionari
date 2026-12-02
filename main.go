@@ -20,6 +20,7 @@ var assets embed.FS
 
 func init() {
 	application.RegisterEvent[bool]("launch:changed")
+	application.RegisterEvent[bool]("profile:changed")
 	application.RegisterEvent[[]string]("import:exe-drop")
 }
 
@@ -78,6 +79,7 @@ func run() error {
 		}
 	})
 	if service.library != nil {
+		service.library.SetPlaySettlementListener(service.profileChanged)
 		service.runner = launch.New(service.library, func() {
 			service.window.EmitEvent("launch:changed", true)
 		})
