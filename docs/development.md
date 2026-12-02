@@ -2,7 +2,7 @@
 
 ## 开发路线 · Phase 4C 真实本地游戏验收
 
-Phase 4A 与 4B 已通过合成样本实机验收。Phase 4C 沿用通过验收的 Phase 4B 时钟修复包（源码 `0770d8680e2a46a70516192221ad17ee213d88b4`），只做普通 EXE、32 位旧游戏、Unicode 路径与汉化启动器派生子进程的真实游戏验收。清单中的结果等待 Windows QA 实测。保留 4B 真实休眠和最终删除等原有未测项。 [Phase 4B 实机复验](validation.md#phase-4b--windows-原生时钟兼容性复验) · [Phase 4C 验收清单](windows-acceptance.md#phase-4c--真实本地-galgame-兼容性验收)
+Phase 4A 与 4B 已通过合成样本实机验收。Phase 4C 延至 Phase 5 完成后的用户人工使用测试，只做普通 EXE、32 位旧游戏、Unicode 路径与汉化启动器派生子进程的真实游戏验收。清单中的结果仍待用户实测，后续每轮不要求由 Windows Codex 单独验收。保留 4B 真实休眠和最终删除等原有未测项。 [Phase 4B 实机复验](validation.md#phase-4b--windows-原生时钟兼容性复验) · [Phase 4C 验收清单](windows-acceptance.md#phase-4c--真实本地-galgame-兼容性验收)
 
 Steam AppID、协议启动及 Steam 游戏自动计时移至 v0.1 之后的独立待办。v0.1 启动配置沿用本地 EXE，维持现有生产代码和数据结构。若真实样本暴露缺陷，先记录可重现步骤、版本与进程证据，再针对具体缺陷处理。 [MVP 范围](mvp-scope.md#非目标) · [数据模型](data-model.md#phase-4a-启动占位)
 

@@ -1,10 +1,11 @@
+import { Cover } from "./visual";
 import { useEffect, useRef, useState, type FormEvent } from "react";
 import { Events } from "@wailsio/runtime";
 import { App as Native, type DuplicateWork, type EXESelection, type ImportResult } from "../bindings/github.com/yumestk/shionari";
 import type { VNDBMetadata, WorkSummary } from "../bindings/github.com/yumestk/shionari/internal/library";
 import type { Candidate, Detail } from "../bindings/github.com/yumestk/shionari/internal/vndb";
 import { LatestRequest } from "./latest";
-import { Cover, problem, WorkForm } from "./WorkForm";
+import { problem, WorkForm } from "./WorkForm";
 
 export function VNDBFields({ value }: { value: VNDBMetadata }) {
   return <>

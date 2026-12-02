@@ -49,3 +49,13 @@ export function selectWorks(works: readonly WorkSummary[], query: string, catego
     return order || newestFirst(a, b);
   });
 }
+
+export function recentWorks(works: readonly WorkSummary[]) {
+  const ranked = selectWorks(works, "", "all", "played");
+  const seen = new Set<string>();
+  return ranked.filter((work) => {
+    if (seen.has(work.id)) return false;
+    seen.add(work.id);
+    return true;
+  }).slice(0, 10);
+}

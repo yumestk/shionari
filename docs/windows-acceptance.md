@@ -61,7 +61,7 @@ Start-Process -FilePath .\wails-spike.exe -Wait
 
 ## Phase 4C · 真实本地 Galgame 兼容性验收
 
-使用已通过 Phase 4B 实机复验的 [Windows x64 时钟修复包](https://github.com/yumestk/shionari/releases/tag/phase-4b-windows-clock-fix)。用普通用户桌面会话、独立 `SHIONARI_DATA_DIR` 和自己有权运行的真实本地样本。先从资源管理器直接启动各入口，确认该样本在同一环境可正常使用并正常退出。若游戏需要写存档，使用测试槽位或有条件时使用隔离副本。报告中只记录必要的样本版本及路径特征，不提交游戏文件、存档或私人路径。
+本阶段延期至 Phase 5 完成后的用户人工使用测试，仍待验收。以届时交付的 Windows 版本为准。现有测试基线为已通过 Phase 4B 实机复验的 [Windows x64 时钟修复包](https://github.com/yumestk/shionari/releases/tag/phase-4b-windows-clock-fix)。用普通用户桌面会话、独立 `SHIONARI_DATA_DIR` 和自己有权运行的真实本地样本。先从资源管理器直接启动各入口，确认该样本在同一环境可正常使用并正常退出。若游戏需要写存档，使用测试槽位或有条件时使用隔离副本。报告中只记录必要的样本版本及路径特征，不提交游戏文件、存档或私人路径。
 
 | 样本 | 操作 | 通过条件 |
 | --- | --- | --- |

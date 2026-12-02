@@ -1,0 +1,34 @@
+:root {
+  color-scheme: only dark;
+  --color-base: #101c2c;
+  --color-deep: #0b1523;
+  --color-secondary: #172b43;
+  --color-control: #29476b;
+  --color-glow: #7da8e0;
+  --color-text: #e9eff7;
+  --color-muted: #b4c5da;
+  --color-border: #527397;
+  --color-error: #ffb6b1;
+  --color-warning: #ffdb99;
+  --color-white: #fff;
+  --space-1: .25rem;
+  --space-2: .5rem;
+  --space-3: .75rem;
+  --space-4: 1rem;
+  --space-5: 1.5rem;
+  --page-gutter: clamp(1.35rem, 4.6vw, 5.75rem);
+  --radius-control: .5rem;
+  --radius-cover: .625rem;
+  --radius-pill: 999px;
+  --font-body: system-ui, "PingFang SC", "Microsoft YaHei UI", "Hiragino Sans", "Yu Gothic UI", "Malgun Gothic", sans-serif;
+  --font-brand: Georgia, "Songti SC", SimSun, "Yu Mincho", Batang, serif;
+  --ease-ui: cubic-bezier(.2, .65, .3, 1);
+  --motion-ui: 200ms;
+  --motion-scene: 420ms;
+  --cover-ratio: 2 / 3;
+  --cover-selected-scale: 1.08;
+
+  color: var(--color-text);
+  background-color: var(--color-base);
+  font: 16px/1.5 var(--font-body);
+}

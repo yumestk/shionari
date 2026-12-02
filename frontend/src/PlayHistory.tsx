@@ -3,24 +3,7 @@ import { App as Native } from "../bindings/github.com/yumestk/shionari";
 import type { PlayHistory as History } from "../bindings/github.com/yumestk/shionari/internal/library";
 import { problem } from "./WorkForm";
 
-const dates = new Intl.DateTimeFormat("zh-Hans", { dateStyle: "medium", timeStyle: "medium" });
-type Duration = { hours: number; minutes: number; seconds: number };
-const { DurationFormat } = Intl as typeof Intl & {
-  DurationFormat?: new (locale: string, options: { style: "long" }) => { format(duration: Duration): string };
-};
-const durationFormatter = DurationFormat ? new DurationFormat("zh-Hans", { style: "long" }) : undefined;
-const secondsFormatter = new Intl.NumberFormat("zh-Hans", { style: "unit", unit: "second" });
-
-function duration(ms: number) {
-  const seconds = Math.floor(ms / 1000);
-  return durationFormatter?.format({
-    hours: Math.floor(seconds / 3600), minutes: Math.floor(seconds / 60) % 60, seconds: seconds % 60,
-  }) || secondsFormatter.format(seconds);
-}
-
-function date(ms: number) {
-  return <time dateTime={new Date(ms).toISOString()}>{dates.format(ms)}</time>;
-}
+import { duration, playDate } from "./playFormat";
 
 const endings: Record<string, string> = {
   job_empty: "正常退出",
@@ -69,11 +52,11 @@ export function PlayHistory({ workId, running, clockUnavailable }: {
           <dt>当前会话（已确认）</dt><dd>{history.current?.creditedMs ? duration(history.current.creditedMs) : "等待首次检查点"}</dd>
         </>}
         <dt>累计已结算</dt><dd>{duration(history.settledMs)}</dd>
-        <dt>最近游玩</dt><dd>{history.lastPlayedAtUtcMs == null ? "暂无" : date(history.lastPlayedAtUtcMs)}</dd>
+        <dt>最近游玩</dt><dd>{history.lastPlayedAtUtcMs == null ? "暂无" : playDate(history.lastPlayedAtUtcMs)}</dd>
       </dl>
       {settled.length === 0 ? <p>暂无已结算会话。</p> :
         <ul>{settled.map((session) => <li key={session.id}>
-          {date(session.startedAtUtcMs)} · {duration(session.creditedMs)} · {endings[session.endReason ?? ""] ?? "已结算"}
+          {playDate(session.startedAtUtcMs)} · {duration(session.creditedMs)} · {endings[session.endReason ?? ""] ?? "已结算"}
         </li>)}</ul>}
     </>}
   </section>;

@@ -11,7 +11,7 @@ play_sessions 1 ── 0..* play_spans      v5
 ```
 
 - 作品的本地 ID 为 SQLite `INTEGER PRIMARY KEY AUTOINCREMENT`。同库内删除后不会把旧 ID 分配给下一部作品，前端 ID 用字符串表示。VNDB ID 可空、可重复，用于关联外部资料。路径、标题和 VNDB ID 变化时保持本地 ID 与历史。
-- 一条记录可以没有启动配置。同一 VNDB 作品可因不同安装而有多条记录，每条独立保存自己的配置、评分和会话。
+- 一条记录可以没有启动配置。同一 VNDB 作品可因不同安装而有多条记录，每条独立保存自己的配置和会话。
 
 | 概念 | 取值 | 来源 |
 | --- | --- | --- |
@@ -79,7 +79,7 @@ CREATE TABLE launch_configs (
 
 | 表 | 建议字段与约束 |
 | --- | --- |
-| `works` | 保留首个闭环字段，按后续详情扩展增加 `rating`（可空，刻度待定）、`note TEXT` 和更新时间。 |
+| `works` | 保留首个闭环字段，个人评分和感想延期，现阶段保留现有作品字段。 |
 | `launch_configs` | v0.1 沿用 `work_id` 主键与外键及 `exe_path`。工作目录默认取 EXE 所在目录。 |
 | `play_sessions` | v5 新增，包含随机稳定文本 ID、作品外键、启动 token、所有者 PID／FILETIME、UTC 开始／最近确认／关闭时间、结束原因和检查点版本。按作品和开始时间索引查询历史。部分唯一索引保证每作品最多一个开放会话。一个 token 可对应多次会话。 |
 | `play_spans` | `session_id TEXT` 外键、`sequence INTEGER`、`start_utc_ms INTEGER`、`credited_ms INTEGER`，`(session_id, sequence)` 为主键，仅持久化有正时长的段。连续观测按相同 sequence 更新绝对毫秒值，间断后另开 sequence。作品删除时级联删除会话和时间段。 |

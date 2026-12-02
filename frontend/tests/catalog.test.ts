@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { selectWorks } from "../src/catalog.ts";
+import { recentWorks, selectWorks } from "../src/catalog.ts";
 import type { WorkSummary } from "../bindings/github.com/yumestk/shionari/internal/library/models.ts";
 
 const common = { launchPath: null, synopsis: "other", coverRef: null, vndb: null, createdAtUtcMs: 12, lastPlayedAtUtcMs: null };
@@ -33,4 +33,20 @@ test("recent play uses settled history and stable ties for unplayed works", () =
   const values = works.map((work, i) => ({ ...work, lastPlayedAtUtcMs: i < 2 ? 1700 : null }));
   assert.deepEqual(selectWorks(values, "", "all", "played").map((work) => work.id),
     [works[1].id, works[0].id, works[2].id, works[3].id]);
+});
+
+test("homepage uses played works first, fills with newest works, deduplicates IDs and caps at ten", () => {
+  const seed = works[0];
+  const added = Array.from({ length: 12 }, (_, i) => ({
+    ...seed, id: String(i + 1), createdAtUtcMs: i + 1, lastPlayedAtUtcMs: null,
+  }));
+  const played = [
+    { ...added[0], lastPlayedAtUtcMs: 501 },
+    { ...added[1], lastPlayedAtUtcMs: 500 },
+    { ...added[0], lastPlayedAtUtcMs: 499 },
+  ];
+  assert.deepEqual(recentWorks([...added, ...played]).map((work) => work.id),
+    ["1", "2", "12", "11", "10", "9", "8", "7", "6", "5"]);
+  assert.equal(recentWorks(added)[0].id, "12");
+  assert.deepEqual(recentWorks([]), []);
 });

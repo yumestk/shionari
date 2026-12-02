@@ -1,11 +1,12 @@
+import { Cover } from "./visual";
 import { useCallback, useEffect, useRef, useState } from "react";
-import { Events } from "@wailsio/runtime";
+import { useLaunchStatuses } from "./useLaunchStatuses";
 import { App as Native } from "../bindings/github.com/yumestk/shionari";
 import type { WorkInput, WorkSummary } from "../bindings/github.com/yumestk/shionari/internal/library";
 import type { ImportResult } from "../bindings/github.com/yumestk/shionari";
 import { PlayHistory } from "./PlayHistory";
 import { ImportView, VNDBFields } from "./ImportView";
-import { Cover, problem, WorkForm } from "./WorkForm";
+import { problem, WorkForm } from "./WorkForm";
 import { categories, progressLabels, selectWorks, type Category, type Sort } from "./catalog";
 
 import type { Status as LaunchStatus } from "../bindings/github.com/yumestk/shionari/internal/launch";
@@ -36,7 +37,9 @@ function LaunchControl({ state, title, start, recheck, recover, busy, detailed =
 
 type View = { kind: "grid" | "add" } | { kind: "detail" | "edit" | "associate"; id: string };
 
-export function Library({ visible }: { visible: boolean }) {
+export type LibraryRequest = { kind: "add" } | { kind: "detail" | "edit"; id: string };
+
+export function Library({ visible, request }: { visible: boolean; request?: LibraryRequest }) {
   const [list, setList] = useState<WorkSummary[]>([]);
   const [loading, setLoading] = useState(true);
   const [readError, setReadError] = useState("");
@@ -44,9 +47,7 @@ export function Library({ visible }: { visible: boolean }) {
   const [category, setCategory] = useState<Category>("all");
   const [query, setQuery] = useState("");
   const [sort, setSort] = useState<Sort>("recent");
-  const [launchStates, setLaunchStates] = useState<Record<string, LaunchStatus>>({});
-  const [launchError, setLaunchError] = useState("");
-  const launchRevision = useRef(0);
+  const { launchStates, launchError, refreshLaunches } = useLaunchStatuses(visible, sort === "played" && view.kind === "grid");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<{ message: string; field?: string }>();
   const [status, setStatus] = useState("");
@@ -56,6 +57,7 @@ export function Library({ visible }: { visible: boolean }) {
   const recoveryDialog = useRef<HTMLDialogElement>(null);
   const [target, setTarget] = useState<WorkSummary>();
   const actionInFlight = useRef(false);
+  const handledRequest = useRef<LibraryRequest | undefined>(undefined);
   const heading = useRef<HTMLHeadingElement>(null);
   const confirmation = useRef<HTMLDialogElement>(null);
   const selected = "id" in view ? list.find((work) => work.id === view.id) : undefined;
@@ -77,33 +79,17 @@ export function Library({ visible }: { visible: boolean }) {
     }
   }, []);
 
-  const refreshLaunches = useCallback(async () => {
-    const revision = ++launchRevision.current;
-    try {
-      const states = await Native.LaunchStatuses();
-      if (revision !== launchRevision.current) return;
-      setLaunchStates(Object.fromEntries((states ?? []).map((state) => [state.workId, state])));
-      setLaunchError("");
-    } catch (failure) {
-      if (revision !== launchRevision.current) return;
-      setLaunchError(problem(failure, "无法读取游戏运行状态，请重试。").message);
-    }
-  }, []);
-
   useEffect(() => { void reload(); }, [reload]);
-  useEffect(() => {
-    const off = Events.On("launch:changed", () => void refreshLaunches());
-    return () => { off(); launchRevision.current += 1; };
-  }, [refreshLaunches]);
   useEffect(() => {
     if (visible) void refreshLaunches();
   }, [list, visible, refreshLaunches]);
   useEffect(() => {
-    if (!visible || view.kind !== "grid" || sort !== "played") return;
-    void refreshLaunches();
-    const timer = window.setInterval(() => void refreshLaunches(), 5000);
-    return () => window.clearInterval(timer);
-  }, [visible, view.kind, sort, refreshLaunches]);
+    if (!visible || !request || request === handledRequest.current || busy) return;
+    handledRequest.current = request;
+    if (request.kind === "add") show(request);
+    else open(request.id, request.kind);
+  }, [request, visible, busy]);
+
   useEffect(() => {
     if (visible) heading.current?.focus();
   }, [view.kind, selected?.id, visible]);

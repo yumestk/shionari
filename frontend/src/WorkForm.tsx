@@ -11,17 +11,6 @@ export function problem(error: unknown, fallback: string) {
   return { message: fallback };
 }
 
-export function Cover({ reference, lazy = false }: { reference: string | null; lazy?: boolean }) {
-  const [broken, setBroken] = useState<string | null>(null);
-  return (
-    <span className="cover">
-      {reference && reference !== broken ? (
-        <img src={`/${reference}`} alt="" loading={lazy ? "lazy" : "eager"} onError={() => setBroken(reference)} />
-      ) : <span>无封面</span>}
-    </span>
-  );
-}
-
 export function WorkForm({ work, busy, error, save, cancel, children, saveLabel, cancelLabel, pathChanged, pathLocked }: {
   work?: Partial<WorkInput>;
   children?: ReactNode;

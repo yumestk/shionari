@@ -69,7 +69,7 @@ func run() error {
 		URL:              "/",
 		EnableFileDrop:   true,
 		BackgroundType:   application.BackgroundTypeSolid,
-		BackgroundColour: application.NewRGB(255, 255, 255), // Match the CSS page background.
+		BackgroundColour: application.NewRGB(16, 28, 44), // Match the CSS page background.
 	})
 	service.window.OnWindowEvent(events.Common.WindowFilesDropped, func(event *application.WindowEvent) {
 		drop := event.Context().DropTargetDetails()
