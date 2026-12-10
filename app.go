@@ -2,11 +2,13 @@ package main
 
 import (
 	"context"
+	"database/sql"
 	"errors"
 	"log"
 	"net/http"
 	"runtime"
 	"strings"
+	"sync/atomic"
 	"time"
 	_ "time/tzdata"
 
@@ -17,10 +19,14 @@ import (
 )
 
 type App struct {
-	runner  *launch.Service
-	library *library.Library
-	kana    *vndb.Client
-	window  *application.WebviewWindow
+	db                     *sql.DB
+	dataDir                string
+	appearanceCloseArmed   atomic.Bool
+	appearanceCloseAllowed atomic.Bool
+	runner                 *launch.Service
+	library                *library.Library
+	kana                   *vndb.Client
+	window                 *application.WebviewWindow
 }
 
 type appError struct {

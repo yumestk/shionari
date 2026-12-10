@@ -93,10 +93,8 @@ button, :is(button, input, textarea, select):disabled { background-color: var(--
   background: var(--color-text);
   opacity: .72;
 }
-@media (prefers-reduced-motion: no-preference) {
-  .primary-button, .app-header nav button {
-    transition: background-color var(--motion-ui) var(--ease-ui), color var(--motion-ui) var(--ease-ui);
-  }
+.primary-button, .app-header nav button {
+  transition: background-color var(--motion-ui) var(--ease-ui), color var(--motion-ui) var(--ease-ui);
 }
 
 :is(button, input, textarea, select):disabled { color: var(--color-muted); }

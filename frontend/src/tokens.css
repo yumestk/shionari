@@ -37,3 +37,17 @@
   background-color: var(--color-base);
   font: 16px/1.5 var(--font-body);
 }
+
+.app-shell[data-motion="off"] {
+  --motion-ui: 0ms;
+  --backdrop-animation: none;
+  --cover-selected-scale: 1;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .app-shell[data-motion="system"] {
+    --motion-ui: 0ms;
+    --backdrop-animation: none;
+    --cover-selected-scale: 1;
+  }
+}

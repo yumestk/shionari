@@ -7,6 +7,28 @@ import * as exe$0 from "./internal/exe/models.js";
 // eslint-disable-next-line @typescript-eslint/ban-ts-comment
 // @ts-ignore: Unused imports
 import * as library$0 from "./internal/library/models.js";
+// eslint-disable-next-line @typescript-eslint/ban-ts-comment
+// @ts-ignore: Unused imports
+import * as storage$0 from "./internal/storage/models.js";
+
+export interface AppDetails {
+    "version": string;
+    "dataDir": string;
+}
+
+/**
+ * Use pointers so a missing blur value is distinguishable from 0%.
+ */
+export interface AppearanceInput {
+    "blur": number | null;
+    "brightness": number | null;
+    "motion": string | null;
+}
+
+export interface AppearanceSettings {
+    "preferences": storage$0.Appearance;
+    "defaults": storage$0.Appearance;
+}
 
 export interface DuplicateWork {
     "id": string;

@@ -92,7 +92,7 @@
   background: linear-gradient(0deg, var(--color-base), transparent 58%),
     linear-gradient(90deg, rgb(16 28 44 / 99%), rgb(16 28 44 / 78%) 41%, rgb(16 28 44 / 8%) 100%);
 }
-.backdrop-frame.backdrop-sharp img { filter: none; }
+.backdrop-frame.backdrop-sharp img { filter: blur(var(--sharp-blur, 0px)) brightness(var(--background-brightness, 1)); }
 .detail-intro {
   display: grid;
   grid-template-columns: clamp(8rem, 16vw, 14rem) minmax(0, 1fr);
@@ -141,9 +141,7 @@
 @media (hover: none) {
   .card-actions { opacity: 1; pointer-events: auto; }
 }
-@media (prefers-reduced-motion: no-preference) {
-  .card-actions { transition: opacity var(--motion-ui) var(--ease-ui); }
-}
+.card-actions { transition: opacity var(--motion-ui) var(--ease-ui); }
 @media (max-width: 720px) {
   .detail-intro { grid-template-columns: minmax(4rem, 6rem) minmax(0, 1fr); gap: var(--space-3); align-items: start; }
   .detail-lede h2 { font-size: clamp(1.55rem, 6vw, 2.1rem); }

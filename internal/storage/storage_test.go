@@ -107,7 +107,7 @@ func TestUpgradePhase2Database(t *testing.T) {
 		t.Fatal(before)
 	}
 	var version int
-	if err := db.QueryRow("PRAGMA user_version").Scan(&version); err != nil || version != 6 {
+	if err := db.QueryRow("PRAGMA user_version").Scan(&version); err != nil || version != 7 {
 		t.Fatalf("version = %d, %v", version, err)
 	}
 }
@@ -146,7 +146,7 @@ func TestUpgradePhase3Database(t *testing.T) {
 	if err := db.QueryRow("SELECT COUNT(*) FROM launches").Scan(&count); err != nil || count != 0 {
 		t.Fatalf("launches = %d %v", count, err)
 	}
-	if err := db.QueryRow("PRAGMA user_version").Scan(&version); err != nil || version != 6 {
+	if err := db.QueryRow("PRAGMA user_version").Scan(&version); err != nil || version != 7 {
 		t.Fatalf("version = %d %v", version, err)
 	}
 }
@@ -212,7 +212,7 @@ func TestUpgradePhase5Background(t *testing.T) {
 	var version, credit int
 	var title, cover, id string
 	var background *string
-	if err := db.QueryRow("PRAGMA user_version").Scan(&version); err != nil || version != 6 {
+	if err := db.QueryRow("PRAGMA user_version").Scan(&version); err != nil || version != 7 {
 		t.Fatal(version, err)
 	}
 	err = db.QueryRow(`SELECT title,cover_ref,vndb_id,background_ref,credited_ms FROM works

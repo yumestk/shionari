@@ -8,6 +8,7 @@ import type { Events } from "@wailsio/runtime";
 declare module "@wailsio/runtime" {
     namespace Events {
         interface CustomEvents {
+            "appearance:flush": boolean;
             "import:exe-drop": string[] | null;
             "launch:changed": boolean;
             "profile:changed": boolean;

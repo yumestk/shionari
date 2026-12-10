@@ -27,7 +27,8 @@
   block-size: 100%;
   object-fit: cover;
   object-position: 58% 46%;
-  filter: blur(clamp(6px, .75vw, 15px)) saturate(.84);
+  filter: blur(calc(clamp(6px, .75vw, 15px) * var(--cover-blur-factor, 1)))
+    saturate(.84) brightness(var(--background-brightness, 1));
   transform: scale(1.04);
 }
 .backdrop-shade {
@@ -120,13 +121,13 @@
   pointer-events: none;
   user-select: none;
 }
-@media (prefers-reduced-motion: no-preference) {
-  .backdrop-frame:nth-last-child(2) { animation: scene-in var(--motion-scene) var(--ease-ui); }
-  .rail-option, .rail-option .cover {
-    transition: opacity var(--motion-ui) var(--ease-ui), transform var(--motion-ui) var(--ease-ui);
-  }
-  @keyframes scene-in { from { opacity: 0; } to { opacity: 1; } }
+.backdrop-frame:nth-last-child(2) {
+  animation: var(--backdrop-animation, scene-in var(--motion-scene) var(--ease-ui));
 }
+.rail-option, .rail-option .cover {
+  transition: opacity var(--motion-ui) var(--ease-ui), transform var(--motion-ui) var(--ease-ui);
+}
+@keyframes scene-in { from { opacity: 0; } to { opacity: 1; } }
 @media (max-width: 645px) {
   .home { min-block-size: calc(100dvh - 6.25rem); }
 }

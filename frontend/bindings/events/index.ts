@@ -9,6 +9,11 @@ import type {} from "../github.com/wailsapp/wails/v3/internal/eventdata.js";
 import "../github.com/wailsapp/wails/v3/internal/eventcreate.js";
 
 /**
+ * Name of the custom event "appearance:flush".
+ */
+export const AppearanceFlush = "appearance:flush";
+
+/**
  * Name of the custom event "import:exe-drop".
  */
 export const ImportExeDrop = "import:exe-drop";

@@ -31,12 +31,28 @@ export function ChooseEXE(): $CancellablePromise<$models.EXESelection | null> {
     return $Call.ByID(1213589848);
 }
 
+export function CopyDataDirectory(): $CancellablePromise<void> {
+    return $Call.ByID(2204661503);
+}
+
 export function CreateWork(input: library$0.WorkInput): $CancellablePromise<library$0.WorkSummary> {
     return $Call.ByID(1621868736, input);
 }
 
 export function DeleteWork(id: string): $CancellablePromise<void> {
     return $Call.ByID(1362830759, id);
+}
+
+export function FinishAppearanceClose(): $CancellablePromise<void> {
+    return $Call.ByID(67306756);
+}
+
+export function GetAppDetails(): $CancellablePromise<$models.AppDetails> {
+    return $Call.ByID(140050248);
+}
+
+export function GetAppearance(): $CancellablePromise<$models.AppearanceSettings> {
+    return $Call.ByID(3469612837);
 }
 
 export function GetPlayHistory(id: string): $CancellablePromise<library$0.PlayHistory> {
@@ -71,6 +87,14 @@ export function LookupVNDB(id: string): $CancellablePromise<vndb$0.Detail> {
     return $Call.ByID(3558235781, id);
 }
 
+export function OpenAboutLink(link: string): $CancellablePromise<void> {
+    return $Call.ByID(1527041682, link);
+}
+
+export function OpenDataDirectory(): $CancellablePromise<void> {
+    return $Call.ByID(992001628);
+}
+
 export function RecoverLaunch(id: string, expected: string, confirmed: boolean, restarted: boolean): $CancellablePromise<string> {
     return $Call.ByID(2456995852, id, expected, confirmed, restarted);
 }
@@ -81,6 +105,10 @@ export function RemoveBackground(id: string): $CancellablePromise<library$0.Work
 
 export function RemoveCover(id: string): $CancellablePromise<library$0.WorkSummary> {
     return $Call.ByID(528557408, id);
+}
+
+export function SaveAppearance(input: $models.AppearanceInput): $CancellablePromise<void> {
+    return $Call.ByID(2592400194, input);
 }
 
 export function SaveImport(input: library$0.WorkInput, ticket: string, downloadCover: boolean, allowDuplicate: boolean): $CancellablePromise<$models.ImportResult> {

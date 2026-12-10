@@ -7,6 +7,9 @@ export {
 };
 
 export type {
+    AppDetails,
+    AppearanceInput,
+    AppearanceSettings,
     DuplicateWork,
     EXESelection,
     ImportResult

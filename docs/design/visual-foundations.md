@@ -96,3 +96,20 @@
 - [日期详情](phase5e/date-detail.jpg)
 - [空历史](phase5e/empty.jpg)
 - [首页小窗封面与倒影](phase5e/home-compact.jpg)
+
+## Phase 6A 设置
+
+设置页延续深蓝灰色、细边框、柔和选中状态、品牌和原生窗口装饰。正常窗口使用左侧分类与右侧内容，窄窗允许分类换行及控件纵向排列。外观预览复用 Phase 5D 原创风景。
+
+| 参数 | 渲染映射 |
+| --- | --- |
+| 模糊 | 封面背景的 Phase 5 响应式模糊半径（6–15 px）乘以 `模糊 / 50`。预览使用 `7 px × 模糊 / 50`。高清图在 0–50% 保持清晰，50–100% 平滑增加至最多 3 px。 |
+| 亮度 | 图片滤镜为 `brightness(亮度 / 70)`。默认倍率 1，文字、封面、交互控件和可读性遮罩不参与计算。 |
+| 动效 | 开启沿用 420 ms 背景淡入与 200 ms 界面过渡。关闭移除淡入与封面放大，控件立即更新。跟随系统由 `prefers-reduced-motion` 控制相同的静态样式。 |
+
+### Phase 6A 实际窗口截图
+
+- [外观](phase6a/appearance.jpg)
+- [数据管理](phase6a/data-management.jpg)
+- [关于 Shionari](phase6a/about.jpg)
+- [小窗口](phase6a/compact.jpg)

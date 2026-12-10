@@ -21,6 +21,7 @@ var assets embed.FS
 func init() {
 	application.RegisterEvent[bool]("launch:changed")
 	application.RegisterEvent[bool]("profile:changed")
+	application.RegisterEvent[bool]("appearance:flush")
 	application.RegisterEvent[[]string]("import:exe-drop")
 }
 
@@ -33,6 +34,7 @@ func main() {
 func run() error {
 	service := &App{kana: vndb.New(nil)}
 	dataDir, err := dataDirectory()
+	service.dataDir = dataDir
 	if err == nil {
 		err = os.MkdirAll(dataDir, 0700)
 	}
@@ -41,6 +43,7 @@ func run() error {
 		err = openErr
 		if err == nil {
 			defer db.Close()
+			service.db = db
 			service.library = library.New(db, dataDir)
 			if err := service.library.CleanCovers(context.Background()); err != nil {
 				log.Printf("clean managed covers: %v", err)
@@ -53,7 +56,8 @@ func run() error {
 	}
 
 	app := application.New(application.Options{
-		Name: "Shionari",
+		Name:       "Shionari",
+		ShouldQuit: service.canCloseAppearance,
 		Assets: application.AssetOptions{
 			Handler:    application.AssetFileServerFS(assets),
 			Middleware: service.assets,
@@ -71,6 +75,11 @@ func run() error {
 		EnableFileDrop:   true,
 		BackgroundType:   application.BackgroundTypeSolid,
 		BackgroundColour: application.NewRGB(16, 28, 44), // Match the CSS page background.
+	})
+	service.window.RegisterHook(events.Common.WindowClosing, func(event *application.WindowEvent) {
+		if !service.canCloseAppearance() {
+			event.Cancel()
+		}
 	})
 	service.window.OnWindowEvent(events.Common.WindowFilesDropped, func(event *application.WindowEvent) {
 		drop := event.Context().DropTargetDetails()
