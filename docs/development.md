@@ -1,6 +1,32 @@
 # macOS 主开发端交接
 
-## 当前交接 · Phase 6A 设置与应用偏好
+## 当前交接 · Phase 6B 备份与恢复
+
+源码 `db65bc4a87d55de0f3a19b428bf9d26394923521`，应用版本 `0.1.0-dev`，ZIP v1 与 SQLite Schema v7。设置 → 数据管理可创建 ZIP 或预检并完整恢复。恢复先保留可单独导入的回退 ZIP，再切换活动库。成功后退出重开。 [数据安全设计与故障测试矩阵](backup-restore.md) · [Windows 验收](windows-acceptance.md#phase-6b--备份与恢复)
+
+| 验证 | 结果 |
+| --- | --- |
+| macOS 自动化 | 全仓 Go 测试、race detector、go vet、17 项前端测试、TypeScript 与 Vite 生产构建通过。往返验证 Unicode、启动配置、VNDB、收藏及进度、媒体哈希、跨午夜已结算会话和外观。合成游戏、存档、原始图片哈希一致。并发覆盖已进入请求的排空、备份期间拒绝作品写入和启动、外观队列与独立实例争用。 |
+| 故障测试 | 注入快照、ZIP 写入与发布、解压、Schema 校验、回退快照、安装、重开、提交与清理故障。独立进程在三个确定位置被强制结束，重开分别得到旧库、旧库及新库。缺失活动数据库时拒绝启动，保留回退 ZIP。 |
+| macOS Wails 实际窗口 | 保存／取消、选择隔离位置、创建 ZIP、两级覆盖确认及取消、恢复预览与 Escape、Tab 和 Shift+Tab、修改作品和外观、三部完整替换为两部、回退 ZIP 完整性、重启后 120 秒历史及 75%／55%／关闭偏好读回。恢复后两张封面和一张高清背景哈希均匹配 ZIP。损坏 ZIP 有可见错误，原库保持。验证约 859 × 671 及 645 × 515 pt 窗口。 |
+| Windows | x64 交叉编译、目标 go vet、从独立解包目录校验三项 EXE 哈希通过。原生文件选择、覆盖与文件占用、跨进程锁、同卷提交、异常退出和回退仍为 NOT TESTED。物理断电未模拟。 |
+
+实际窗口截图采用隔离测试数据。[创建备份](design/phase6b/backup.jpg) · [恢复预览](design/phase6b/restore-preview.jpg) · [恢复成功](design/phase6b/restore-success.jpg) · [恢复出错](design/phase6b/restore-error.jpg)
+
+便携 Windows x64 验收包在开发端忽略目录 `bin/phase6b/shionari-phase6b-windows-x64.zip`。产物和测试数据均未纳入 Git。Windows 运行需要已安装的 WebView2 Runtime。
+
+| 产物 | SHA-256 |
+| --- | --- |
+| `shionari-phase6b-windows-x64.zip` | `5d84321f0b20eb1b3c85712cb64a0ff57d95ce44a5679ca93cb29928908ab897` |
+| `shionari.exe` | `dd10953915f607675eab80bf8c31046c77565a37143201217b2583a1b9b30d47` |
+| `backup.test.exe` | `fed14590c7e12ccbe39df569b197901f125adf068c23d6f3febc28475667db1f` |
+| `launch-fixture.exe` | `259c776c26f27ea9a0026a6eb7d5ed21590afae690bb81e6d2bf1337b1cd4e9e` |
+
+复建时从上述源码 checkout，在具备 Go、Node.js 及 Wails CLI v3.1.0 的构建端执行 `npm --prefix frontend ci` 和 `npm --prefix frontend run build`。按本文件「从源码复建 Windows x64」生成资源并交叉编译，生产应用使用 `-buildvcs=true`。相同目标环境下，执行 `go test -c -trimpath -o bin/windows/backup.test.exe ./internal/backup` 和 `go build -buildvcs=true -trimpath -ldflags="-s -w" -o bin/windows/launch-fixture.exe ./cmd/launch-fixture` 生成验收工具。
+
+维护前关闭使用同一目录的旧版 Shionari。恢复首启发现指针、新库或恢复记录损坏时，会显示需检查的目录，停止打开该库。旧数据代和回退快照需占用额外磁盘空间。旧版程序不识别新活动库代。此前 Phase 4C 和 Phase 5 Windows 未验收项保持原状态。
+
+## 前一轮 · Phase 6A 设置与应用偏好
 
 源码 `f288aee204b91baf2fd7af4338f7d2d22b93e799`，应用版本 `0.1.0-dev`。设置包含外观、数据管理和关于。外观使用 SQLite v7 单行偏好，和作品共享未来数据库快照。备份与恢复入口明确标为尚未开放。 [数据模型](data-model.md#phase-6a-应用外观偏好) · [设置架构](application-architecture.md#phase-6a-设置与应用偏好) · [实机截图与映射](design/visual-foundations.md#phase-6a-设置)
 
