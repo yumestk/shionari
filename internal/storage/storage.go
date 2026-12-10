@@ -35,7 +35,17 @@ var appearancePreferences string
 
 var migrations = []string{createWorks, libraryDetails, vndbMetadata, launches, playSessions, workBackground, appearancePreferences}
 
-func Open(ctx context.Context, path string) (*sql.DB, error) {
+func SchemaVersion() int { return len(migrations) }
+
+func OpenReadOnly(path string) (*sql.DB, error) {
+	return open(path, "mode=ro&_pragma=trusted_schema(0)&_pragma=busy_timeout(5000)")
+}
+
+func OpenImmutable(path string) (*sql.DB, error) {
+	return open(path, "mode=ro&immutable=1&_pragma=trusted_schema(0)")
+}
+
+func open(path, options string) (*sql.DB, error) {
 	absolute, err := filepath.Abs(path)
 	if err != nil {
 		return nil, err
@@ -47,13 +57,21 @@ func Open(ctx context.Context, path string) (*sql.DB, error) {
 	dsn := url.URL{
 		Scheme:   "file",
 		Path:     uriPath,
-		RawQuery: "_pragma=foreign_keys(1)&_pragma=busy_timeout(5000)&_txlock=immediate",
+		RawQuery: options,
 	}
 	db, err := sql.Open("sqlite", dsn.String())
 	if err != nil {
 		return nil, err
 	}
 	db.SetMaxOpenConns(1)
+	return db, nil
+}
+
+func Open(ctx context.Context, path string) (*sql.DB, error) {
+	db, err := open(path, "_pragma=foreign_keys(1)&_pragma=busy_timeout(5000)&_txlock=immediate")
+	if err != nil {
+		return nil, err
+	}
 	if err := migrate(ctx, db); err != nil {
 		db.Close()
 		return nil, fmt.Errorf("migrate database: %w", err)

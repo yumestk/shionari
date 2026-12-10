@@ -30,13 +30,19 @@ type AppearanceInput struct {
 }
 
 type AppDetails struct {
-	Version string `json:"version"`
-	DataDir string `json:"dataDir"`
+	Version      string `json:"version"`
+	DataDir      string `json:"dataDir"`
+	StartupIssue string `json:"startupIssue,omitempty"`
 }
 
 func (app *App) GetAppearance(ctx context.Context) (AppearanceSettings, error) {
+	leave, guardErr := app.dataRequest()
+	if guardErr != nil {
+		return AppearanceSettings{}, guardErr
+	}
+	defer leave()
 	if app.db == nil {
-		return AppearanceSettings{}, unavailableAtStartup()
+		return AppearanceSettings{}, app.unavailable()
 	}
 	preferences, err := storage.ReadAppearance(ctx, app.db)
 	if err == nil && app.window != nil {
@@ -47,8 +53,13 @@ func (app *App) GetAppearance(ctx context.Context) (AppearanceSettings, error) {
 }
 
 func (app *App) SaveAppearance(ctx context.Context, input AppearanceInput) error {
+	leave, guardErr := app.dataRequest()
+	if guardErr != nil {
+		return guardErr
+	}
+	defer leave()
 	if app.db == nil {
-		return unavailableAtStartup()
+		return app.unavailable()
 	}
 	if input.Blur == nil || input.Brightness == nil || input.Motion == nil {
 		return appError{Code: "INVALID_APPEARANCE", Message: "外观设置缺少必要值。"}
@@ -63,6 +74,12 @@ func (app *App) SaveAppearance(ctx context.Context, input AppearanceInput) error
 }
 
 func (app *App) canCloseAppearance() bool {
+	if app.backupBusy.Load() {
+		return false
+	}
+	if app.restartNeeded.Load() {
+		return true
+	}
 	if !app.appearanceCloseArmed.Load() || app.appearanceCloseAllowed.Load() {
 		return true
 	}
@@ -71,13 +88,14 @@ func (app *App) canCloseAppearance() bool {
 }
 
 func (app *App) FinishAppearanceClose() {
-	if app.window != nil && app.appearanceCloseAllowed.CompareAndSwap(false, true) {
+	if app.window != nil && !app.backupBusy.Load() {
+		app.appearanceCloseAllowed.Store(true)
 		app.window.Close()
 	}
 }
 
 func (app *App) GetAppDetails() AppDetails {
-	return AppDetails{Version: strings.TrimSpace(version), DataDir: app.dataDir}
+	return AppDetails{Version: strings.TrimSpace(version), DataDir: app.dataDir, StartupIssue: app.startupIssue}
 }
 
 func (app *App) OpenDataDirectory() error {

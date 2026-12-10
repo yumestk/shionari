@@ -33,6 +33,19 @@ const (
 
 var coverName = regexp.MustCompile(`^[0-9a-f]{32}-([0-9a-f]{64})\.(jpeg|png|webp)$`)
 
+// ManagedImageReference parses the only relative image reference accepted by the library.
+func ManagedImageReference(ref string) (digest, format string, ok bool) {
+	name, prefixed := strings.CutPrefix(ref, "covers/")
+	if !prefixed {
+		return "", "", false
+	}
+	parts := coverName.FindStringSubmatch(name)
+	if parts == nil {
+		return "", "", false
+	}
+	return parts[1], parts[2], true
+}
+
 func coverFile(ref string) (string, bool) {
 	name, ok := strings.CutPrefix(ref, "covers/")
 	return name, ok && coverName.MatchString(name)

@@ -3,6 +3,9 @@
 
 // eslint-disable-next-line @typescript-eslint/ban-ts-comment
 // @ts-ignore: Unused imports
+import * as backup$0 from "./internal/backup/models.js";
+// eslint-disable-next-line @typescript-eslint/ban-ts-comment
+// @ts-ignore: Unused imports
 import * as exe$0 from "./internal/exe/models.js";
 // eslint-disable-next-line @typescript-eslint/ban-ts-comment
 // @ts-ignore: Unused imports
@@ -14,6 +17,7 @@ import * as storage$0 from "./internal/storage/models.js";
 export interface AppDetails {
     "version": string;
     "dataDir": string;
+    "startupIssue"?: string;
 }
 
 /**
@@ -28,6 +32,12 @@ export interface AppearanceInput {
 export interface AppearanceSettings {
     "preferences": storage$0.Appearance;
     "defaults": storage$0.Appearance;
+}
+
+export interface BackupChoice {
+    "token": string;
+    "path": string;
+    "exists": boolean;
 }
 
 export interface DuplicateWork {
@@ -45,4 +55,10 @@ export interface ImportResult {
     "work": library$0.WorkSummary | null;
     "duplicates": DuplicateWork[] | null;
     "coverWarning": string;
+}
+
+export interface RestorePreview {
+    "token": string;
+    "manifest": backup$0.Manifest;
+    "currentWorks": number;
 }

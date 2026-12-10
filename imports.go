@@ -34,7 +34,7 @@ type ImportResult struct {
 
 func (app *App) ChooseEXE(ctx context.Context) (*EXESelection, error) {
 	if app.library == nil {
-		return nil, unavailableAtStartup()
+		return nil, app.unavailable()
 	}
 	source, err := fileSelection(runtime.GOOS, func() (string, error) {
 		return application.Get().Dialog.OpenFile().AttachToWindow(app.window).
@@ -51,8 +51,13 @@ func (app *App) ChooseEXE(ctx context.Context) (*EXESelection, error) {
 }
 
 func (app *App) InspectEXE(ctx context.Context, source string) (EXESelection, error) {
+	leave, guardErr := app.dataRequest()
+	if guardErr != nil {
+		return EXESelection{}, guardErr
+	}
+	defer leave()
 	if app.library == nil {
-		return EXESelection{}, unavailableAtStartup()
+		return EXESelection{}, app.unavailable()
 	}
 	hints, err := exe.Inspect(source, runtime.GOOS)
 	if err != nil {
@@ -89,8 +94,13 @@ func (app *App) LookupVNDB(ctx context.Context, id string) (vndb.Detail, error) 
 }
 
 func (app *App) SaveImport(ctx context.Context, input library.WorkInput, ticket string, downloadCover, allowDuplicate bool) (ImportResult, error) {
+	leave, guardErr := app.dataRequest()
+	if guardErr != nil {
+		return ImportResult{}, guardErr
+	}
+	defer leave()
 	if app.library == nil {
-		return ImportResult{}, unavailableAtStartup()
+		return ImportResult{}, app.unavailable()
 	}
 	if input.LaunchPath != nil && strings.TrimSpace(*input.LaunchPath) != "" {
 		path := *input.LaunchPath
@@ -124,8 +134,13 @@ func (app *App) SaveImport(ctx context.Context, input library.WorkInput, ticket 
 }
 
 func (app *App) LinkVNDB(ctx context.Context, id, ticket string, useTitle, useSynopsis, downloadCover bool) (ImportResult, error) {
+	leave, guardErr := app.dataRequest()
+	if guardErr != nil {
+		return ImportResult{}, guardErr
+	}
+	defer leave()
 	if app.library == nil {
-		return ImportResult{}, unavailableAtStartup()
+		return ImportResult{}, app.unavailable()
 	}
 	selected, err := app.kana.Confirmed(ticket)
 	if err != nil {

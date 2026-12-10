@@ -4,6 +4,7 @@ import { App as Native } from "../bindings/github.com/yumestk/shionari";
 import type { AppDetails } from "../bindings/github.com/yumestk/shionari/models";
 import type { Appearance } from "../bindings/github.com/yumestk/shionari/internal/storage";
 import { AppearanceWrites, type AppearanceStatus } from "./appearance";
+import { BackupPanel } from "./BackupPanel";
 import { Brand } from "./visual";
 import { problem } from "./WorkForm";
 
@@ -74,6 +75,7 @@ export function useAppearance() {
   return {
     value, defaults, closing, loadError, load, change, status, closeFailed,
     retry: () => { void writes.flush(); },
+    flush: () => writes.flush(),
     discardAndClose: () => { void Native.FinishAppearanceClose(); },
   };
 }
@@ -163,12 +165,8 @@ export function Settings({ appearance }: { appearance: ReturnType<typeof useAppe
               <button type="button" disabled={!details?.dataDir} onClick={() => void run(Native.CopyDataDirectory, "已复制目录路径。")}>复制目录路径</button>
             </div>
           </section>
-          <section className="settings-block" aria-labelledby="data-backup">
-            <h3 id="data-backup">备份与恢复</h3>
-            <p className="settings-muted">备份范围包括作品资料、启动配置、封面与自定义背景、游玩记录及应用设置。游戏本体及存档不在备份范围内。</p>
-            <div className="row settings-actions"><button type="button" disabled>创建备份</button><button type="button" disabled>从备份恢复</button></div>
-            <p className="settings-muted">备份与恢复尚未开放。</p>
-          </section>
+          {details?.startupIssue && <p role="alert">{details.startupIssue}</p>}
+          <BackupPanel disabled={!!details?.startupIssue || appearance.closing || !appearance.value} flushAppearance={appearance.flush} />
         </>}
         {section === "about" && <>
           <div className="settings-about">

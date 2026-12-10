@@ -7,6 +7,9 @@ import { Call as $Call, CancellablePromise as $CancellablePromise } from "@wails
 
 // eslint-disable-next-line @typescript-eslint/ban-ts-comment
 // @ts-ignore: Unused imports
+import * as backup$0 from "./internal/backup/models.js";
+// eslint-disable-next-line @typescript-eslint/ban-ts-comment
+// @ts-ignore: Unused imports
 import * as launch$0 from "./internal/launch/models.js";
 // eslint-disable-next-line @typescript-eslint/ban-ts-comment
 // @ts-ignore: Unused imports
@@ -19,8 +22,16 @@ import * as vndb$0 from "./internal/vndb/models.js";
 // @ts-ignore: Unused imports
 import * as $models from "./models.js";
 
+export function CancelRestore(token: string): $CancellablePromise<void> {
+    return $Call.ByID(2381516499, token);
+}
+
 export function ChooseBackground(id: string): $CancellablePromise<library$0.WorkSummary | null> {
     return $Call.ByID(1541740364, id);
+}
+
+export function ChooseBackupDestination(): $CancellablePromise<$models.BackupChoice | null> {
+    return $Call.ByID(2766749050);
 }
 
 export function ChooseCover(id: string): $CancellablePromise<library$0.WorkSummary | null> {
@@ -33,6 +44,10 @@ export function ChooseEXE(): $CancellablePromise<$models.EXESelection | null> {
 
 export function CopyDataDirectory(): $CancellablePromise<void> {
     return $Call.ByID(2204661503);
+}
+
+export function CreateBackup(token: string, overwrite: boolean): $CancellablePromise<backup$0.Result> {
+    return $Call.ByID(1454062655, token, overwrite);
 }
 
 export function CreateWork(input: library$0.WorkInput): $CancellablePromise<library$0.WorkSummary> {
@@ -91,8 +106,16 @@ export function OpenAboutLink(link: string): $CancellablePromise<void> {
     return $Call.ByID(1527041682, link);
 }
 
+export function OpenBackupLocation(): $CancellablePromise<void> {
+    return $Call.ByID(2408582084);
+}
+
 export function OpenDataDirectory(): $CancellablePromise<void> {
     return $Call.ByID(992001628);
+}
+
+export function PreviewRestore(): $CancellablePromise<$models.RestorePreview | null> {
+    return $Call.ByID(2672295559);
 }
 
 export function RecoverLaunch(id: string, expected: string, confirmed: boolean, restarted: boolean): $CancellablePromise<string> {
@@ -105,6 +128,10 @@ export function RemoveBackground(id: string): $CancellablePromise<library$0.Work
 
 export function RemoveCover(id: string): $CancellablePromise<library$0.WorkSummary> {
     return $Call.ByID(528557408, id);
+}
+
+export function RestoreBackup(token: string): $CancellablePromise<backup$0.RestoreResult> {
+    return $Call.ByID(1800244779, token);
 }
 
 export function SaveAppearance(input: $models.AppearanceInput): $CancellablePromise<void> {

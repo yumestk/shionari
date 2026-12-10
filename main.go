@@ -6,9 +6,11 @@ import (
 	"log"
 	"os"
 	"path/filepath"
+	"strings"
 
 	"github.com/wailsapp/wails/v3/pkg/application"
 	"github.com/wailsapp/wails/v3/pkg/events"
+	"github.com/yumestk/shionari/internal/backup"
 	"github.com/yumestk/shionari/internal/launch"
 	"github.com/yumestk/shionari/internal/library"
 	"github.com/yumestk/shionari/internal/storage"
@@ -33,25 +35,43 @@ func main() {
 
 func run() error {
 	service := &App{kana: vndb.New(nil)}
+	ctx := context.Background()
 	dataDir, err := dataDirectory()
 	service.dataDir = dataDir
 	if err == nil {
 		err = os.MkdirAll(dataDir, 0700)
 	}
+	var active string
 	if err == nil {
-		db, openErr := storage.Open(context.Background(), filepath.Join(dataDir, "shionari.sqlite"))
+		appLease, lockErr := backup.OpenLease(dataDir)
+		err = lockErr
+		if err == nil {
+			service.backupLease = appLease
+			defer appLease.Close()
+			active, err = appLease.ResolveActive(ctx, dataDir)
+		}
+		if err != nil {
+			service.startupIssue = err.Error() + " 数据目录：" + dataDir
+		}
+	}
+	if err == nil {
+		service.backups = backup.Store{Root: dataDir, Active: active, Version: strings.TrimSpace(version)}
+		db, openErr := storage.Open(ctx, filepath.Join(active, backup.DatabaseName))
 		err = openErr
 		if err == nil {
 			defer db.Close()
 			service.db = db
-			service.library = library.New(db, dataDir)
+			service.library = library.New(db, active)
 			if err := service.library.CleanCovers(context.Background()); err != nil {
 				log.Printf("clean managed covers: %v", err)
 			}
 		}
 	}
 	if err != nil {
-		// Keep the window available to explain the problem without exposing the local path.
+		// Keep the window available to explain the failure while leaving the library closed.
+		if service.startupIssue == "" && dataDir != "" {
+			service.startupIssue = "无法打开 Shionari 数据。请检查数据目录权限及回退备份。数据目录：" + dataDir
+		}
 		log.Printf("open Shionari data: %v", err)
 	}
 
@@ -94,6 +114,11 @@ func run() error {
 		})
 		defer service.runner.Close()
 	}
+	defer func() {
+		if err := service.clearRestore(); err != nil {
+			log.Printf("clean restore staging: %v", err)
+		}
+	}()
 	return app.Run()
 }
 

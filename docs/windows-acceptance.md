@@ -75,3 +75,31 @@ Start-Process -FilePath .\wails-spike.exe -Wait
 按 [Phase 4B 的 SQLite 只读核对](development.md#进程观察与-sqlite-只读核对)核对 token、会话与段。普通单实例可用 Stopwatch 与已确认游玩时长对照，沿用稳定观测区间约 2 秒的误差标准并记录测量起止。遇到 Windows 外层 Job、提权或外部代理导致的归属异常，记录实际现象和独立启动基线，保留首条错误；只能确认真实游戏处于现有边界时，按该边界描述，不把未确认身份当作成功归属。单一游戏可覆盖多个样本条件，各条分别核对。
 
 在 [Windows 验收记录](validation.md) 为各用例记录 PASS、FAIL 或 NOT TESTED，并附 Windows 版本、源码 SHA、样本版本和最小复现证据。合成 fixture 的既有通过结果不能代替这里的真实样本验收。
+
+## Phase 6B · 备份与恢复
+
+本节使用 [Phase 6B 开发交接](development.md#当前交接--phase-6b-备份与恢复)列出的同一源码与产物。使用已有 WebView2 Runtime 的 Windows x64 普通用户桌面会话。准备一张合成图片、独立游戏合成 fixture 及其合成存档。所有操作使用临时库和外部临时 ZIP。维护前退出使用同一库的旧版 Shionari。
+
+```powershell
+$exe = (Resolve-Path .\shionari.exe).Path
+Get-FileHash -LiteralPath $exe -Algorithm SHA256
+$qa = Join-Path $env:TEMP ('Shionari-6B-' + [guid]::NewGuid())
+New-Item -ItemType Directory -Path (Join-Path $qa '档案') -Force | Out-Null
+$game = New-Item -ItemType Directory -Path (Join-Path $qa '合成游戏') -Force
+Copy-Item -LiteralPath .\launch-fixture.exe -Destination $game.FullName
+'{"Depth":0,"Seconds":120}' | Set-Content (Join-Path $game.FullName 'fixture.json') -Encoding Ascii
+'synthetic save' | Set-Content (Join-Path $game.FullName 'save.txt') -Encoding Ascii
+$env:SHIONARI_DATA_DIR = Join-Path $qa '隔离数据'
+$first = Start-Process -FilePath $exe -PassThru
+```
+
+1. 添加两个不同进度和收藏状态的测试作品，保存 Unicode 路径、封面、高清背景及非默认外观。用合成 fixture 生成已结算会话。记录库、个人档案时长及原始图片、合成 EXE、存档的 `Get-FileHash`。保存对话框按取消，确认无新文件；再保存到 `$qa\档案`。ZIP 预期含清单、独立数据库与引用图片。用「打开备份所在目录」验证资源管理器打开正确位置。
+2. 备份目标选同名 ZIP，取消覆盖并对照原哈希。再确认覆盖。另以无共享方式打开同一目标文件，尝试写入和覆盖后检查旧 ZIP 哈希，应提示失败或不可写。操作结束释放测试句柄。
+3. 修改当前作品、设置并新增作品。打开恢复选择器先取消，打开 ZIP 看到预览后再按 Escape。核对焦点、当前作品数以及数据无变化。再次选 ZIP，确认完整替换。记下回退 ZIP，退出后用相同数据环境及 EXE 重开。对照步骤 1 的作品、图片、历史、外观和外部文件哈希。回退 ZIP 应能在另一空测试库预检并恢复至修改后的状态。
+4. 在归档目录另建损坏 ZIP（例如用文本创建扩展名为 ZIP 的文件）。应在预检被拒绝，重开后当前库完整。在原位置保存手动 ZIP 应被拒绝。缩小窗口，检查预览滚动、Tab、Escape、重复点击及失败文案。
+5. 用同一数据目录启动第二实例。两端分别请求备份／恢复，验证明确拒绝及原库可用。退出第二实例后可维护。在合成游戏仍运行时同样验证拒绝，游戏应继续运行。使用已有 Phase 4A.1 合成场景实测跟踪中断时仍拒绝，按正常恢复流程清理测试占位后才允许维护。
+6. 运行 `.\backup.test.exe -test.v`。套件中的进程退出测试只终止自行创建的隔离子进程，并覆盖安装新代、提交前与提交后三个确定时点。预期根据提交点分别读回旧、旧、新库，回退 ZIP 均可读取。记录实际退出码与输出。物理断电另行记录。
+
+合成游戏启动时会写入 `started-<Group>-0.json`。观察至少一个检查点后，从该文件读取 `Group`，在合成游戏目录创建空的 `release-<Group>`，等待窗口状态结算。无需按进程名称终止。
+
+Windows 文件占用可在隔离 ZIP 上用 `[IO.File]::Open($zip, 'Open', 'Read', 'None')` 取得句柄，并在 `finally` 调用 `Dispose()`。记录 Windows、WebView2、源码 SHA、产物哈希及实测／未测项目。启动恢复报告库损坏时，保留测试数据根，并用独立目录按备份文档验证回退 ZIP。[恢复协议](backup-restore.md#提交点与恢复)

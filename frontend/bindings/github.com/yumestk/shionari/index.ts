@@ -10,7 +10,9 @@ export type {
     AppDetails,
     AppearanceInput,
     AppearanceSettings,
+    BackupChoice,
     DuplicateWork,
     EXESelection,
-    ImportResult
+    ImportResult,
+    RestorePreview
 } from "./models.js";

@@ -8,17 +8,30 @@ import (
 	"net/http"
 	"runtime"
 	"strings"
+	"sync"
 	"sync/atomic"
 	"time"
 	_ "time/tzdata"
 
 	"github.com/wailsapp/wails/v3/pkg/application"
+	"github.com/yumestk/shionari/internal/backup"
 	"github.com/yumestk/shionari/internal/launch"
 	"github.com/yumestk/shionari/internal/library"
 	"github.com/yumestk/shionari/internal/vndb"
 )
 
 type App struct {
+	dataAccess             sync.RWMutex
+	maintaining            atomic.Bool
+	restartNeeded          atomic.Bool
+	backupBusy             atomic.Bool
+	backupFlow             sync.Mutex
+	backupLease            *backup.Lease
+	backups                backup.Store
+	backupChoice           *pendingBackup
+	restoreChoice          *pendingRestore
+	lastBackup             string
+	startupIssue           string
 	db                     *sql.DB
 	dataDir                string
 	appearanceCloseArmed   atomic.Bool
@@ -37,8 +50,13 @@ type appError struct {
 func (e appError) Error() string { return e.Message }
 
 func (app *App) CreateWork(ctx context.Context, input library.WorkInput) (library.WorkSummary, error) {
+	leave, guardErr := app.dataRequest()
+	if guardErr != nil {
+		return library.WorkSummary{}, guardErr
+	}
+	defer leave()
 	if app.library == nil {
-		return library.WorkSummary{}, unavailableAtStartup()
+		return library.WorkSummary{}, app.unavailable()
 	}
 	work, err := app.library.Create(ctx, input)
 	if err == nil {
@@ -48,32 +66,52 @@ func (app *App) CreateWork(ctx context.Context, input library.WorkInput) (librar
 }
 
 func (app *App) ListWorks(ctx context.Context) ([]library.WorkSummary, error) {
+	leave, guardErr := app.dataRequest()
+	if guardErr != nil {
+		return nil, guardErr
+	}
+	defer leave()
 	if app.library == nil {
-		return nil, unavailableAtStartup()
+		return nil, app.unavailable()
 	}
 	works, err := app.library.List(ctx)
 	return works, operationError(err, "无法读取游戏库，请重试。")
 }
 
 func (app *App) GetWork(ctx context.Context, id string) (library.WorkSummary, error) {
+	leave, guardErr := app.dataRequest()
+	if guardErr != nil {
+		return library.WorkSummary{}, guardErr
+	}
+	defer leave()
 	if app.library == nil {
-		return library.WorkSummary{}, unavailableAtStartup()
+		return library.WorkSummary{}, app.unavailable()
 	}
 	work, err := app.library.Get(ctx, id)
 	return work, operationError(err, "无法读取作品详情，请重试。")
 }
 
 func (app *App) GetPlayHistory(ctx context.Context, id string) (library.PlayHistory, error) {
+	leave, guardErr := app.dataRequest()
+	if guardErr != nil {
+		return library.PlayHistory{}, guardErr
+	}
+	defer leave()
 	if app.library == nil {
-		return library.PlayHistory{}, unavailableAtStartup()
+		return library.PlayHistory{}, app.unavailable()
 	}
 	history, err := app.library.PlayHistory(ctx, id)
 	return history, operationError(err, "无法读取游玩记录。")
 }
 
 func (app *App) GetProfile(ctx context.Context, year int, timeZone string) (library.Profile, error) {
+	leave, guardErr := app.dataRequest()
+	if guardErr != nil {
+		return library.Profile{}, guardErr
+	}
+	defer leave()
 	if app.library == nil {
-		return library.Profile{}, unavailableAtStartup()
+		return library.Profile{}, app.unavailable()
 	}
 	zone, err := time.LoadLocation(timeZone)
 	if timeZone == "" {
@@ -93,8 +131,13 @@ func (app *App) profileChanged() {
 }
 
 func (app *App) UpdateWork(ctx context.Context, id string, input library.WorkInput) (library.WorkSummary, error) {
+	leave, guardErr := app.dataRequest()
+	if guardErr != nil {
+		return library.WorkSummary{}, guardErr
+	}
+	defer leave()
 	if app.library == nil {
-		return library.WorkSummary{}, unavailableAtStartup()
+		return library.WorkSummary{}, app.unavailable()
 	}
 	work, err := app.library.Update(ctx, id, input)
 	if err == nil {
@@ -104,16 +147,26 @@ func (app *App) UpdateWork(ctx context.Context, id string, input library.WorkInp
 }
 
 func (app *App) SetFavorite(ctx context.Context, id string, favorite bool) (library.WorkSummary, error) {
+	leave, guardErr := app.dataRequest()
+	if guardErr != nil {
+		return library.WorkSummary{}, guardErr
+	}
+	defer leave()
 	if app.library == nil {
-		return library.WorkSummary{}, unavailableAtStartup()
+		return library.WorkSummary{}, app.unavailable()
 	}
 	work, err := app.library.SetFavorite(ctx, id, favorite)
 	return work, operationError(err, "无法更新收藏状态，请重试。")
 }
 
 func (app *App) DeleteWork(ctx context.Context, id string) error {
+	leave, guardErr := app.dataRequest()
+	if guardErr != nil {
+		return guardErr
+	}
+	defer leave()
 	if app.library == nil {
-		return unavailableAtStartup()
+		return app.unavailable()
 	}
 	err := app.library.Delete(ctx, id)
 	if err == nil {
@@ -134,8 +187,13 @@ func (app *App) ChooseCover(ctx context.Context, id string) (*library.WorkSummar
 }
 
 func (app *App) chooseCover(ctx context.Context, id, platform string, prompt func() (string, error)) (*library.WorkSummary, error) {
+	leave, guardErr := app.dataRequest()
+	if guardErr != nil {
+		return nil, guardErr
+	}
+	defer leave()
 	if app.library == nil {
-		return nil, unavailableAtStartup()
+		return nil, app.unavailable()
 	}
 	source, err := fileSelection(platform, prompt)
 	if err != nil || source == "" {
@@ -162,16 +220,26 @@ func fileSelection(platform string, prompt func() (string, error)) (string, erro
 }
 
 func (app *App) RemoveCover(ctx context.Context, id string) (library.WorkSummary, error) {
+	leave, guardErr := app.dataRequest()
+	if guardErr != nil {
+		return library.WorkSummary{}, guardErr
+	}
+	defer leave()
 	if app.library == nil {
-		return library.WorkSummary{}, unavailableAtStartup()
+		return library.WorkSummary{}, app.unavailable()
 	}
 	work, err := app.library.RemoveCover(ctx, id)
 	return work, operationError(err, "无法移除封面，请重试。")
 }
 
 func (app *App) ChooseBackground(ctx context.Context, id string) (*library.WorkSummary, error) {
+	leave, guardErr := app.dataRequest()
+	if guardErr != nil {
+		return nil, guardErr
+	}
+	defer leave()
 	if app.library == nil {
-		return nil, unavailableAtStartup()
+		return nil, app.unavailable()
 	}
 	source, err := fileSelection(runtime.GOOS, func() (string, error) {
 		return application.Get().Dialog.OpenFile().
@@ -192,8 +260,13 @@ func (app *App) ChooseBackground(ctx context.Context, id string) (*library.WorkS
 }
 
 func (app *App) RemoveBackground(ctx context.Context, id string) (library.WorkSummary, error) {
+	leave, guardErr := app.dataRequest()
+	if guardErr != nil {
+		return library.WorkSummary{}, guardErr
+	}
+	defer leave()
 	if app.library == nil {
-		return library.WorkSummary{}, unavailableAtStartup()
+		return library.WorkSummary{}, app.unavailable()
 	}
 	work, err := app.library.RemoveBackground(ctx, id)
 	return work, operationError(err, "无法移除背景，请重试。")
@@ -209,6 +282,12 @@ func (app *App) assets(next http.Handler) http.Handler {
 			next.ServeHTTP(w, r)
 			return
 		}
+		leave, err := app.dataRequest()
+		if err != nil {
+			http.Error(w, "library unavailable", http.StatusServiceUnavailable)
+			return
+		}
+		defer leave()
 		if app.library == nil {
 			http.NotFound(w, r)
 			return
@@ -232,6 +311,13 @@ func operationError(err error, message string) error {
 	}
 }
 
+func (app *App) unavailable() error {
+	if app.startupIssue != "" {
+		return appError{Code: "STORAGE_UNAVAILABLE", Message: app.startupIssue}
+	}
+	return unavailableAtStartup()
+}
+
 func unavailableAtStartup() error {
 	return appError{
 		Code: "STORAGE_UNAVAILABLE", Message: "无法打开本地数据库。请检查数据目录，然后重启 Shionari。",
@@ -239,16 +325,26 @@ func unavailableAtStartup() error {
 }
 
 func (app *App) LaunchStatuses(ctx context.Context) ([]launch.Status, error) {
+	leave, guardErr := app.dataRequest()
+	if guardErr != nil {
+		return nil, guardErr
+	}
+	defer leave()
 	if app.runner == nil {
-		return nil, unavailableAtStartup()
+		return nil, app.unavailable()
 	}
 	states, err := app.runner.Statuses(ctx)
 	return states, operationError(err, "无法读取游戏运行状态，请重试。")
 }
 
 func (app *App) StartGame(ctx context.Context, id string) error {
+	leave, guardErr := app.dataRequest()
+	if guardErr != nil {
+		return guardErr
+	}
+	defer leave()
 	if app.runner == nil {
-		return unavailableAtStartup()
+		return app.unavailable()
 	}
 	err := app.runner.Start(ctx, id)
 	switch {
@@ -269,8 +365,13 @@ func (app *App) StartGame(ctx context.Context, id string) error {
 }
 
 func (app *App) RecoverLaunch(ctx context.Context, id, expected string, confirmed, restarted bool) (string, error) {
+	leave, guardErr := app.dataRequest()
+	if guardErr != nil {
+		return "", guardErr
+	}
+	defer leave()
 	if app.runner == nil {
-		return "", unavailableAtStartup()
+		return "", app.unavailable()
 	}
 	reason, err := app.runner.Recover(ctx, id, expected, confirmed, restarted)
 	switch {
