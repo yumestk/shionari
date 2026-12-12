@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, type KeyboardEvent } from "react";
+import { useEffect, useMemo, useRef, useState, type KeyboardEvent } from "react";
 import { App as Native } from "../bindings/github.com/yumestk/shionari";
 import type { WorkSummary } from "../bindings/github.com/yumestk/shionari/internal/library";
 import { Backdrop } from "./Backdrop";
@@ -54,10 +54,11 @@ export function Home({ openLibrary }: { openLibrary: (request: LibraryRequest) =
     return () => { active = false; void Promise.resolve(request.cancel()).catch(() => {}); };
   }, [loadAttempt]);
 
-  const ranked = recentWorks((works ?? []).map((work) => {
+  const zone = Intl.DateTimeFormat().resolvedOptions().timeZone;
+  const ranked = useMemo(() => recentWorks((works ?? []).map((work) => {
     const status = launchStates[work.id];
     return status ? { ...work, lastPlayedAtUtcMs: status.lastPlayedAtUtcMs } : work;
-  }));
+  })), [works, launchStates, zone]);
   const selected = ranked.find((work) => work.id === selectedId) ?? ranked[0];
   const state = selected ? launchStates[selected.id] : undefined;
   const presentation = launchPresentation(state);
