@@ -1,0 +1,78 @@
+{
+  "evidenceStage": "complete",
+  "nativeWindowCloseVerified": true,
+  "mode": "burst",
+  "nominalRate": 100,
+  "collectSeconds": 14.01,
+  "publisherFirstToLastSeconds": 11.001459,
+  "publisherMaxGapMs": 999.869,
+  "sent": 1200,
+  "received": 1200,
+  "committed": 909,
+  "duplicate": 0,
+  "rejected": 0,
+  "dropped": 291,
+  "evicted": 829,
+  "merged": 0,
+  "peak": 64,
+  "attempts": 1,
+  "connections": 1,
+  "observedStablePaint": 12,
+  "completeStablePaintCoverage": false,
+  "lastStablePaintId": 1200,
+  "lastStablePaintAfterStartSeconds": 12.02,
+  "committedWithoutStablePaintSample": 897,
+  "commitLatencySamples": 909,
+  "commitLatencyScope": "every-commit",
+  "receiveToCommitMs": {
+    "p50": 8.127,
+    "p95": 16.37,
+    "p99": 16.712
+  },
+  "commitToStablePaintMs": {
+    "p50": 22.454,
+    "p95": 31.58,
+    "p99": 31.58
+  },
+  "sendToStablePaintMs": {
+    "p50": 30.973,
+    "p95": 47.175,
+    "p99": 47.175
+  },
+  "historyMax": 80,
+  "historyBytesMax": 8540,
+  "goHeapMiB": {
+    "min": 121.24,
+    "max": 125.45,
+    "last": 125.45
+  },
+  "goroutines": [
+    16,
+    16,
+    16
+  ],
+  "rssMiB": {
+    "steadyMedian": 234.3,
+    "sampledPeak": 243.62
+  },
+  "cpuSamplePercent": {
+    "steadyMedian": 2.9,
+    "sampledPeak": 57.1
+  },
+  "snapshots": 20,
+  "readerCommits": 24,
+  "lineCommits": 17,
+  "longTaskSupported": false,
+  "frameGaps": {
+    "samples": 840,
+    "over50Ms": 1,
+    "maxMs": 50,
+    "hidden": 0
+  },
+  "publisherSocketCloseVsAppWaitMs": -41.393,
+  "window": [
+    410,
+    650
+  ],
+  "reducedMotion": false
+}

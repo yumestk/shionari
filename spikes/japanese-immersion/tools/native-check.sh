@@ -30,5 +30,9 @@ with open(sys.argv[1]) as f:
 print({k:v for k,v in result.items() if k!="rows"})
 assert result["ok"], result["error"]
 PY
-wid="$(swift tools/window-id.swift "$pid")"
+if [[ -x bin/window-id ]]; then
+    wid="$(bin/window-id "$pid")"
+else
+    wid="$(swift tools/window-id.swift "$pid")"
+fi
 /usr/sbin/screencapture -x -o -l"$wid" "$out.png"

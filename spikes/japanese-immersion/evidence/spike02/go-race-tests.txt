@@ -1,0 +1,102 @@
+# github.com/yumestk/shionari-immersion-spike.test
+ld: warning: object file (<temporary-link-dir>/go.o) was built for newer 'macOS' version (13.0) than being linked (11.0)
+ld: warning: object file (<temporary-link-dir>/000027.o) was built for newer 'macOS' version (26.0) than being linked (11.0)
+ld: warning: object file (<temporary-link-dir>/000028.o) was built for newer 'macOS' version (26.0) than being linked (11.0)
+ld: warning: object file (<temporary-link-dir>/000029.o) was built for newer 'macOS' version (26.0) than being linked (11.0)
+ld: warning: object file (<temporary-link-dir>/000030.o) was built for newer 'macOS' version (26.0) than being linked (11.0)
+ld: warning: object file (<temporary-link-dir>/000031.o) was built for newer 'macOS' version (26.0) than being linked (11.0)
+ld: warning: object file (<temporary-link-dir>/000032.o) was built for newer 'macOS' version (26.0) than being linked (11.0)
+ld: warning: object file (<temporary-link-dir>/000033.o) was built for newer 'macOS' version (26.0) than being linked (11.0)
+ld: warning: object file (<temporary-link-dir>/000034.o) was built for newer 'macOS' version (26.0) than being linked (11.0)
+ld: warning: object file (<temporary-link-dir>/000035.o) was built for newer 'macOS' version (26.0) than being linked (11.0)
+ld: warning: object file (<temporary-link-dir>/000036.o) was built for newer 'macOS' version (26.0) than being linked (11.0)
+ld: warning: object file (<temporary-link-dir>/000037.o) was built for newer 'macOS' version (26.0) than being linked (11.0)
+ld: warning: object file (<temporary-link-dir>/000038.o) was built for newer 'macOS' version (26.0) than being linked (11.0)
+ld: warning: object file (<temporary-link-dir>/000039.o) was built for newer 'macOS' version (26.0) than being linked (11.0)
+ld: warning: object file (<temporary-link-dir>/000040.o) was built for newer 'macOS' version (26.0) than being linked (11.0)
+ld: warning: object file (<temporary-link-dir>/000041.o) was built for newer 'macOS' version (26.0) than being linked (11.0)
+ld: warning: object file (<temporary-link-dir>/000042.o) was built for newer 'macOS' version (26.0) than being linked (11.0)
+ld: warning: object file (<temporary-link-dir>/000043.o) was built for newer 'macOS' version (26.0) than being linked (11.0)
+ld: warning: object file (<temporary-link-dir>/000044.o) was built for newer 'macOS' version (26.0) than being linked (11.0)
+=== RUN   TestSavedMigration
+--- PASS: TestSavedMigration (0.01s)
+PASS
+ok  	github.com/yumestk/shionari-immersion-spike	2.633s
+?   	github.com/yumestk/shionari-immersion-spike/cmd/lab	[no test files]
+?   	github.com/yumestk/shionari-immersion-spike/cmd/publisher	[no test files]
+?   	github.com/yumestk/shionari-immersion-spike/dictionary	[no test files]
+=== RUN   TestNormalizedOffsets
+--- PASS: TestNormalizedOffsets (0.00s)
+=== RUN   TestLookupKeepsReadingRestrictedSenses
+--- PASS: TestLookupKeepsReadingRestrictedSenses (0.00s)
+PASS
+ok  	github.com/yumestk/shionari-immersion-spike/lookup	3.133s
+=== RUN   TestIndependentPublisherModes
+=== RUN   TestIndependentPublisherModes/duplicate
+    publisher_test.go:91: received=4 committed=2 rejected=0 duplicate=2 connectionAttempts=1 connections=1
+=== RUN   TestIndependentPublisherModes/increment
+    publisher_test.go:91: received=5 committed=5 rejected=0 duplicate=0 connectionAttempts=1 connections=1
+=== RUN   TestIndependentPublisherModes/ocr
+    publisher_test.go:91: received=4 committed=4 rejected=0 duplicate=0 connectionAttempts=1 connections=1
+=== RUN   TestIndependentPublisherModes/invalid
+    publisher_test.go:91: received=4 committed=1 rejected=3 duplicate=0 connectionAttempts=1 connections=1
+=== RUN   TestIndependentPublisherModes/large
+    publisher_test.go:91: received=3 committed=1 rejected=2 duplicate=0 connectionAttempts=2 connections=2
+=== RUN   TestIndependentPublisherModes/handshake
+    publisher_test.go:91: received=0 committed=0 rejected=0 duplicate=0 connectionAttempts=2 connections=0
+=== RUN   TestIndependentPublisherModes/disconnect
+    publisher_test.go:91: received=6 committed=6 rejected=0 duplicate=0 connectionAttempts=2 connections=2
+=== RUN   TestIndependentPublisherModes/slow
+    publisher_test.go:91: received=1 committed=1 rejected=0 duplicate=0 connectionAttempts=1 connections=1
+--- PASS: TestIndependentPublisherModes (4.59s)
+    --- PASS: TestIndependentPublisherModes/duplicate (0.22s)
+    --- PASS: TestIndependentPublisherModes/increment (0.27s)
+    --- PASS: TestIndependentPublisherModes/ocr (0.22s)
+    --- PASS: TestIndependentPublisherModes/invalid (0.43s)
+    --- PASS: TestIndependentPublisherModes/large (0.57s)
+    --- PASS: TestIndependentPublisherModes/handshake (0.27s)
+    --- PASS: TestIndependentPublisherModes/disconnect (0.58s)
+    --- PASS: TestIndependentPublisherModes/slow (2.04s)
+=== RUN   TestIndependentPublisherConnectionCap
+--- PASS: TestIndependentPublisherConnectionCap (0.02s)
+=== RUN   TestUnicodeDuplicateAndManual
+    session_test.go:79: normalization preserved original bytes; natural repetition and manual duplicates kept
+--- PASS: TestUnicodeDuplicateAndManual (0.10s)
+=== RUN   TestPrefixTradeoff
+=== RUN   TestPrefixTradeoff/increment/merge=false
+    session_test.go:106: input=5 kept=5 merged=0 final receive-to-commit=7.353ms
+=== RUN   TestPrefixTradeoff/increment/merge=true
+    session_test.go:106: input=5 kept=1 merged=4 final receive-to-commit=87.613ms
+=== RUN   TestPrefixTradeoff/independent_prefix/merge=false
+    session_test.go:106: input=2 kept=2 merged=0 final receive-to-commit=14.134ms
+=== RUN   TestPrefixTradeoff/independent_prefix/merge=true
+    session_test.go:106: input=2 kept=1 merged=1 final receive-to-commit=93.052ms
+=== RUN   TestPrefixTradeoff/OCR_drift/merge=false
+    session_test.go:106: input=4 kept=4 merged=0 final receive-to-commit=9.989ms
+=== RUN   TestPrefixTradeoff/OCR_drift/merge=true
+    session_test.go:106: input=4 kept=4 merged=0 final receive-to-commit=90.172ms
+--- PASS: TestPrefixTradeoff (1.12s)
+    --- PASS: TestPrefixTradeoff/increment/merge=false (0.21s)
+    --- PASS: TestPrefixTradeoff/increment/merge=true (0.29s)
+    --- PASS: TestPrefixTradeoff/independent_prefix/merge=false (0.07s)
+    --- PASS: TestPrefixTradeoff/independent_prefix/merge=true (0.15s)
+    --- PASS: TestPrefixTradeoff/OCR_drift/merge=false (0.17s)
+    --- PASS: TestPrefixTradeoff/OCR_drift/merge=true (0.24s)
+=== RUN   TestQueueHistoryAndStop
+--- PASS: TestQueueHistoryAndStop (0.07s)
+=== RUN   TestEndpoint
+--- PASS: TestEndpoint (0.00s)
+=== RUN   TestWebSocketCancellationAndReconnect
+--- PASS: TestWebSocketCancellationAndReconnect (0.84s)
+=== RUN   TestWebSocketFaultsAndRedirect
+--- PASS: TestWebSocketFaultsAndRedirect (1.76s)
+=== RUN   TestSwitchSourceDuringHandshake
+--- PASS: TestSwitchSourceDuringHandshake (0.02s)
+=== RUN   TestRapidConcurrentOperations
+--- PASS: TestRapidConcurrentOperations (0.00s)
+=== RUN   TestPinnedLineSurvivesEvictionAndRevokes
+--- PASS: TestPinnedLineSurvivesEvictionAndRevokes (0.03s)
+=== RUN   TestInvalidPastePreservesCurrentSource
+--- PASS: TestInvalidPastePreservesCurrentSource (0.10s)
+PASS
+ok  	github.com/yumestk/shionari-immersion-spike/reading	10.718s

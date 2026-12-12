@@ -1,0 +1,35 @@
+{"event": "outside-network-blocked", "atUs": 1797073666201128, "code": 0}
+{"event": "publisher-started", "atUs": 1797073666256797, "name": "upstream", "pid": 75573}
+{"event": "app-started", "atUs": 1797073666258314, "pid": 75574}
+{"event": "process", "atUs": 1797073666261066, "rssKiB": 3936, "cpuPercent": 0.0}
+{"event": "process", "atUs": 1797073666785220, "rssKiB": 248800, "cpuPercent": 64.4}
+{"event": "running", "atUs": 1797073666999914}
+{"event": "process", "atUs": 1797073667316859, "rssKiB": 229904, "cpuPercent": 12.9}
+{"event": "process", "atUs": 1797073667846241, "rssKiB": 230032, "cpuPercent": 4.6}
+{"event": "process", "atUs": 1797073668372161, "rssKiB": 229680, "cpuPercent": 3.6}
+{"event": "process", "atUs": 1797073668896637, "rssKiB": 229776, "cpuPercent": 3.4}
+{"event": "process", "atUs": 1797073669421404, "rssKiB": 229792, "cpuPercent": 3.2}
+{"event": "process", "atUs": 1797073669947423, "rssKiB": 229808, "cpuPercent": 4.9}
+{"event": "process", "atUs": 1797073670477065, "rssKiB": 229840, "cpuPercent": 4.2}
+{"event": "process", "atUs": 1797073670998446, "rssKiB": 229856, "cpuPercent": 4.6}
+{"event": "process", "atUs": 1797073671526600, "rssKiB": 229888, "cpuPercent": 4.4}
+{"event": "process", "atUs": 1797073672055277, "rssKiB": 229840, "cpuPercent": 4.1}
+{"event": "process", "atUs": 1797073672582997, "rssKiB": 229072, "cpuPercent": 2.4}
+{"event": "process", "atUs": 1797073673104647, "rssKiB": 229040, "cpuPercent": 3.5}
+{"event": "process", "atUs": 1797073673622996, "rssKiB": 229072, "cpuPercent": 3.0}
+{"event": "process", "atUs": 1797073674149063, "rssKiB": 229072, "cpuPercent": 3.0}
+{"event": "process", "atUs": 1797073674676218, "rssKiB": 228960, "cpuPercent": 3.2}
+{"event": "process", "atUs": 1797073675193740, "rssKiB": 228960, "cpuPercent": 2.9}
+{"event": "process", "atUs": 1797073675723720, "rssKiB": 228960, "cpuPercent": 3.3}
+{"event": "process", "atUs": 1797073676251011, "rssKiB": 228832, "cpuPercent": 3.5}
+{"event": "process", "atUs": 1797073676774747, "rssKiB": 228848, "cpuPercent": 3.8}
+{"event": "process", "atUs": 1797073677295444, "rssKiB": 229136, "cpuPercent": 3.9}
+{"event": "process", "atUs": 1797073677826342, "rssKiB": 229168, "cpuPercent": 2.9}
+{"event": "process", "atUs": 1797073678347081, "rssKiB": 229248, "cpuPercent": 2.8}
+{"event": "process", "atUs": 1797073678873198, "rssKiB": 229264, "cpuPercent": 2.9}
+{"event": "process", "atUs": 1797073679392628, "rssKiB": 229248, "cpuPercent": 2.5}
+{"event": "process", "atUs": 1797073679917230, "rssKiB": 229328, "cpuPercent": 3.0}
+{"event": "process", "atUs": 1797073680444839, "rssKiB": 229328, "cpuPercent": 3.2}
+{"event": "process", "atUs": 1797073680970074, "rssKiB": 229488, "cpuPercent": 4.5}
+{"event": "done", "atUs": 1797073680970480}
+{"event": "app-exited", "atUs": 1797073687980299, "status": 0}

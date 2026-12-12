@@ -1,0 +1,18 @@
+test_checkpoint_does_not_certify_shutdown (test_stream_results.ReconcileTest) ... ok
+test_commit_times_unequal_to_per_message_trace (test_stream_results.ReconcileTest) ... ok
+test_duplicate_producer_ids (test_stream_results.ReconcileTest) ... ok
+test_early_socket_close (test_stream_results.ReconcileTest) ... ok
+test_incomplete_batched_timings (test_stream_results.ReconcileTest) ... ok
+test_no_socket_release (test_stream_results.ReconcileTest) ... ok
+test_noncausal_timestamps_and_descending_samples (test_stream_results.ReconcileTest) ... ok
+test_partial_without_explicit_diagnostic_mode (test_stream_results.ReconcileTest) ... ok
+test_reconciles_normal_short_collection (test_stream_results.ReconcileTest) ... ok
+test_resource_samples_must_cover_soak (test_stream_results.ReconcileTest) ... ok
+test_short_input_cannot_pass_long_collection (test_stream_results.ReconcileTest) ... ok
+test_times_outside_observation (test_stream_results.ReconcileTest) ... ok
+test_trace_with_wrong_sequence (test_stream_results.ReconcileTest) ... ok
+
+----------------------------------------------------------------------
+Ran 13 tests in 0.025s
+
+OK

@@ -1,5 +1,7 @@
 # Shionari Japanese Immersion Spike 01
 
+当前原型与实时接入的复现命令见 [Spike 02](README-SPIKE02.md)。以下保留 Spike 01 的固定输入、评测口径与历史运行路径。
+
 独立实验模块。阅读窗只访问指定实验目录的词典与收藏 SQLite。默认目录为系统用户配置目录下的 `ShionariImmersionSpike01`。临时数据、词典、索引和二进制均由操作者保管。
 
 ## 固定输入及许可

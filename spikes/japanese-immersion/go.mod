@@ -3,6 +3,7 @@ module github.com/yumestk/shionari-immersion-spike
 go 1.26.0
 
 require (
+	github.com/coder/websocket v1.8.14
 	github.com/ikawaha/kagome-dict/ipa v1.2.7
 	github.com/ikawaha/kagome/v2 v2.11.2-0.20261127152045-8e4345425ac4
 	github.com/wailsapp/wails/v3 v3.1.0
@@ -11,7 +12,6 @@ require (
 )
 
 require (
-	github.com/coder/websocket v1.8.14 // indirect
 	github.com/dustin/go-humanize v1.0.1 // indirect
 	github.com/ebitengine/purego v0.11.1 // indirect
 	github.com/go-ole/go-ole v1.3.0 // indirect

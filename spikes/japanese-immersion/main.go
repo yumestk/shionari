@@ -9,8 +9,10 @@ import (
 	"fmt"
 	"io"
 	"log"
+	"net/url"
 	"os"
 	"path/filepath"
+	"runtime"
 	"strings"
 	"time"
 	"unicode/utf8"
@@ -18,6 +20,7 @@ import (
 	"github.com/wailsapp/wails/v3/pkg/application"
 	"github.com/yumestk/shionari-immersion-spike/dictionary"
 	"github.com/yumestk/shionari-immersion-spike/lookup"
+	"github.com/yumestk/shionari-immersion-spike/reading"
 )
 
 //go:embed all:frontend/dist
@@ -30,6 +33,7 @@ type Reader struct {
 	window     *application.WebviewWindow
 	indexError string
 	qaPath     string
+	session    *reading.Manager
 }
 
 type Status struct {
@@ -39,12 +43,13 @@ type Status struct {
 }
 
 type SaveRequest struct {
-	Text     string `json:"text"`
-	Position int    `json:"position"`
-	ID       int    `json:"id"`
-	Sense    int    `json:"sense"`
-	Lemma    string `json:"lemma"`
-	Reading  string `json:"reading"`
+	Ref      *reading.Ref `json:"ref"`
+	Text     string       `json:"text"`
+	Position int          `json:"position"`
+	ID       int          `json:"id"`
+	Sense    int          `json:"sense"`
+	Lemma    string       `json:"lemma"`
+	Reading  string       `json:"reading"`
 }
 
 type Saved struct {
@@ -67,11 +72,88 @@ func (r *Reader) Status() Status {
 	return Status{true, "JMdict 可用", r.index.Meta.Entries}
 }
 
-func (r *Reader) Lookup(ctx context.Context, text string, position int) (lookup.Result, error) {
+func (r *Reader) Lookup(ctx context.Context, text string, position int, ref *reading.Ref) (lookup.Result, error) {
+	if ref != nil {
+		if err := r.session.PinLine(*ref, text); err != nil {
+			return lookup.Result{}, err
+		}
+	}
+	result, err := r.lookupText(ctx, text, position)
+	if err == nil && ref != nil && !r.session.Current(ref.Token) {
+		return lookup.Result{}, fmt.Errorf("阅读来源已切换")
+	}
+	return result, err
+}
+
+func (r *Reader) lookupText(ctx context.Context, text string, position int) (lookup.Result, error) {
 	if r.engine == nil {
 		return lookup.Result{}, fmt.Errorf("词典尚未就绪")
 	}
 	return r.engine.Lookup(ctx, text, position, "C")
+}
+
+func (r *Reader) ReadingSnapshot() reading.Snapshot { return r.session.Snapshot() }
+
+func (r *Reader) StartReading(c reading.Config) (reading.Snapshot, error) { return r.session.Start(c) }
+
+func (r *Reader) StopReading() reading.Snapshot { return r.session.Stop() }
+
+func (r *Reader) PasteReading(work, text string) (reading.Snapshot, error) {
+	return r.session.Paste(work, text)
+}
+
+func (r *Reader) QAWindowClose() error {
+	if r.qaPath == "" {
+		return fmt.Errorf("native QA disabled")
+	}
+	r.window.Close()
+	return nil
+}
+
+// QAAppend stores small batches outside the final Wails bridge response.
+func (r *Reader) QAAppend(kind, payload string) error {
+	if r.qaPath == "" {
+		return fmt.Errorf("native QA disabled")
+	}
+	var name string
+	switch kind {
+	case "painted":
+		name = "painted.ndjson"
+	case "samples":
+		name = "samples.ndjson"
+	default:
+		return fmt.Errorf("unknown native QA evidence kind")
+	}
+	if len(payload) > 12*1024 || !json.Valid([]byte(payload)) || strings.ContainsRune(payload, '\n') {
+		return fmt.Errorf("invalid native QA evidence batch")
+	}
+	file, err := os.OpenFile(filepath.Join(filepath.Dir(r.qaPath), name), os.O_CREATE|os.O_WRONLY|os.O_APPEND, 0600)
+	if err != nil {
+		return err
+	}
+	defer file.Close()
+	_, err = file.WriteString(payload + "\n")
+	return err
+}
+
+func (r *Reader) QACommitTimings() error {
+	if r.qaPath == "" {
+		return fmt.Errorf("native QA disabled")
+	}
+	raw, err := json.Marshal(r.session.Timings())
+	if err != nil {
+		return err
+	}
+	return os.WriteFile(filepath.Join(filepath.Dir(r.qaPath), "commit-us.json"), append(raw, '\n'), 0600)
+}
+
+func (r *Reader) QAStats() (map[string]uint64, error) {
+	if r.qaPath == "" {
+		return nil, fmt.Errorf("native QA disabled")
+	}
+	var stats runtime.MemStats
+	runtime.ReadMemStats(&stats)
+	return map[string]uint64{"goroutines": uint64(runtime.NumGoroutine()), "heapAlloc": stats.HeapAlloc, "heapInuse": stats.HeapInuse}, nil
 }
 
 func (r *Reader) Annotate(text string) ([]lookup.Annotation, error) {
@@ -107,7 +189,7 @@ func (r *Reader) PickText() (string, error) {
 }
 
 func (r *Reader) Save(ctx context.Context, req SaveRequest) error {
-	result, err := r.Lookup(ctx, req.Text, req.Position)
+	result, err := r.lookupText(ctx, req.Text, req.Position)
 	if err != nil {
 		return err
 	}
@@ -123,11 +205,17 @@ func (r *Reader) Save(ctx context.Context, req SaveRequest) error {
 				if sense.Index != req.Sense {
 					continue
 				}
-				_, err := r.store.ExecContext(ctx, `
+				persist := func() error {
+					_, err := r.store.ExecContext(ctx, `
 				INSERT INTO saved(entry_id,surface,lemma,reading,gloss,text,pos,sense,at)
 				VALUES (?,?,?,?,?,?,?,?,?) ON CONFLICT(entry_id,text,pos,lemma,reading,sense) DO NOTHING
 			`, c.ID, c.Surface, variant.Lemma, variant.Reading, strings.Join(sense.Gloss, "; "), req.Text, req.Position, req.Sense, time.Now().UTC().Format(time.RFC3339))
-				return err
+					return err
+				}
+				if req.Ref != nil {
+					return r.session.WithLine(*req.Ref, req.Text, persist)
+				}
+				return persist()
 			}
 		}
 	}
@@ -165,7 +253,11 @@ func (r *Reader) RecordQA(payload string) error {
 	if len(payload) > 1024*1024 || !json.Valid([]byte(payload)) {
 		return fmt.Errorf("invalid QA data")
 	}
-	return os.WriteFile(r.qaPath, []byte(payload+"\n"), 0600)
+	tmp := r.qaPath + ".tmp"
+	if err := os.WriteFile(tmp, []byte(payload+"\n"), 0600); err != nil {
+		return err
+	}
+	return os.Rename(tmp, r.qaPath)
 }
 
 const savedSchema = `CREATE TABLE saved (
@@ -215,11 +307,13 @@ func initStore(store *sql.DB) error {
 
 func run() error {
 	dir := flag.String("data", "", "path to isolated spike data directory")
-	qa := flag.String("qa", "", "native QA mode: exercise or reopen")
+	qa := flag.String("qa", "", "native QA mode: exercise, reopen, stream, or live")
+	qaURL := flag.String("qa-url", "", "native QA loopback endpoint")
+	qaSeconds := flag.Int("qa-seconds", 0, "native QA stream duration")
 	qaResult := flag.String("qa-result", "", "native QA JSON output path")
 	narrow := flag.Bool("narrow", false, "open at narrow reading window width")
 	flag.Parse()
-	if *qa != "" && *qa != "exercise" && *qa != "reopen" {
+	if *qa != "" && *qa != "exercise" && *qa != "reopen" && *qa != "stream" && *qa != "live" {
 		return fmt.Errorf("unknown native QA mode")
 	}
 	if (*qa != "") != (*qaResult != "") {
@@ -257,7 +351,7 @@ func run() error {
 		log.Printf("JMdict ready: %d entries %s", index.Meta.Entries, index.Meta.SHA256)
 	}
 	app := application.New(application.Options{
-		Name:     "Shionari Reading Spike 01",
+		Name:     "Shionari Reading Spike 02",
 		Services: []application.Service{application.NewService(r)},
 		Assets:   application.AssetOptions{Handler: application.AssetFileServerFS(assets)},
 		Mac:      application.MacOptions{ApplicationShouldTerminateAfterLastWindowClosed: true},
@@ -268,12 +362,21 @@ func run() error {
 	}
 	page := "/"
 	if *qa != "" {
-		page += "?qa=" + *qa
+		page += "?" + url.Values{"qa": {*qa}, "endpoint": {*qaURL}, "seconds": {fmt.Sprint(*qaSeconds)}}.Encode()
 	}
 	r.window = app.Window.NewWithOptions(application.WebviewWindowOptions{
-		Title: "Shionari Reading Spike 01", URL: page, Width: width, Height: height, MinWidth: 340, MinHeight: 470,
+		Title: "Shionari Reading Spike 02", URL: page, Width: width, Height: height, MinWidth: 340, MinHeight: 470,
 		BackgroundColour: application.NewRGB(16, 26, 39),
 	})
+	application.RegisterEvent[uint64]("reading:changed")
+	r.session = reading.New(func(revision uint64) { r.window.EmitEvent("reading:changed", revision) })
+	defer r.session.Close()
+	if *qa == "stream" {
+		r.session.EnableTimings()
+	}
+	if _, err := r.session.Start(reading.Config{Work: "rain", Kind: "manual"}); err != nil {
+		return err
+	}
 	return app.Run()
 }
 

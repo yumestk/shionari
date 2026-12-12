@@ -1,0 +1,13 @@
+26.4
+Apple M5 16 GB
+go version go1.27.1 darwin/arm64
+v22.22.2
+bin/reader02:                  Mach-O 64-bit executable arm64
+bin/publisher:                 Mach-O 64-bit executable arm64
+bin/reader02-windows-x64.exe:  PE32+ executable (GUI) x86-64, for MS Windows
+bin/publisher-windows-x64.exe: PE32+ executable (console) x86-64, for MS Windows
+2e6dd8f319adb8bb1d86d3790c2e5ce4743ec279fe15619538cf49fb28549798  bin/reader02
+37c185fba1991ab6c3356b174484b3fe4aec9c472552d6820a7613eb357d5ef6  bin/publisher
+9d3167e07b1946f2e1862bb12a9599e00bdd0e413d6f502109997022ac31eded  bin/reader02-windows-x64.exe
+a707080dc0a3b43b0b27dcc978f3b28779df3ba66d70bb40ac03e44765160d87  bin/publisher-windows-x64.exe
+Linker macOS deployment-version warnings: 19
