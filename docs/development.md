@@ -1,6 +1,30 @@
 # macOS 主开发端交接
 
-## 当前交接 · Phase 6B 备份与恢复
+## 当前交接 · Phase 6B.1 个人游玩档案
+
+源码 `a9d42af1d7559496c32a0a1ec6b8994b9248e02f`。应用版本 `0.1.0-dev`，SQLite Schema v8，ZIP v1。未安装作品可保存 0.0–10.0 的个人评分、按精度填写通关日期、补录无日期累计和新增带日期的记录。自动计时仍只读。三种来源相加得到累计，只有自动计时和按日补录进入足迹与最近游玩。[数据模型](data-model.md#phase-6b1-个人游玩档案) · [归档迁移](backup-restore.md#phase-6b1-旧归档升级)
+
+| 验证 | 结果 |
+| --- | --- |
+| 自动化 | Go 全仓测试、race detector、go vet、21 项前端测试、TypeScript 与 Vite 生产构建通过。测试覆盖评分边界和清除、日期精度及闰日、三种时长、跨年和时区、写入失败保护、维护门禁、旧库迁移及 v7／v8 恢复。使用真实 Phase 6B 归档，验证迁移后提交与异常退出重开。 |
+| macOS Wails | 在约 859 × 671 与 645 × 515 pt 窗口操作。手动添加无路径作品并通关，保存 8.3、仅年月的通关日期及 40 小时无日期累计。新增同日两条记录，隔离种子自动时长 2 小时使累计达到 45 小时，热力图只显示当天 5 小时（自动 2、手动 3），活跃天数为 1。实测键盘改日期、改时长、取消与确认删除、评分清除、8.3／0.0／未评分排序、首页详情入口、保存失败反馈及重启回读。 |
+| macOS 备份 | 原生保存 v8 ZIP，清除评分后恢复，重启读回 8.3、2025-08、40 小时无日期累计和自动、手动各 2 小时。原生恢复 Phase 6B 实际生成的 v7 ZIP 后重开，作品、受管图片引用、历史与非默认外观保持，个人字段和手动记录为空。原 v7 ZIP 哈希不变。 |
+| NOT TESTED | Windows 实机运行、原生日期控件和文件级恢复仍待按清单执行。macOS 未修改系统时区，日期与 DST 行为由自动化覆盖。真实游戏兼容性和 Phase 6B 的 Windows 占用、实际断电等既有待办继续保留。 |
+
+隔离 Wails 截图。[作品个人档案](design/phase6b1/work-profile.jpg) · [补录表单](design/phase6b1/manual-record.jpg) · [游玩记录](design/phase6b1/play-history.jpg) · [热力图来源](design/phase6b1/profile-heatmap.jpg) · [小窗口](design/phase6b1/compact.jpg)
+
+Windows x64 便携验收包在开发端 `bin/phase6b1/shionari-phase6b1-windows-x64.zip`。交叉编译、目标 go vet 和独立解包校验通过。包内的 `backup.test.exe` 嵌入旧版合成 ZIP，可脱离源码运行。运行要求与复建命令沿用 Phase 6B。[综合 Windows 验收清单](windows-acceptance.md#phase-6b1--个人游玩档案)
+
+| 产物 | SHA-256 |
+| --- | --- |
+| `shionari-phase6b1-windows-x64.zip` | `a93497e9bca67e51f1718f031eaa52a27d97e5150043c13656011ca025718ed3` |
+| `shionari.exe` | `4260edada49b934196112d9bf8fbf838dc235e55cea8e464f8b959c77d4c4e66` |
+| `backup.test.exe` | `3f4cabf0dc3b471a673816c964830d93654e3140651d38497372d60d65ebe322` |
+| `launch-fixture.exe` | `dbe8c002dd82cee3f514e104b63cf4f3247c01d974656dbd6936468f3a9ceca1` |
+
+无日期历史累计只填写尚未计入其他来源的部分，最高 100 万小时。按日补录每条为 1 分钟至 24 小时。日期与时长按用户声明保存，允许同日多条记录。恢复采用整库替换，保留 Phase 6B 的回退与重启流程。
+
+## 前一轮 · Phase 6B 备份与恢复
 
 源码 `db65bc4a87d55de0f3a19b428bf9d26394923521`，应用版本 `0.1.0-dev`，ZIP v1 与 SQLite Schema v7。设置 → 数据管理可创建 ZIP 或预检并完整恢复。恢复先保留可单独导入的回退 ZIP，再切换活动库。成功后退出重开。 [数据安全设计与故障测试矩阵](backup-restore.md) · [Windows 验收](windows-acceptance.md#phase-6b--备份与恢复)
 
