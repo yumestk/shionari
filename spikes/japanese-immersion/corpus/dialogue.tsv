@@ -1,0 +1,133 @@
+# 原创对白。列为 split、category、target、acceptable lemmas、sentence、note。
+# 每个句子生成词首及末尾两个悬停点。单字符只生成一个点。- 表示该处预期无候选。
+dev	noun	手帳	手帳	机の端に、昨日の手帳が置かれていた。
+dev	noun	街灯	街灯	次の街灯まで、走らずに歩こう。
+dev	noun	手紙	手紙	その手紙、まだ誰にも見せてないんだ。
+dev	noun	写真	写真	写真だけが、昔の私を覚えている。
+dev	noun	砂時計	砂時計	棚の砂時計をひっくり返す音がした。
+dev	noun	雨音	雨音	雨音に紛れて、扉が開いた。
+dev	noun	下駄箱	下駄箱	下駄箱の奥に予備の鍵を隠しておいた。
+dev	noun	足音	足音	廊下の足音が、私の部屋の前で止まった。
+dev	noun	紅茶	紅茶	冷めた紅茶なら、そこにあるよ。
+dev	noun	余白	余白	余白に小さな地図を描いてくれた。
+dev	godan	走った	走る	名前を呼ばれて、階段まで走った。
+dev	godan	読まない	読む	そこから先は、今日は読まない。
+dev	godan	待ってた	待つ	駅の裏でずっと待ってたんだ。
+dev	godan	笑わなかった	笑う	冗談を言ったのに、彼女は笑わなかった。
+dev	godan	書こう	書く	最後の一行だけ、私が書こう。
+dev	godan	戻れない	戻れる|戻る	もうあの教室には戻れないから。
+dev	godan	泳げる	泳げる|泳ぐ	こんな波の中でも泳げるの？
+dev	godan	落とした	落とす	帰り道で財布を落としたらしい。
+dev	godan	盗まれた	盗む	机に置いた鍵が盗まれた。
+dev	godan	黙らせた	黙る|黙らせる	鋭い視線ひとつで彼を黙らせた。
+dev	ichidan	食べた	食べる	結局、約束のケーキまで食べた。
+dev	ichidan	寝なかった	寝る	昨日は朝まで寝なかったんだ。
+dev	ichidan	起きれば	起きる	明日早く起きれば、港に間に合う。
+dev	ichidan	開けない	開ける	この窓は、頼まれるまで開けない。
+dev	ichidan	捨てよう	捨てる	古い切符は明日捨てよう。
+dev	ichidan	逃げられた	逃げる	扉を閉める前に逃げられた。
+dev	ichidan	片付けさせた	片付ける	先生は係に机を片付けさせた。
+dev	ichidan	信じられない	信じる	あの声が録音だったなんて信じられない。
+dev	irregular	した	する	さっき私も同じことをした。
+dev	irregular	来なかった	来る	あの日、迎えの車は来なかった。
+dev	irregular	来れば	来る	駅まで来れば、看板が見える。
+dev	irregular	しなさい	する	返事ぐらい、自分の声でしなさい。
+dev	adjective	冷たかった	冷たい	古井戸の水は驚くほど冷たかった。
+dev	adjective	怖くない	怖い	隣にいてくれたら、怖くない。
+dev	adjective	新しく	新しい	制服を新しく作り直すそうだ。
+dev	adjective	苦しかった	苦しい	誰にも話せなかった頃が、一番苦しかった。
+dev	adjective	優しく	優しい	もう少し優しく言ってくれない？
+dev	adjective	美しくない	美しい	こんな嘘は、少しも美しくない。
+dev	aux_chain	呼ばれていた	呼ぶ	昔はみんなから先生と呼ばれていた。
+dev	aux_chain	食べさせられなかった	食べる	時間がなくて、子どもに朝ご飯を食べさせられなかった。
+dev	aux_chain	置いておいた	置く	赤い傘なら外に置いておいたよ。
+dev	aux_chain	貸してくれなかった	貸す	兄は最後まで自転車を貸してくれなかった。
+dev	aux_chain	見られてしまった	見る	誰にも見せるつもりのない絵を見られてしまった。
+dev	aux_chain	連れていかれた	連れる	犬は近所の病院に連れていかれた。
+dev	honorific	いらっしゃる	いらっしゃる	お父様はまだ奥にいらっしゃるそうです。
+dev	honorific	おっしゃった	おっしゃる	先ほど先生がおっしゃった通りにしました。
+dev	honorific	召し上がった	召し上がる	お客様は果物を少し召し上がった。
+dev	honorific	ご覧になった	ご覧になる	もう海辺の展示をご覧になったのですか。
+dev	honorific	伺います	伺う	それでは、夕方に改めて伺います。
+dev	colloquial	しちゃった	する	勢いで返事をしちゃっただけ。
+dev	colloquial	忘れちまった	忘れる	せっかく覚えた合言葉を忘れちまった。
+dev	colloquial	分かんない	分かる	窓の外が暗くて、時間が分かんない。
+dev	colloquial	見といて	見る	手が離せないから先に見といてよ。
+dev	colloquial	じゃない	じゃない|ではない	だって約束と違うじゃない。
+dev	compound	見た目	見た目	その時計、見た目よりずっと重い。
+dev	compound	取り返し	取り返し	今ならまだ取り返しがつくと思う。
+dev	compound	手がかり	手掛かり|手がかり	机には手がかりになりそうなものがない。
+dev	compound	話し声	話し声	壁の向こうから話し声が聞こえる。
+dev	compound	振り返る	振り返る	名前を呼んでも振り返る気配がない。
+dev	compound	申し訳ない	申し訳ない	朝から付き合わせて申し訳ない。
+dev	compound	気が付いた	気が付く|気付く	改札を抜けて、落とし物に気が付いた。
+dev	compound	間に合わなかった	間に合う	信号に止められて、終電に間に合わなかった。
+dev	mixed	ため息	溜息|ため息|溜め息	声の代わりに小さなため息が出た。
+dev	mixed	こぼれ落ちた	零れ落ちる|こぼれ落ちる	机に広げた封筒から小銭がこぼれ落ちた。
+dev	mixed	受け取る	受け取る	ここで手渡された封筒を受け取る。
+dev	mixed	気に入る	気に入る	その靴、きっと妹も気に入るよ。
+dev	katakana	コンビニ	コンビニ	交差点の先にコンビニがあったはず。
+dev	katakana	インターホン	インターホン	インターホンが二回鳴って止まった。
+dev	katakana	カーテン	カーテン	色あせたカーテンを少しだけ開けた。
+dev	katakana	エレベーター	エレベーター|エレベータ	エレベーターを降りた瞬間、照明が消えた。
+dev	name	京都	京都	古い葉書は京都から届いた。	JMdict 可能缺少地名
+dev	name	北海道	北海道	叔母は北海道の小さな町に住んでいる。	JMdict 可能缺少地名
+dev	name	田中	田中	田中さんなら、教室に残っています。	JMdict 可能缺少姓氏
+dev	name	渋谷	渋谷	日曜の渋谷で待ち合わせよう。	JMdict 可能缺少地名
+dev	overlap	大人	大人@おとな	大人には、あの音が聞こえないらしい。
+dev	overlap	生徒会	生徒会	鍵は生徒会に返しておいた。
+dev	overlap	今日	今日@きょう	今日のことは、二人だけの秘密だよ。
+dev	overlap	時計台	時計台	時計台の下で、君の帰りを待つ。
+dev	unicode	資料	資料	𠮷田さん、資料はこちらです。	目标在补充平面汉字之后
+dev	unicode	鍵束	鍵束	🗝 鍵束を置いたら、非常口へ向かって。
+dev	unicode	ノート	ノート	机のノートには「じかん」とだけ書いてある。
+dev	noise	□	-	文の途中に□が交じっている。	人工模拟 OCR 占位符
+dev	noise	、	-	ううん、もう何ともない。
+dev	noise	↵	-	ここで改行↵次の台詞へ。	↵ 展开为换行，目标是换行
+dev	noise	※	-	見慣れない※が余白にある。
+holdout	noun	消印	消印	封筒に薄い消印だけが残っていた。
+holdout	noun	火花	火花	線路のそばで小さな火花が散った。
+holdout	noun	公衆電話	公衆電話	公衆電話から病院に連絡してくれ。
+holdout	noun	しおり	栞|しおり	昨日のページにしおりを挟んだ。
+holdout	noun	灯台	灯台	今夜は灯台の明かりも見えない。
+holdout	ichidan	聞こえた	聞こえる	誰かの小さな咳が聞こえた。
+holdout	godan	急がなかった	急ぐ	彼は待ち合わせに遅れても急がなかった。
+holdout	godan	選び直した	選び直す	名前を思い出して番号を選び直した。
+holdout	godan	振られた	振る	告白してすぐに振られたんだ。
+holdout	godan	届かなかった	届く	力いっぱい伸ばした指も届かなかった。
+holdout	aux_chain	疲れていた	疲れる	部屋に着いた頃には、ひどく疲れていた。
+holdout	ichidan	忘れない	忘れる	あの声だけは、きっと忘れない。
+holdout	ichidan	倒れそう	倒れる	重い箱を持って、もう倒れそうだ。
+holdout	ichidan	温められた	温める	冷え切った背中がストーブで温められた。
+holdout	irregular	来られる	来る	今夜、店まで一人で来られる？
+holdout	irregular	しよう	する	細かい相談は明日にしよう。
+holdout	adjective	眠くなかった	眠い	あの夜はちっとも眠くなかった。
+holdout	adjective	眩しかった	眩しい	地下道を出たら、夕日がやけに眩しかった。
+holdout	adjective	痛くない	痛い	押したって、そこはもう痛くないよ。
+holdout	aux_chain	調べておけばよかった	調べる	閉館時間を先に調べておけばよかった。
+holdout	aux_chain	書かせられていた	書く	休み時間まで反省文を書かせられていた。
+holdout	aux_chain	閉めておいて	閉める	出るとき裏口を閉めておいてね。
+holdout	honorific	なさいます	なさる	お帰りは何時になさいますか。
+holdout	honorific	いただきました	頂く|戴く|いただく	先輩に古い名刺入れをいただきました。
+holdout	colloquial	寝ちゃう	寝る	待ってたら私まで寝ちゃうよ。
+holdout	colloquial	やんなきゃ	やる	明日の朝までにやんなきゃいけない。
+holdout	colloquial	言っちゃった	言う	余計なことまで言っちゃった。
+holdout	colloquial	持ってけ	持っていく|持って行く	寒いならこの上着を持ってけ。
+holdout	compound	間違い電話	間違い電話	夜中にまた間違い電話があった。
+holdout	compound	立ち入り禁止	立入禁止|立ち入り禁止|立ち入禁止	扉には立ち入り禁止と書いてあった。
+holdout	compound	人違い	人違い	すみません、どうやら人違いでした。
+holdout	compound	別れ際	別れ際	別れ際、彼は何か言いたそうだった。
+holdout	mixed	思い出す	思い出す	潮のにおいをかぐと、あの夏を思い出す。
+holdout	mixed	行き止まり	行き止まり|行止り|行止まり|行き止り	近道だと思った路地は行き止まりだった。
+holdout	katakana	スマートフォン	スマートフォン	無人のベンチでスマートフォンが鳴った。
+holdout	katakana	カレンダー	カレンダー	九月のカレンダーだけが破れていた。
+holdout	name	東京	東京@とうきょう	切符は東京行きとだけ書かれていた。	JMdict 可能缺少地名
+holdout	name	鈴木	鈴木@すずき	鈴木さんの分も椅子を出しておいて。	JMdict 可能缺少姓氏
+holdout	overlap	一昨日	一昨日@おととい|一昨日@おとつい	一昨日ここで落としたのを思い出した。	いっさくじつ 也可读，口语目标列出两种
+holdout	overlap	人気	人気@ひとけ	廊下にはまるで人気がなかった。	「にんき」在此语境不接受
+holdout	unicode	花火	花火	🎆 花火が消えても窓の外を見ていた。
+holdout	unicode	ページ	ページ	―「第𠮷章」のページは破れていた。
+holdout	unicode	ボタン	ボタン	小さなボタンが床に落ちた。	分解式浊点，标注跨度指向原文
+holdout	noise	？	-	本当にそこにいたの？
+holdout	noise	𠮷	-	手書きの𠮷だけを読み取った。	单独异体字，不进行单字词典回退
+holdout	noise	↵	-	セリフの途中↵また続く。	↵ 展开为真实换行

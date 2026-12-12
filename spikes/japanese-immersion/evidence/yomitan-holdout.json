@@ -1,0 +1,6935 @@
+{
+  "version": "26.11.25.0",
+  "browser": "160.0.8195.19",
+  "stats": {
+    "hover": {
+      "positive": 86,
+      "top1": 33,
+      "top3": 38,
+      "spans": 39,
+      "misses": 2,
+      "negatives": 3
+    },
+    "annotated-start": {
+      "positive": 86,
+      "top1": 66,
+      "top3": 76,
+      "spans": 78,
+      "misses": 0,
+      "negatives": 3
+    }
+  },
+  "options": {
+    "language": "ja",
+    "scan": 16,
+    "searchResolution": "letter"
+  },
+  "dictionary": {
+    "title": "JMdict spike fixture",
+    "revision": "2026-12-12",
+    "sequenced": true,
+    "version": 3,
+    "importDate": 1797054886816,
+    "prefixWildcardsSupported": false,
+    "counts": {
+      "terms": {
+        "total": 393180
+      },
+      "termMeta": {
+        "total": 0
+      },
+      "kanji": {
+        "total": 0
+      },
+      "kanjiMeta": {
+        "total": 0
+      },
+      "tagMeta": {
+        "total": 0
+      },
+      "media": {
+        "total": 0
+      }
+    },
+    "styles": "",
+    "importSuccess": true,
+    "author": "Electronic Dictionary Research and Development Group",
+    "description": "Test conversion of JMdict. CC BY-SA 4.0. https://www.edrdg.org/edrdg/licence.html"
+  },
+  "rows": [
+    {
+      "id": "88-1",
+      "category": "noun",
+      "origin": "hover",
+      "rank": 1,
+      "negative": false,
+      "span": true,
+      "hits": [
+        {
+          "headwords": [
+            {
+              "term": "消印",
+              "reading": "けしいん"
+            }
+          ],
+          "ids": [
+            1592600
+          ]
+        }
+      ]
+    },
+    {
+      "id": "88-1",
+      "category": "noun",
+      "origin": "annotated-start",
+      "rank": 1,
+      "negative": false,
+      "span": true,
+      "hits": [
+        {
+          "headwords": [
+            {
+              "term": "消印",
+              "reading": "けしいん"
+            }
+          ],
+          "ids": [
+            1592600
+          ]
+        }
+      ]
+    },
+    {
+      "id": "88-2",
+      "category": "noun",
+      "origin": "hover",
+      "rank": 0,
+      "negative": false,
+      "span": false,
+      "hits": [
+        {
+          "headwords": [
+            {
+              "term": "印",
+              "reading": "いん"
+            }
+          ],
+          "ids": [
+            1168050
+          ]
+        },
+        {
+          "headwords": [
+            {
+              "term": "印",
+              "reading": "しるし"
+            }
+          ],
+          "ids": [
+            1168060
+          ]
+        }
+      ]
+    },
+    {
+      "id": "88-2",
+      "category": "noun",
+      "origin": "annotated-start",
+      "rank": 1,
+      "negative": false,
+      "span": true,
+      "hits": [
+        {
+          "headwords": [
+            {
+              "term": "消印",
+              "reading": "けしいん"
+            }
+          ],
+          "ids": [
+            1592600
+          ]
+        }
+      ]
+    },
+    {
+      "id": "89-1",
+      "category": "noun",
+      "origin": "hover",
+      "rank": 1,
+      "negative": false,
+      "span": true,
+      "hits": [
+        {
+          "headwords": [
+            {
+              "term": "火花",
+              "reading": "ひばな"
+            }
+          ],
+          "ids": [
+            1193760
+          ]
+        },
+        {
+          "headwords": [
+            {
+              "term": "火",
+              "reading": "ひ"
+            }
+          ],
+          "ids": [
+            1193610
+          ]
+        },
+        {
+          "headwords": [
+            {
+              "term": "火",
+              "reading": "か"
+            }
+          ],
+          "ids": [
+            2248560
+          ]
+        }
+      ]
+    },
+    {
+      "id": "89-1",
+      "category": "noun",
+      "origin": "annotated-start",
+      "rank": 1,
+      "negative": false,
+      "span": true,
+      "hits": [
+        {
+          "headwords": [
+            {
+              "term": "火花",
+              "reading": "ひばな"
+            }
+          ],
+          "ids": [
+            1193760
+          ]
+        },
+        {
+          "headwords": [
+            {
+              "term": "火",
+              "reading": "ひ"
+            }
+          ],
+          "ids": [
+            1193610
+          ]
+        },
+        {
+          "headwords": [
+            {
+              "term": "火",
+              "reading": "か"
+            }
+          ],
+          "ids": [
+            2248560
+          ]
+        }
+      ]
+    },
+    {
+      "id": "89-2",
+      "category": "noun",
+      "origin": "hover",
+      "rank": 0,
+      "negative": false,
+      "span": false,
+      "hits": [
+        {
+          "headwords": [
+            {
+              "term": "花",
+              "reading": "はな"
+            }
+          ],
+          "ids": [
+            1194500
+          ]
+        }
+      ]
+    },
+    {
+      "id": "89-2",
+      "category": "noun",
+      "origin": "annotated-start",
+      "rank": 1,
+      "negative": false,
+      "span": true,
+      "hits": [
+        {
+          "headwords": [
+            {
+              "term": "火花",
+              "reading": "ひばな"
+            }
+          ],
+          "ids": [
+            1193760
+          ]
+        },
+        {
+          "headwords": [
+            {
+              "term": "火",
+              "reading": "ひ"
+            }
+          ],
+          "ids": [
+            1193610
+          ]
+        },
+        {
+          "headwords": [
+            {
+              "term": "火",
+              "reading": "か"
+            }
+          ],
+          "ids": [
+            2248560
+          ]
+        }
+      ]
+    },
+    {
+      "id": "90-1",
+      "category": "noun",
+      "origin": "hover",
+      "rank": 1,
+      "negative": false,
+      "span": true,
+      "hits": [
+        {
+          "headwords": [
+            {
+              "term": "公衆電話",
+              "reading": "こうしゅうでんわ"
+            }
+          ],
+          "ids": [
+            1273940
+          ]
+        },
+        {
+          "headwords": [
+            {
+              "term": "公衆",
+              "reading": "こうしゅう"
+            }
+          ],
+          "ids": [
+            1273900
+          ]
+        },
+        {
+          "headwords": [
+            {
+              "term": "公",
+              "reading": "こう"
+            }
+          ],
+          "ids": [
+            1578630
+          ]
+        }
+      ]
+    },
+    {
+      "id": "90-1",
+      "category": "noun",
+      "origin": "annotated-start",
+      "rank": 1,
+      "negative": false,
+      "span": true,
+      "hits": [
+        {
+          "headwords": [
+            {
+              "term": "公衆電話",
+              "reading": "こうしゅうでんわ"
+            }
+          ],
+          "ids": [
+            1273940
+          ]
+        },
+        {
+          "headwords": [
+            {
+              "term": "公衆",
+              "reading": "こうしゅう"
+            }
+          ],
+          "ids": [
+            1273900
+          ]
+        },
+        {
+          "headwords": [
+            {
+              "term": "公",
+              "reading": "こう"
+            }
+          ],
+          "ids": [
+            1578630
+          ]
+        }
+      ]
+    },
+    {
+      "id": "90-2",
+      "category": "noun",
+      "origin": "hover",
+      "rank": 0,
+      "negative": false,
+      "span": false,
+      "hits": [
+        {
+          "headwords": [
+            {
+              "term": "話",
+              "reading": "はなし"
+            }
+          ],
+          "ids": [
+            1600900
+          ]
+        },
+        {
+          "headwords": [
+            {
+              "term": "話",
+              "reading": "わ"
+            }
+          ],
+          "ids": [
+            2100460
+          ]
+        }
+      ]
+    },
+    {
+      "id": "90-2",
+      "category": "noun",
+      "origin": "annotated-start",
+      "rank": 1,
+      "negative": false,
+      "span": true,
+      "hits": [
+        {
+          "headwords": [
+            {
+              "term": "公衆電話",
+              "reading": "こうしゅうでんわ"
+            }
+          ],
+          "ids": [
+            1273940
+          ]
+        },
+        {
+          "headwords": [
+            {
+              "term": "公衆",
+              "reading": "こうしゅう"
+            }
+          ],
+          "ids": [
+            1273900
+          ]
+        },
+        {
+          "headwords": [
+            {
+              "term": "公",
+              "reading": "こう"
+            }
+          ],
+          "ids": [
+            1578630
+          ]
+        }
+      ]
+    },
+    {
+      "id": "91-1",
+      "category": "noun",
+      "origin": "hover",
+      "rank": 1,
+      "negative": false,
+      "span": true,
+      "hits": [
+        {
+          "headwords": [
+            {
+              "term": "枝折り",
+              "reading": "しおり"
+            }
+          ],
+          "ids": [
+            1568040
+          ]
+        },
+        {
+          "headwords": [
+            {
+              "term": "撓り",
+              "reading": "しおり"
+            }
+          ],
+          "ids": [
+            2834703
+          ]
+        },
+        {
+          "headwords": [
+            {
+              "term": "枝折",
+              "reading": "しおり"
+            }
+          ],
+          "ids": [
+            1568040
+          ]
+        }
+      ]
+    },
+    {
+      "id": "91-1",
+      "category": "noun",
+      "origin": "annotated-start",
+      "rank": 1,
+      "negative": false,
+      "span": true,
+      "hits": [
+        {
+          "headwords": [
+            {
+              "term": "枝折り",
+              "reading": "しおり"
+            }
+          ],
+          "ids": [
+            1568040
+          ]
+        },
+        {
+          "headwords": [
+            {
+              "term": "撓り",
+              "reading": "しおり"
+            }
+          ],
+          "ids": [
+            2834703
+          ]
+        },
+        {
+          "headwords": [
+            {
+              "term": "枝折",
+              "reading": "しおり"
+            }
+          ],
+          "ids": [
+            1568040
+          ]
+        }
+      ]
+    },
+    {
+      "id": "91-2",
+      "category": "noun",
+      "origin": "hover",
+      "rank": 0,
+      "negative": false,
+      "span": false,
+      "hits": [
+        {
+          "headwords": [
+            {
+              "term": "り",
+              "reading": "り"
+            }
+          ],
+          "ids": [
+            2831312
+          ]
+        },
+        {
+          "headwords": [
+            {
+              "term": "利",
+              "reading": "り"
+            }
+          ],
+          "ids": [
+            1549460
+          ]
+        },
+        {
+          "headwords": [
+            {
+              "term": "厘",
+              "reading": "り"
+            }
+          ],
+          "ids": [
+            1555420
+          ]
+        }
+      ]
+    },
+    {
+      "id": "91-2",
+      "category": "noun",
+      "origin": "annotated-start",
+      "rank": 1,
+      "negative": false,
+      "span": true,
+      "hits": [
+        {
+          "headwords": [
+            {
+              "term": "枝折り",
+              "reading": "しおり"
+            }
+          ],
+          "ids": [
+            1568040
+          ]
+        },
+        {
+          "headwords": [
+            {
+              "term": "撓り",
+              "reading": "しおり"
+            }
+          ],
+          "ids": [
+            2834703
+          ]
+        },
+        {
+          "headwords": [
+            {
+              "term": "枝折",
+              "reading": "しおり"
+            }
+          ],
+          "ids": [
+            1568040
+          ]
+        }
+      ]
+    },
+    {
+      "id": "92-1",
+      "category": "noun",
+      "origin": "hover",
+      "rank": 1,
+      "negative": false,
+      "span": true,
+      "hits": [
+        {
+          "headwords": [
+            {
+              "term": "灯台",
+              "reading": "とうだい"
+            }
+          ],
+          "ids": [
+            1448730
+          ]
+        },
+        {
+          "headwords": [
+            {
+              "term": "灯",
+              "reading": "とう"
+            }
+          ],
+          "ids": [
+            2519570
+          ]
+        },
+        {
+          "headwords": [
+            {
+              "term": "灯",
+              "reading": "ともし"
+            }
+          ],
+          "ids": [
+            2519580
+          ]
+        }
+      ]
+    },
+    {
+      "id": "92-1",
+      "category": "noun",
+      "origin": "annotated-start",
+      "rank": 1,
+      "negative": false,
+      "span": true,
+      "hits": [
+        {
+          "headwords": [
+            {
+              "term": "灯台",
+              "reading": "とうだい"
+            }
+          ],
+          "ids": [
+            1448730
+          ]
+        },
+        {
+          "headwords": [
+            {
+              "term": "灯",
+              "reading": "とう"
+            }
+          ],
+          "ids": [
+            2519570
+          ]
+        },
+        {
+          "headwords": [
+            {
+              "term": "灯",
+              "reading": "ともし"
+            }
+          ],
+          "ids": [
+            2519580
+          ]
+        }
+      ]
+    },
+    {
+      "id": "92-2",
+      "category": "noun",
+      "origin": "hover",
+      "rank": 0,
+      "negative": false,
+      "span": false,
+      "hits": [
+        {
+          "headwords": [
+            {
+              "term": "台",
+              "reading": "だい"
+            }
+          ],
+          "ids": [
+            1412560
+          ]
+        },
+        {
+          "headwords": [
+            {
+              "term": "台",
+              "reading": "うてな"
+            }
+          ],
+          "ids": [
+            2036120
+          ]
+        },
+        {
+          "headwords": [
+            {
+              "term": "台",
+              "reading": "たい"
+            }
+          ],
+          "ids": [
+            2747760
+          ]
+        }
+      ]
+    },
+    {
+      "id": "92-2",
+      "category": "noun",
+      "origin": "annotated-start",
+      "rank": 1,
+      "negative": false,
+      "span": true,
+      "hits": [
+        {
+          "headwords": [
+            {
+              "term": "灯台",
+              "reading": "とうだい"
+            }
+          ],
+          "ids": [
+            1448730
+          ]
+        },
+        {
+          "headwords": [
+            {
+              "term": "灯",
+              "reading": "とう"
+            }
+          ],
+          "ids": [
+            2519570
+          ]
+        },
+        {
+          "headwords": [
+            {
+              "term": "灯",
+              "reading": "ともし"
+            }
+          ],
+          "ids": [
+            2519580
+          ]
+        }
+      ]
+    },
+    {
+      "id": "93-1",
+      "category": "ichidan",
+      "origin": "hover",
+      "rank": 1,
+      "negative": false,
+      "span": true,
+      "hits": [
+        {
+          "headwords": [
+            {
+              "term": "聞こえる",
+              "reading": "きこえる"
+            }
+          ],
+          "ids": [
+            1591150
+          ]
+        },
+        {
+          "headwords": [
+            {
+              "term": "聞こえ",
+              "reading": "きこえ"
+            }
+          ],
+          "ids": [
+            1954660
+          ]
+        }
+      ]
+    },
+    {
+      "id": "93-1",
+      "category": "ichidan",
+      "origin": "annotated-start",
+      "rank": 1,
+      "negative": false,
+      "span": true,
+      "hits": [
+        {
+          "headwords": [
+            {
+              "term": "聞こえる",
+              "reading": "きこえる"
+            }
+          ],
+          "ids": [
+            1591150
+          ]
+        },
+        {
+          "headwords": [
+            {
+              "term": "聞こえ",
+              "reading": "きこえ"
+            }
+          ],
+          "ids": [
+            1954660
+          ]
+        }
+      ]
+    },
+    {
+      "id": "93-2",
+      "category": "ichidan",
+      "origin": "hover",
+      "rank": 0,
+      "negative": false,
+      "span": false,
+      "hits": [
+        {
+          "headwords": [
+            {
+              "term": "た",
+              "reading": "た"
+            }
+          ],
+          "ids": [
+            2654250,
+            2871946
+          ]
+        },
+        {
+          "headwords": [
+            {
+              "term": "他",
+              "reading": "た"
+            }
+          ],
+          "ids": [
+            1949190
+          ]
+        },
+        {
+          "headwords": [
+            {
+              "term": "咫",
+              "reading": "た"
+            }
+          ],
+          "ids": [
+            2243700
+          ]
+        }
+      ]
+    },
+    {
+      "id": "93-2",
+      "category": "ichidan",
+      "origin": "annotated-start",
+      "rank": 1,
+      "negative": false,
+      "span": true,
+      "hits": [
+        {
+          "headwords": [
+            {
+              "term": "聞こえる",
+              "reading": "きこえる"
+            }
+          ],
+          "ids": [
+            1591150
+          ]
+        },
+        {
+          "headwords": [
+            {
+              "term": "聞こえ",
+              "reading": "きこえ"
+            }
+          ],
+          "ids": [
+            1954660
+          ]
+        }
+      ]
+    },
+    {
+      "id": "94-1",
+      "category": "godan",
+      "origin": "hover",
+      "rank": 1,
+      "negative": false,
+      "span": true,
+      "hits": [
+        {
+          "headwords": [
+            {
+              "term": "急ぐ",
+              "reading": "いそぐ"
+            }
+          ],
+          "ids": [
+            1228650
+          ]
+        },
+        {
+          "headwords": [
+            {
+              "term": "急",
+              "reading": "きゅう"
+            }
+          ],
+          "ids": [
+            1228560
+          ]
+        }
+      ]
+    },
+    {
+      "id": "94-1",
+      "category": "godan",
+      "origin": "annotated-start",
+      "rank": 1,
+      "negative": false,
+      "span": true,
+      "hits": [
+        {
+          "headwords": [
+            {
+              "term": "急ぐ",
+              "reading": "いそぐ"
+            }
+          ],
+          "ids": [
+            1228650
+          ]
+        },
+        {
+          "headwords": [
+            {
+              "term": "急",
+              "reading": "きゅう"
+            }
+          ],
+          "ids": [
+            1228560
+          ]
+        }
+      ]
+    },
+    {
+      "id": "94-2",
+      "category": "godan",
+      "origin": "hover",
+      "rank": 0,
+      "negative": false,
+      "span": false,
+      "hits": [
+        {
+          "headwords": [
+            {
+              "term": "た",
+              "reading": "た"
+            }
+          ],
+          "ids": [
+            2654250,
+            2871946
+          ]
+        },
+        {
+          "headwords": [
+            {
+              "term": "他",
+              "reading": "た"
+            }
+          ],
+          "ids": [
+            1949190
+          ]
+        },
+        {
+          "headwords": [
+            {
+              "term": "咫",
+              "reading": "た"
+            }
+          ],
+          "ids": [
+            2243700
+          ]
+        }
+      ]
+    },
+    {
+      "id": "94-2",
+      "category": "godan",
+      "origin": "annotated-start",
+      "rank": 1,
+      "negative": false,
+      "span": true,
+      "hits": [
+        {
+          "headwords": [
+            {
+              "term": "急ぐ",
+              "reading": "いそぐ"
+            }
+          ],
+          "ids": [
+            1228650
+          ]
+        },
+        {
+          "headwords": [
+            {
+              "term": "急",
+              "reading": "きゅう"
+            }
+          ],
+          "ids": [
+            1228560
+          ]
+        }
+      ]
+    },
+    {
+      "id": "95-1",
+      "category": "godan",
+      "origin": "hover",
+      "rank": 0,
+      "negative": false,
+      "span": false,
+      "hits": [
+        {
+          "headwords": [
+            {
+              "term": "選び",
+              "reading": "えらび"
+            }
+          ],
+          "ids": [
+            2785990
+          ]
+        },
+        {
+          "headwords": [
+            {
+              "term": "選ぶ",
+              "reading": "えらぶ"
+            }
+          ],
+          "ids": [
+            1588730
+          ]
+        },
+        {
+          "headwords": [
+            {
+              "term": "選",
+              "reading": "せん"
+            }
+          ],
+          "ids": [
+            1956560
+          ]
+        }
+      ]
+    },
+    {
+      "id": "95-1",
+      "category": "godan",
+      "origin": "annotated-start",
+      "rank": 0,
+      "negative": false,
+      "span": false,
+      "hits": [
+        {
+          "headwords": [
+            {
+              "term": "選び",
+              "reading": "えらび"
+            }
+          ],
+          "ids": [
+            2785990
+          ]
+        },
+        {
+          "headwords": [
+            {
+              "term": "選ぶ",
+              "reading": "えらぶ"
+            }
+          ],
+          "ids": [
+            1588730
+          ]
+        },
+        {
+          "headwords": [
+            {
+              "term": "選",
+              "reading": "せん"
+            }
+          ],
+          "ids": [
+            1956560
+          ]
+        }
+      ]
+    },
+    {
+      "id": "95-2",
+      "category": "godan",
+      "origin": "hover",
+      "rank": 0,
+      "negative": false,
+      "span": false,
+      "hits": [
+        {
+          "headwords": [
+            {
+              "term": "た",
+              "reading": "た"
+            }
+          ],
+          "ids": [
+            2654250,
+            2871946
+          ]
+        },
+        {
+          "headwords": [
+            {
+              "term": "他",
+              "reading": "た"
+            }
+          ],
+          "ids": [
+            1949190
+          ]
+        },
+        {
+          "headwords": [
+            {
+              "term": "咫",
+              "reading": "た"
+            }
+          ],
+          "ids": [
+            2243700
+          ]
+        }
+      ]
+    },
+    {
+      "id": "95-2",
+      "category": "godan",
+      "origin": "annotated-start",
+      "rank": 0,
+      "negative": false,
+      "span": false,
+      "hits": [
+        {
+          "headwords": [
+            {
+              "term": "選び",
+              "reading": "えらび"
+            }
+          ],
+          "ids": [
+            2785990
+          ]
+        },
+        {
+          "headwords": [
+            {
+              "term": "選ぶ",
+              "reading": "えらぶ"
+            }
+          ],
+          "ids": [
+            1588730
+          ]
+        },
+        {
+          "headwords": [
+            {
+              "term": "選",
+              "reading": "せん"
+            }
+          ],
+          "ids": [
+            1956560
+          ]
+        }
+      ]
+    },
+    {
+      "id": "96-1",
+      "category": "godan",
+      "origin": "hover",
+      "rank": 2,
+      "negative": false,
+      "span": true,
+      "hits": [
+        {
+          "headwords": [
+            {
+              "term": "振られる",
+              "reading": "ふられる"
+            }
+          ],
+          "ids": [
+            1361120
+          ]
+        },
+        {
+          "headwords": [
+            {
+              "term": "振る",
+              "reading": "ふる"
+            }
+          ],
+          "ids": [
+            1361330
+          ]
+        },
+        {
+          "headwords": [
+            {
+              "term": "振る",
+              "reading": "ぶる"
+            }
+          ],
+          "ids": [
+            2038080
+          ]
+        }
+      ]
+    },
+    {
+      "id": "96-1",
+      "category": "godan",
+      "origin": "annotated-start",
+      "rank": 2,
+      "negative": false,
+      "span": true,
+      "hits": [
+        {
+          "headwords": [
+            {
+              "term": "振られる",
+              "reading": "ふられる"
+            }
+          ],
+          "ids": [
+            1361120
+          ]
+        },
+        {
+          "headwords": [
+            {
+              "term": "振る",
+              "reading": "ふる"
+            }
+          ],
+          "ids": [
+            1361330
+          ]
+        },
+        {
+          "headwords": [
+            {
+              "term": "振る",
+              "reading": "ぶる"
+            }
+          ],
+          "ids": [
+            2038080
+          ]
+        }
+      ]
+    },
+    {
+      "id": "96-2",
+      "category": "godan",
+      "origin": "hover",
+      "rank": 0,
+      "negative": false,
+      "span": false,
+      "hits": [
+        {
+          "headwords": [
+            {
+              "term": "単打",
+              "reading": "たんだ"
+            }
+          ],
+          "ids": [
+            1417730
+          ]
+        },
+        {
+          "headwords": [
+            {
+              "term": "短打",
+              "reading": "たんだ"
+            }
+          ],
+          "ids": [
+            1843520
+          ]
+        },
+        {
+          "headwords": [
+            {
+              "term": "たん",
+              "reading": "たん"
+            }
+          ],
+          "ids": [
+            2201000
+          ]
+        }
+      ]
+    },
+    {
+      "id": "96-2",
+      "category": "godan",
+      "origin": "annotated-start",
+      "rank": 2,
+      "negative": false,
+      "span": true,
+      "hits": [
+        {
+          "headwords": [
+            {
+              "term": "振られる",
+              "reading": "ふられる"
+            }
+          ],
+          "ids": [
+            1361120
+          ]
+        },
+        {
+          "headwords": [
+            {
+              "term": "振る",
+              "reading": "ふる"
+            }
+          ],
+          "ids": [
+            1361330
+          ]
+        },
+        {
+          "headwords": [
+            {
+              "term": "振る",
+              "reading": "ぶる"
+            }
+          ],
+          "ids": [
+            2038080
+          ]
+        }
+      ]
+    },
+    {
+      "id": "97-1",
+      "category": "godan",
+      "origin": "hover",
+      "rank": 1,
+      "negative": false,
+      "span": true,
+      "hits": [
+        {
+          "headwords": [
+            {
+              "term": "届く",
+              "reading": "とどく"
+            }
+          ],
+          "ids": [
+            1457200
+          ]
+        },
+        {
+          "headwords": [
+            {
+              "term": "届",
+              "reading": "とどけ"
+            }
+          ],
+          "ids": [
+            1598810
+          ]
+        }
+      ]
+    },
+    {
+      "id": "97-1",
+      "category": "godan",
+      "origin": "annotated-start",
+      "rank": 1,
+      "negative": false,
+      "span": true,
+      "hits": [
+        {
+          "headwords": [
+            {
+              "term": "届く",
+              "reading": "とどく"
+            }
+          ],
+          "ids": [
+            1457200
+          ]
+        },
+        {
+          "headwords": [
+            {
+              "term": "届",
+              "reading": "とどけ"
+            }
+          ],
+          "ids": [
+            1598810
+          ]
+        }
+      ]
+    },
+    {
+      "id": "97-2",
+      "category": "godan",
+      "origin": "hover",
+      "rank": 0,
+      "negative": false,
+      "span": false,
+      "hits": [
+        {
+          "headwords": [
+            {
+              "term": "た",
+              "reading": "た"
+            }
+          ],
+          "ids": [
+            2654250,
+            2871946
+          ]
+        },
+        {
+          "headwords": [
+            {
+              "term": "他",
+              "reading": "た"
+            }
+          ],
+          "ids": [
+            1949190
+          ]
+        },
+        {
+          "headwords": [
+            {
+              "term": "咫",
+              "reading": "た"
+            }
+          ],
+          "ids": [
+            2243700
+          ]
+        }
+      ]
+    },
+    {
+      "id": "97-2",
+      "category": "godan",
+      "origin": "annotated-start",
+      "rank": 1,
+      "negative": false,
+      "span": true,
+      "hits": [
+        {
+          "headwords": [
+            {
+              "term": "届く",
+              "reading": "とどく"
+            }
+          ],
+          "ids": [
+            1457200
+          ]
+        },
+        {
+          "headwords": [
+            {
+              "term": "届",
+              "reading": "とどけ"
+            }
+          ],
+          "ids": [
+            1598810
+          ]
+        }
+      ]
+    },
+    {
+      "id": "98-1",
+      "category": "aux_chain",
+      "origin": "hover",
+      "rank": 1,
+      "negative": false,
+      "span": true,
+      "hits": [
+        {
+          "headwords": [
+            {
+              "term": "疲れる",
+              "reading": "つかれる"
+            }
+          ],
+          "ids": [
+            1483740
+          ]
+        },
+        {
+          "headwords": [
+            {
+              "term": "疲れ",
+              "reading": "つかれ"
+            }
+          ],
+          "ids": [
+            1483730
+          ]
+        },
+        {
+          "headwords": [
+            {
+              "term": "疲れ",
+              "reading": "づかれ"
+            }
+          ],
+          "ids": [
+            2845234
+          ]
+        }
+      ]
+    },
+    {
+      "id": "98-1",
+      "category": "aux_chain",
+      "origin": "annotated-start",
+      "rank": 1,
+      "negative": false,
+      "span": true,
+      "hits": [
+        {
+          "headwords": [
+            {
+              "term": "疲れる",
+              "reading": "つかれる"
+            }
+          ],
+          "ids": [
+            1483740
+          ]
+        },
+        {
+          "headwords": [
+            {
+              "term": "疲れ",
+              "reading": "つかれ"
+            }
+          ],
+          "ids": [
+            1483730
+          ]
+        },
+        {
+          "headwords": [
+            {
+              "term": "疲れ",
+              "reading": "づかれ"
+            }
+          ],
+          "ids": [
+            2845234
+          ]
+        }
+      ]
+    },
+    {
+      "id": "98-2",
+      "category": "aux_chain",
+      "origin": "hover",
+      "rank": 0,
+      "negative": false,
+      "span": false,
+      "hits": [
+        {
+          "headwords": [
+            {
+              "term": "た",
+              "reading": "た"
+            }
+          ],
+          "ids": [
+            2654250,
+            2871946
+          ]
+        },
+        {
+          "headwords": [
+            {
+              "term": "他",
+              "reading": "た"
+            }
+          ],
+          "ids": [
+            1949190
+          ]
+        },
+        {
+          "headwords": [
+            {
+              "term": "咫",
+              "reading": "た"
+            }
+          ],
+          "ids": [
+            2243700
+          ]
+        }
+      ]
+    },
+    {
+      "id": "98-2",
+      "category": "aux_chain",
+      "origin": "annotated-start",
+      "rank": 1,
+      "negative": false,
+      "span": true,
+      "hits": [
+        {
+          "headwords": [
+            {
+              "term": "疲れる",
+              "reading": "つかれる"
+            }
+          ],
+          "ids": [
+            1483740
+          ]
+        },
+        {
+          "headwords": [
+            {
+              "term": "疲れ",
+              "reading": "つかれ"
+            }
+          ],
+          "ids": [
+            1483730
+          ]
+        },
+        {
+          "headwords": [
+            {
+              "term": "疲れ",
+              "reading": "づかれ"
+            }
+          ],
+          "ids": [
+            2845234
+          ]
+        }
+      ]
+    },
+    {
+      "id": "99-1",
+      "category": "ichidan",
+      "origin": "hover",
+      "rank": 1,
+      "negative": false,
+      "span": true,
+      "hits": [
+        {
+          "headwords": [
+            {
+              "term": "忘れる",
+              "reading": "わすれる"
+            }
+          ],
+          "ids": [
+            1519210
+          ]
+        },
+        {
+          "headwords": [
+            {
+              "term": "忘る",
+              "reading": "わする"
+            }
+          ],
+          "ids": [
+            1519190
+          ]
+        }
+      ]
+    },
+    {
+      "id": "99-1",
+      "category": "ichidan",
+      "origin": "annotated-start",
+      "rank": 1,
+      "negative": false,
+      "span": true,
+      "hits": [
+        {
+          "headwords": [
+            {
+              "term": "忘れる",
+              "reading": "わすれる"
+            }
+          ],
+          "ids": [
+            1519210
+          ]
+        },
+        {
+          "headwords": [
+            {
+              "term": "忘る",
+              "reading": "わする"
+            }
+          ],
+          "ids": [
+            1519190
+          ]
+        }
+      ]
+    },
+    {
+      "id": "99-2",
+      "category": "ichidan",
+      "origin": "hover",
+      "rank": 0,
+      "negative": false,
+      "span": false,
+      "hits": [
+        {
+          "headwords": [
+            {
+              "term": "い",
+              "reading": "い"
+            }
+          ],
+          "ids": [
+            2428180
+          ]
+        },
+        {
+          "headwords": [
+            {
+              "term": "５０",
+              "reading": "い"
+            }
+          ],
+          "ids": [
+            1693050
+          ]
+        },
+        {
+          "headwords": [
+            {
+              "term": "五〇",
+              "reading": "い"
+            }
+          ],
+          "ids": [
+            1693050
+          ]
+        }
+      ]
+    },
+    {
+      "id": "99-2",
+      "category": "ichidan",
+      "origin": "annotated-start",
+      "rank": 1,
+      "negative": false,
+      "span": true,
+      "hits": [
+        {
+          "headwords": [
+            {
+              "term": "忘れる",
+              "reading": "わすれる"
+            }
+          ],
+          "ids": [
+            1519210
+          ]
+        },
+        {
+          "headwords": [
+            {
+              "term": "忘る",
+              "reading": "わする"
+            }
+          ],
+          "ids": [
+            1519190
+          ]
+        }
+      ]
+    },
+    {
+      "id": "100-1",
+      "category": "ichidan",
+      "origin": "hover",
+      "rank": 1,
+      "negative": false,
+      "span": true,
+      "hits": [
+        {
+          "headwords": [
+            {
+              "term": "倒れる",
+              "reading": "たおれる"
+            }
+          ],
+          "ids": [
+            1445790
+          ]
+        },
+        {
+          "headwords": [
+            {
+              "term": "倒れ",
+              "reading": "たおれ"
+            }
+          ],
+          "ids": [
+            1445780
+          ]
+        },
+        {
+          "headwords": [
+            {
+              "term": "倒れ",
+              "reading": "だおれ"
+            }
+          ],
+          "ids": [
+            2842570
+          ]
+        }
+      ]
+    },
+    {
+      "id": "100-1",
+      "category": "ichidan",
+      "origin": "annotated-start",
+      "rank": 1,
+      "negative": false,
+      "span": true,
+      "hits": [
+        {
+          "headwords": [
+            {
+              "term": "倒れる",
+              "reading": "たおれる"
+            }
+          ],
+          "ids": [
+            1445790
+          ]
+        },
+        {
+          "headwords": [
+            {
+              "term": "倒れ",
+              "reading": "たおれ"
+            }
+          ],
+          "ids": [
+            1445780
+          ]
+        },
+        {
+          "headwords": [
+            {
+              "term": "倒れ",
+              "reading": "だおれ"
+            }
+          ],
+          "ids": [
+            2842570
+          ]
+        }
+      ]
+    },
+    {
+      "id": "100-2",
+      "category": "ichidan",
+      "origin": "hover",
+      "rank": 0,
+      "negative": false,
+      "span": false,
+      "hits": [
+        {
+          "headwords": [
+            {
+              "term": "う",
+              "reading": "う"
+            }
+          ],
+          "ids": [
+            2654300
+          ]
+        },
+        {
+          "headwords": [
+            {
+              "term": "兎",
+              "reading": "う"
+            }
+          ],
+          "ids": [
+            1443970
+          ]
+        },
+        {
+          "headwords": [
+            {
+              "term": "卯",
+              "reading": "う"
+            }
+          ],
+          "ids": [
+            1576460
+          ]
+        }
+      ]
+    },
+    {
+      "id": "100-2",
+      "category": "ichidan",
+      "origin": "annotated-start",
+      "rank": 1,
+      "negative": false,
+      "span": true,
+      "hits": [
+        {
+          "headwords": [
+            {
+              "term": "倒れる",
+              "reading": "たおれる"
+            }
+          ],
+          "ids": [
+            1445790
+          ]
+        },
+        {
+          "headwords": [
+            {
+              "term": "倒れ",
+              "reading": "たおれ"
+            }
+          ],
+          "ids": [
+            1445780
+          ]
+        },
+        {
+          "headwords": [
+            {
+              "term": "倒れ",
+              "reading": "だおれ"
+            }
+          ],
+          "ids": [
+            2842570
+          ]
+        }
+      ]
+    },
+    {
+      "id": "101-1",
+      "category": "ichidan",
+      "origin": "hover",
+      "rank": 1,
+      "negative": false,
+      "span": true,
+      "hits": [
+        {
+          "headwords": [
+            {
+              "term": "温める",
+              "reading": "あたためる"
+            }
+          ],
+          "ids": [
+            1586440
+          ]
+        },
+        {
+          "headwords": [
+            {
+              "term": "温める",
+              "reading": "あっためる"
+            }
+          ],
+          "ids": [
+            1586440
+          ]
+        },
+        {
+          "headwords": [
+            {
+              "term": "温める",
+              "reading": "ぬるめる"
+            }
+          ],
+          "ids": [
+            2037020
+          ]
+        }
+      ]
+    },
+    {
+      "id": "101-1",
+      "category": "ichidan",
+      "origin": "annotated-start",
+      "rank": 1,
+      "negative": false,
+      "span": true,
+      "hits": [
+        {
+          "headwords": [
+            {
+              "term": "温める",
+              "reading": "あたためる"
+            }
+          ],
+          "ids": [
+            1586440
+          ]
+        },
+        {
+          "headwords": [
+            {
+              "term": "温める",
+              "reading": "あっためる"
+            }
+          ],
+          "ids": [
+            1586440
+          ]
+        },
+        {
+          "headwords": [
+            {
+              "term": "温める",
+              "reading": "ぬるめる"
+            }
+          ],
+          "ids": [
+            2037020
+          ]
+        }
+      ]
+    },
+    {
+      "id": "101-2",
+      "category": "ichidan",
+      "origin": "hover",
+      "rank": 0,
+      "negative": false,
+      "span": false,
+      "hits": [
+        {
+          "headwords": [
+            {
+              "term": "た",
+              "reading": "た"
+            }
+          ],
+          "ids": [
+            2654250,
+            2871946
+          ]
+        },
+        {
+          "headwords": [
+            {
+              "term": "他",
+              "reading": "た"
+            }
+          ],
+          "ids": [
+            1949190
+          ]
+        },
+        {
+          "headwords": [
+            {
+              "term": "咫",
+              "reading": "た"
+            }
+          ],
+          "ids": [
+            2243700
+          ]
+        }
+      ]
+    },
+    {
+      "id": "101-2",
+      "category": "ichidan",
+      "origin": "annotated-start",
+      "rank": 1,
+      "negative": false,
+      "span": true,
+      "hits": [
+        {
+          "headwords": [
+            {
+              "term": "温める",
+              "reading": "あたためる"
+            }
+          ],
+          "ids": [
+            1586440
+          ]
+        },
+        {
+          "headwords": [
+            {
+              "term": "温める",
+              "reading": "あっためる"
+            }
+          ],
+          "ids": [
+            1586440
+          ]
+        },
+        {
+          "headwords": [
+            {
+              "term": "温める",
+              "reading": "ぬるめる"
+            }
+          ],
+          "ids": [
+            2037020
+          ]
+        }
+      ]
+    },
+    {
+      "id": "102-1",
+      "category": "irregular",
+      "origin": "hover",
+      "rank": 1,
+      "negative": false,
+      "span": true,
+      "hits": [
+        {
+          "headwords": [
+            {
+              "term": "来る",
+              "reading": "くる"
+            }
+          ],
+          "ids": [
+            1547720
+          ]
+        },
+        {
+          "headwords": [
+            {
+              "term": "来る",
+              "reading": "クる"
+            }
+          ],
+          "ids": [
+            1547720
+          ]
+        },
+        {
+          "headwords": [
+            {
+              "term": "来る",
+              "reading": "きたる"
+            }
+          ],
+          "ids": [
+            1591270
+          ]
+        }
+      ]
+    },
+    {
+      "id": "102-1",
+      "category": "irregular",
+      "origin": "annotated-start",
+      "rank": 1,
+      "negative": false,
+      "span": true,
+      "hits": [
+        {
+          "headwords": [
+            {
+              "term": "来る",
+              "reading": "くる"
+            }
+          ],
+          "ids": [
+            1547720
+          ]
+        },
+        {
+          "headwords": [
+            {
+              "term": "来る",
+              "reading": "クる"
+            }
+          ],
+          "ids": [
+            1547720
+          ]
+        },
+        {
+          "headwords": [
+            {
+              "term": "来る",
+              "reading": "きたる"
+            }
+          ],
+          "ids": [
+            1591270
+          ]
+        }
+      ]
+    },
+    {
+      "id": "102-2",
+      "category": "irregular",
+      "origin": "hover",
+      "rank": 0,
+      "negative": false,
+      "span": false,
+      "hits": [
+        {
+          "headwords": [
+            {
+              "term": "る",
+              "reading": "る"
+            }
+          ],
+          "ids": [
+            2849996
+          ]
+        },
+        {
+          "headwords": [
+            {
+              "term": "流",
+              "reading": "る"
+            }
+          ],
+          "ids": [
+            2249020
+          ]
+        }
+      ]
+    },
+    {
+      "id": "102-2",
+      "category": "irregular",
+      "origin": "annotated-start",
+      "rank": 1,
+      "negative": false,
+      "span": true,
+      "hits": [
+        {
+          "headwords": [
+            {
+              "term": "来る",
+              "reading": "くる"
+            }
+          ],
+          "ids": [
+            1547720
+          ]
+        },
+        {
+          "headwords": [
+            {
+              "term": "来る",
+              "reading": "クる"
+            }
+          ],
+          "ids": [
+            1547720
+          ]
+        },
+        {
+          "headwords": [
+            {
+              "term": "来る",
+              "reading": "きたる"
+            }
+          ],
+          "ids": [
+            1591270
+          ]
+        }
+      ]
+    },
+    {
+      "id": "103-1",
+      "category": "irregular",
+      "origin": "hover",
+      "rank": 0,
+      "negative": false,
+      "span": true,
+      "hits": [
+        {
+          "headwords": [
+            {
+              "term": "仕様",
+              "reading": "しよう"
+            }
+          ],
+          "ids": [
+            1305500
+          ]
+        },
+        {
+          "headwords": [
+            {
+              "term": "仕樣",
+              "reading": "しよう"
+            }
+          ],
+          "ids": [
+            1305500
+          ]
+        },
+        {
+          "headwords": [
+            {
+              "term": "使用",
+              "reading": "しよう"
+            }
+          ],
+          "ids": [
+            1306200
+          ]
+        }
+      ]
+    },
+    {
+      "id": "103-1",
+      "category": "irregular",
+      "origin": "annotated-start",
+      "rank": 0,
+      "negative": false,
+      "span": true,
+      "hits": [
+        {
+          "headwords": [
+            {
+              "term": "仕様",
+              "reading": "しよう"
+            }
+          ],
+          "ids": [
+            1305500
+          ]
+        },
+        {
+          "headwords": [
+            {
+              "term": "仕樣",
+              "reading": "しよう"
+            }
+          ],
+          "ids": [
+            1305500
+          ]
+        },
+        {
+          "headwords": [
+            {
+              "term": "使用",
+              "reading": "しよう"
+            }
+          ],
+          "ids": [
+            1306200
+          ]
+        }
+      ]
+    },
+    {
+      "id": "103-2",
+      "category": "irregular",
+      "origin": "hover",
+      "rank": 0,
+      "negative": false,
+      "span": false,
+      "hits": [
+        {
+          "headwords": [
+            {
+              "term": "う",
+              "reading": "う"
+            }
+          ],
+          "ids": [
+            2654300
+          ]
+        },
+        {
+          "headwords": [
+            {
+              "term": "兎",
+              "reading": "う"
+            }
+          ],
+          "ids": [
+            1443970
+          ]
+        },
+        {
+          "headwords": [
+            {
+              "term": "卯",
+              "reading": "う"
+            }
+          ],
+          "ids": [
+            1576460
+          ]
+        }
+      ]
+    },
+    {
+      "id": "103-2",
+      "category": "irregular",
+      "origin": "annotated-start",
+      "rank": 0,
+      "negative": false,
+      "span": true,
+      "hits": [
+        {
+          "headwords": [
+            {
+              "term": "仕様",
+              "reading": "しよう"
+            }
+          ],
+          "ids": [
+            1305500
+          ]
+        },
+        {
+          "headwords": [
+            {
+              "term": "仕樣",
+              "reading": "しよう"
+            }
+          ],
+          "ids": [
+            1305500
+          ]
+        },
+        {
+          "headwords": [
+            {
+              "term": "使用",
+              "reading": "しよう"
+            }
+          ],
+          "ids": [
+            1306200
+          ]
+        }
+      ]
+    },
+    {
+      "id": "104-1",
+      "category": "adjective",
+      "origin": "hover",
+      "rank": 1,
+      "negative": false,
+      "span": true,
+      "hits": [
+        {
+          "headwords": [
+            {
+              "term": "眠い",
+              "reading": "ねむい"
+            }
+          ],
+          "ids": [
+            1529330
+          ]
+        }
+      ]
+    },
+    {
+      "id": "104-1",
+      "category": "adjective",
+      "origin": "annotated-start",
+      "rank": 1,
+      "negative": false,
+      "span": true,
+      "hits": [
+        {
+          "headwords": [
+            {
+              "term": "眠い",
+              "reading": "ねむい"
+            }
+          ],
+          "ids": [
+            1529330
+          ]
+        }
+      ]
+    },
+    {
+      "id": "104-2",
+      "category": "adjective",
+      "origin": "hover",
+      "rank": 0,
+      "negative": false,
+      "span": false,
+      "hits": [
+        {
+          "headwords": [
+            {
+              "term": "た",
+              "reading": "た"
+            }
+          ],
+          "ids": [
+            2654250,
+            2871946
+          ]
+        },
+        {
+          "headwords": [
+            {
+              "term": "他",
+              "reading": "た"
+            }
+          ],
+          "ids": [
+            1949190
+          ]
+        },
+        {
+          "headwords": [
+            {
+              "term": "咫",
+              "reading": "た"
+            }
+          ],
+          "ids": [
+            2243700
+          ]
+        }
+      ]
+    },
+    {
+      "id": "104-2",
+      "category": "adjective",
+      "origin": "annotated-start",
+      "rank": 1,
+      "negative": false,
+      "span": true,
+      "hits": [
+        {
+          "headwords": [
+            {
+              "term": "眠い",
+              "reading": "ねむい"
+            }
+          ],
+          "ids": [
+            1529330
+          ]
+        }
+      ]
+    },
+    {
+      "id": "105-1",
+      "category": "adjective",
+      "origin": "hover",
+      "rank": 1,
+      "negative": false,
+      "span": true,
+      "hits": [
+        {
+          "headwords": [
+            {
+              "term": "眩しい",
+              "reading": "まぶしい"
+            }
+          ],
+          "ids": [
+            1569790
+          ]
+        },
+        {
+          "headwords": [
+            {
+              "term": "眩しい",
+              "reading": "まぼしい"
+            }
+          ],
+          "ids": [
+            1569790
+          ]
+        }
+      ]
+    },
+    {
+      "id": "105-1",
+      "category": "adjective",
+      "origin": "annotated-start",
+      "rank": 1,
+      "negative": false,
+      "span": true,
+      "hits": [
+        {
+          "headwords": [
+            {
+              "term": "眩しい",
+              "reading": "まぶしい"
+            }
+          ],
+          "ids": [
+            1569790
+          ]
+        },
+        {
+          "headwords": [
+            {
+              "term": "眩しい",
+              "reading": "まぼしい"
+            }
+          ],
+          "ids": [
+            1569790
+          ]
+        }
+      ]
+    },
+    {
+      "id": "105-2",
+      "category": "adjective",
+      "origin": "hover",
+      "rank": 0,
+      "negative": false,
+      "span": false,
+      "hits": [
+        {
+          "headwords": [
+            {
+              "term": "た",
+              "reading": "た"
+            }
+          ],
+          "ids": [
+            2654250,
+            2871946
+          ]
+        },
+        {
+          "headwords": [
+            {
+              "term": "他",
+              "reading": "た"
+            }
+          ],
+          "ids": [
+            1949190
+          ]
+        },
+        {
+          "headwords": [
+            {
+              "term": "咫",
+              "reading": "た"
+            }
+          ],
+          "ids": [
+            2243700
+          ]
+        }
+      ]
+    },
+    {
+      "id": "105-2",
+      "category": "adjective",
+      "origin": "annotated-start",
+      "rank": 1,
+      "negative": false,
+      "span": true,
+      "hits": [
+        {
+          "headwords": [
+            {
+              "term": "眩しい",
+              "reading": "まぶしい"
+            }
+          ],
+          "ids": [
+            1569790
+          ]
+        },
+        {
+          "headwords": [
+            {
+              "term": "眩しい",
+              "reading": "まぼしい"
+            }
+          ],
+          "ids": [
+            1569790
+          ]
+        }
+      ]
+    },
+    {
+      "id": "106-1",
+      "category": "adjective",
+      "origin": "hover",
+      "rank": 1,
+      "negative": false,
+      "span": true,
+      "hits": [
+        {
+          "headwords": [
+            {
+              "term": "痛い",
+              "reading": "いたい"
+            }
+          ],
+          "ids": [
+            1432680
+          ]
+        },
+        {
+          "headwords": [
+            {
+              "term": "痛い",
+              "reading": "イタイ"
+            }
+          ],
+          "ids": [
+            1432680
+          ]
+        },
+        {
+          "headwords": [
+            {
+              "term": "痛い",
+              "reading": "イタい"
+            }
+          ],
+          "ids": [
+            1432680
+          ]
+        }
+      ]
+    },
+    {
+      "id": "106-1",
+      "category": "adjective",
+      "origin": "annotated-start",
+      "rank": 1,
+      "negative": false,
+      "span": true,
+      "hits": [
+        {
+          "headwords": [
+            {
+              "term": "痛い",
+              "reading": "いたい"
+            }
+          ],
+          "ids": [
+            1432680
+          ]
+        },
+        {
+          "headwords": [
+            {
+              "term": "痛い",
+              "reading": "イタイ"
+            }
+          ],
+          "ids": [
+            1432680
+          ]
+        },
+        {
+          "headwords": [
+            {
+              "term": "痛い",
+              "reading": "イタい"
+            }
+          ],
+          "ids": [
+            1432680
+          ]
+        }
+      ]
+    },
+    {
+      "id": "106-2",
+      "category": "adjective",
+      "origin": "hover",
+      "rank": 0,
+      "negative": false,
+      "span": false,
+      "hits": [
+        {
+          "headwords": [
+            {
+              "term": "伊予",
+              "reading": "いよ"
+            }
+          ],
+          "ids": [
+            2845148
+          ]
+        },
+        {
+          "headwords": [
+            {
+              "term": "弥",
+              "reading": "いよ"
+            }
+          ],
+          "ids": [
+            2580180
+          ]
+        },
+        {
+          "headwords": [
+            {
+              "term": "射る",
+              "reading": "いる"
+            }
+          ],
+          "ids": [
+            1322180
+          ]
+        }
+      ]
+    },
+    {
+      "id": "106-2",
+      "category": "adjective",
+      "origin": "annotated-start",
+      "rank": 1,
+      "negative": false,
+      "span": true,
+      "hits": [
+        {
+          "headwords": [
+            {
+              "term": "痛い",
+              "reading": "いたい"
+            }
+          ],
+          "ids": [
+            1432680
+          ]
+        },
+        {
+          "headwords": [
+            {
+              "term": "痛い",
+              "reading": "イタイ"
+            }
+          ],
+          "ids": [
+            1432680
+          ]
+        },
+        {
+          "headwords": [
+            {
+              "term": "痛い",
+              "reading": "イタい"
+            }
+          ],
+          "ids": [
+            1432680
+          ]
+        }
+      ]
+    },
+    {
+      "id": "107-1",
+      "category": "aux_chain",
+      "origin": "hover",
+      "rank": 1,
+      "negative": false,
+      "span": false,
+      "hits": [
+        {
+          "headwords": [
+            {
+              "term": "調べる",
+              "reading": "しらべる"
+            }
+          ],
+          "ids": [
+            1429060
+          ]
+        },
+        {
+          "headwords": [
+            {
+              "term": "調べ",
+              "reading": "しらべ"
+            }
+          ],
+          "ids": [
+            1429050
+          ]
+        },
+        {
+          "headwords": [
+            {
+              "term": "調",
+              "reading": "ちょう"
+            }
+          ],
+          "ids": [
+            1956690
+          ]
+        }
+      ]
+    },
+    {
+      "id": "107-1",
+      "category": "aux_chain",
+      "origin": "annotated-start",
+      "rank": 1,
+      "negative": false,
+      "span": false,
+      "hits": [
+        {
+          "headwords": [
+            {
+              "term": "調べる",
+              "reading": "しらべる"
+            }
+          ],
+          "ids": [
+            1429060
+          ]
+        },
+        {
+          "headwords": [
+            {
+              "term": "調べ",
+              "reading": "しらべ"
+            }
+          ],
+          "ids": [
+            1429050
+          ]
+        },
+        {
+          "headwords": [
+            {
+              "term": "調",
+              "reading": "ちょう"
+            }
+          ],
+          "ids": [
+            1956690
+          ]
+        }
+      ]
+    },
+    {
+      "id": "107-2",
+      "category": "aux_chain",
+      "origin": "hover",
+      "rank": 0,
+      "negative": false,
+      "span": false,
+      "hits": [
+        {
+          "headwords": [
+            {
+              "term": "た",
+              "reading": "た"
+            }
+          ],
+          "ids": [
+            2654250,
+            2871946
+          ]
+        },
+        {
+          "headwords": [
+            {
+              "term": "他",
+              "reading": "た"
+            }
+          ],
+          "ids": [
+            1949190
+          ]
+        },
+        {
+          "headwords": [
+            {
+              "term": "咫",
+              "reading": "た"
+            }
+          ],
+          "ids": [
+            2243700
+          ]
+        }
+      ]
+    },
+    {
+      "id": "107-2",
+      "category": "aux_chain",
+      "origin": "annotated-start",
+      "rank": 1,
+      "negative": false,
+      "span": false,
+      "hits": [
+        {
+          "headwords": [
+            {
+              "term": "調べる",
+              "reading": "しらべる"
+            }
+          ],
+          "ids": [
+            1429060
+          ]
+        },
+        {
+          "headwords": [
+            {
+              "term": "調べ",
+              "reading": "しらべ"
+            }
+          ],
+          "ids": [
+            1429050
+          ]
+        },
+        {
+          "headwords": [
+            {
+              "term": "調",
+              "reading": "ちょう"
+            }
+          ],
+          "ids": [
+            1956690
+          ]
+        }
+      ]
+    },
+    {
+      "id": "108-1",
+      "category": "aux_chain",
+      "origin": "hover",
+      "rank": 1,
+      "negative": false,
+      "span": true,
+      "hits": [
+        {
+          "headwords": [
+            {
+              "term": "書く",
+              "reading": "かく"
+            }
+          ],
+          "ids": [
+            1343950
+          ]
+        },
+        {
+          "headwords": [
+            {
+              "term": "書",
+              "reading": "しょ"
+            }
+          ],
+          "ids": [
+            2037940
+          ]
+        },
+        {
+          "headwords": [
+            {
+              "term": "書",
+              "reading": "ふみ"
+            }
+          ],
+          "ids": [
+            1505080
+          ]
+        }
+      ]
+    },
+    {
+      "id": "108-1",
+      "category": "aux_chain",
+      "origin": "annotated-start",
+      "rank": 1,
+      "negative": false,
+      "span": true,
+      "hits": [
+        {
+          "headwords": [
+            {
+              "term": "書く",
+              "reading": "かく"
+            }
+          ],
+          "ids": [
+            1343950
+          ]
+        },
+        {
+          "headwords": [
+            {
+              "term": "書",
+              "reading": "しょ"
+            }
+          ],
+          "ids": [
+            2037940
+          ]
+        },
+        {
+          "headwords": [
+            {
+              "term": "書",
+              "reading": "ふみ"
+            }
+          ],
+          "ids": [
+            1505080
+          ]
+        }
+      ]
+    },
+    {
+      "id": "108-2",
+      "category": "aux_chain",
+      "origin": "hover",
+      "rank": 0,
+      "negative": false,
+      "span": false,
+      "hits": [
+        {
+          "headwords": [
+            {
+              "term": "た",
+              "reading": "た"
+            }
+          ],
+          "ids": [
+            2654250,
+            2871946
+          ]
+        },
+        {
+          "headwords": [
+            {
+              "term": "他",
+              "reading": "た"
+            }
+          ],
+          "ids": [
+            1949190
+          ]
+        },
+        {
+          "headwords": [
+            {
+              "term": "咫",
+              "reading": "た"
+            }
+          ],
+          "ids": [
+            2243700
+          ]
+        }
+      ]
+    },
+    {
+      "id": "108-2",
+      "category": "aux_chain",
+      "origin": "annotated-start",
+      "rank": 1,
+      "negative": false,
+      "span": true,
+      "hits": [
+        {
+          "headwords": [
+            {
+              "term": "書く",
+              "reading": "かく"
+            }
+          ],
+          "ids": [
+            1343950
+          ]
+        },
+        {
+          "headwords": [
+            {
+              "term": "書",
+              "reading": "しょ"
+            }
+          ],
+          "ids": [
+            2037940
+          ]
+        },
+        {
+          "headwords": [
+            {
+              "term": "書",
+              "reading": "ふみ"
+            }
+          ],
+          "ids": [
+            1505080
+          ]
+        }
+      ]
+    },
+    {
+      "id": "109-1",
+      "category": "aux_chain",
+      "origin": "hover",
+      "rank": 1,
+      "negative": false,
+      "span": true,
+      "hits": [
+        {
+          "headwords": [
+            {
+              "term": "閉める",
+              "reading": "しめる"
+            }
+          ],
+          "ids": [
+            1508590
+          ]
+        }
+      ]
+    },
+    {
+      "id": "109-1",
+      "category": "aux_chain",
+      "origin": "annotated-start",
+      "rank": 1,
+      "negative": false,
+      "span": true,
+      "hits": [
+        {
+          "headwords": [
+            {
+              "term": "閉める",
+              "reading": "しめる"
+            }
+          ],
+          "ids": [
+            1508590
+          ]
+        }
+      ]
+    },
+    {
+      "id": "109-2",
+      "category": "aux_chain",
+      "origin": "hover",
+      "rank": 0,
+      "negative": false,
+      "span": false,
+      "hits": [
+        {
+          "headwords": [
+            {
+              "term": "てね",
+              "reading": "てね"
+            }
+          ],
+          "ids": [
+            2098210
+          ]
+        },
+        {
+          "headwords": [
+            {
+              "term": "て",
+              "reading": "て"
+            }
+          ],
+          "ids": [
+            2086960,
+            2654270
+          ]
+        },
+        {
+          "headwords": [
+            {
+              "term": "手",
+              "reading": "て"
+            }
+          ],
+          "ids": [
+            1327190
+          ]
+        }
+      ]
+    },
+    {
+      "id": "109-2",
+      "category": "aux_chain",
+      "origin": "annotated-start",
+      "rank": 1,
+      "negative": false,
+      "span": true,
+      "hits": [
+        {
+          "headwords": [
+            {
+              "term": "閉める",
+              "reading": "しめる"
+            }
+          ],
+          "ids": [
+            1508590
+          ]
+        }
+      ]
+    },
+    {
+      "id": "110-1",
+      "category": "honorific",
+      "origin": "hover",
+      "rank": 2,
+      "negative": false,
+      "span": true,
+      "hits": [
+        {
+          "headwords": [
+            {
+              "term": "なさいます",
+              "reading": "なさいます"
+            }
+          ],
+          "ids": [
+            2724470
+          ]
+        },
+        {
+          "headwords": [
+            {
+              "term": "為さる",
+              "reading": "なさる"
+            }
+          ],
+          "ids": [
+            1157090
+          ]
+        },
+        {
+          "headwords": [
+            {
+              "term": "爲さる",
+              "reading": "なさる"
+            }
+          ],
+          "ids": [
+            1157090
+          ]
+        }
+      ]
+    },
+    {
+      "id": "110-1",
+      "category": "honorific",
+      "origin": "annotated-start",
+      "rank": 2,
+      "negative": false,
+      "span": true,
+      "hits": [
+        {
+          "headwords": [
+            {
+              "term": "なさいます",
+              "reading": "なさいます"
+            }
+          ],
+          "ids": [
+            2724470
+          ]
+        },
+        {
+          "headwords": [
+            {
+              "term": "為さる",
+              "reading": "なさる"
+            }
+          ],
+          "ids": [
+            1157090
+          ]
+        },
+        {
+          "headwords": [
+            {
+              "term": "爲さる",
+              "reading": "なさる"
+            }
+          ],
+          "ids": [
+            1157090
+          ]
+        }
+      ]
+    },
+    {
+      "id": "110-2",
+      "category": "honorific",
+      "origin": "hover",
+      "rank": 0,
+      "negative": false,
+      "span": false,
+      "hits": [
+        {
+          "headwords": [
+            {
+              "term": "すか",
+              "reading": "すか"
+            }
+          ],
+          "ids": [
+            2115030
+          ]
+        },
+        {
+          "headwords": [
+            {
+              "term": "スカ",
+              "reading": "スカ"
+            }
+          ],
+          "ids": [
+            2115020
+          ]
+        },
+        {
+          "headwords": [
+            {
+              "term": "す",
+              "reading": "す"
+            }
+          ],
+          "ids": [
+            2269410
+          ]
+        }
+      ]
+    },
+    {
+      "id": "110-2",
+      "category": "honorific",
+      "origin": "annotated-start",
+      "rank": 2,
+      "negative": false,
+      "span": true,
+      "hits": [
+        {
+          "headwords": [
+            {
+              "term": "なさいます",
+              "reading": "なさいます"
+            }
+          ],
+          "ids": [
+            2724470
+          ]
+        },
+        {
+          "headwords": [
+            {
+              "term": "為さる",
+              "reading": "なさる"
+            }
+          ],
+          "ids": [
+            1157090
+          ]
+        },
+        {
+          "headwords": [
+            {
+              "term": "爲さる",
+              "reading": "なさる"
+            }
+          ],
+          "ids": [
+            1157090
+          ]
+        }
+      ]
+    },
+    {
+      "id": "111-1",
+      "category": "honorific",
+      "origin": "hover",
+      "rank": 1,
+      "negative": false,
+      "span": true,
+      "hits": [
+        {
+          "headwords": [
+            {
+              "term": "戴く",
+              "reading": "いただく"
+            }
+          ],
+          "ids": [
+            1587290
+          ]
+        },
+        {
+          "headwords": [
+            {
+              "term": "頂く",
+              "reading": "いただく"
+            }
+          ],
+          "ids": [
+            1587290
+          ]
+        },
+        {
+          "headwords": [
+            {
+              "term": "戴き",
+              "reading": "いただき"
+            }
+          ],
+          "ids": [
+            1430200
+          ]
+        }
+      ]
+    },
+    {
+      "id": "111-1",
+      "category": "honorific",
+      "origin": "annotated-start",
+      "rank": 1,
+      "negative": false,
+      "span": true,
+      "hits": [
+        {
+          "headwords": [
+            {
+              "term": "戴く",
+              "reading": "いただく"
+            }
+          ],
+          "ids": [
+            1587290
+          ]
+        },
+        {
+          "headwords": [
+            {
+              "term": "頂く",
+              "reading": "いただく"
+            }
+          ],
+          "ids": [
+            1587290
+          ]
+        },
+        {
+          "headwords": [
+            {
+              "term": "戴き",
+              "reading": "いただき"
+            }
+          ],
+          "ids": [
+            1430200
+          ]
+        }
+      ]
+    },
+    {
+      "id": "111-2",
+      "category": "honorific",
+      "origin": "hover",
+      "rank": 0,
+      "negative": false,
+      "span": false,
+      "hits": [
+        {
+          "headwords": [
+            {
+              "term": "た",
+              "reading": "た"
+            }
+          ],
+          "ids": [
+            2654250,
+            2871946
+          ]
+        },
+        {
+          "headwords": [
+            {
+              "term": "他",
+              "reading": "た"
+            }
+          ],
+          "ids": [
+            1949190
+          ]
+        },
+        {
+          "headwords": [
+            {
+              "term": "咫",
+              "reading": "た"
+            }
+          ],
+          "ids": [
+            2243700
+          ]
+        }
+      ]
+    },
+    {
+      "id": "111-2",
+      "category": "honorific",
+      "origin": "annotated-start",
+      "rank": 1,
+      "negative": false,
+      "span": true,
+      "hits": [
+        {
+          "headwords": [
+            {
+              "term": "戴く",
+              "reading": "いただく"
+            }
+          ],
+          "ids": [
+            1587290
+          ]
+        },
+        {
+          "headwords": [
+            {
+              "term": "頂く",
+              "reading": "いただく"
+            }
+          ],
+          "ids": [
+            1587290
+          ]
+        },
+        {
+          "headwords": [
+            {
+              "term": "戴き",
+              "reading": "いただき"
+            }
+          ],
+          "ids": [
+            1430200
+          ]
+        }
+      ]
+    },
+    {
+      "id": "112-1",
+      "category": "colloquial",
+      "origin": "hover",
+      "rank": 1,
+      "negative": false,
+      "span": true,
+      "hits": [
+        {
+          "headwords": [
+            {
+              "term": "寝る",
+              "reading": "ねる"
+            }
+          ],
+          "ids": [
+            1360010
+          ]
+        },
+        {
+          "headwords": [
+            {
+              "term": "寝",
+              "reading": "ね"
+            }
+          ],
+          "ids": [
+            1642760
+          ]
+        },
+        {
+          "headwords": [
+            {
+              "term": "寝",
+              "reading": "しん"
+            }
+          ],
+          "ids": [
+            1642760
+          ]
+        }
+      ]
+    },
+    {
+      "id": "112-1",
+      "category": "colloquial",
+      "origin": "annotated-start",
+      "rank": 1,
+      "negative": false,
+      "span": true,
+      "hits": [
+        {
+          "headwords": [
+            {
+              "term": "寝る",
+              "reading": "ねる"
+            }
+          ],
+          "ids": [
+            1360010
+          ]
+        },
+        {
+          "headwords": [
+            {
+              "term": "寝",
+              "reading": "ね"
+            }
+          ],
+          "ids": [
+            1642760
+          ]
+        },
+        {
+          "headwords": [
+            {
+              "term": "寝",
+              "reading": "しん"
+            }
+          ],
+          "ids": [
+            1642760
+          ]
+        }
+      ]
+    },
+    {
+      "id": "112-2",
+      "category": "colloquial",
+      "origin": "hover",
+      "rank": 0,
+      "negative": false,
+      "span": false,
+      "hits": [
+        {
+          "headwords": [
+            {
+              "term": "紆余",
+              "reading": "うよ"
+            }
+          ],
+          "ids": [
+            1570400
+          ]
+        },
+        {
+          "headwords": [
+            {
+              "term": "う",
+              "reading": "う"
+            }
+          ],
+          "ids": [
+            2654300
+          ]
+        },
+        {
+          "headwords": [
+            {
+              "term": "兎",
+              "reading": "う"
+            }
+          ],
+          "ids": [
+            1443970
+          ]
+        }
+      ]
+    },
+    {
+      "id": "112-2",
+      "category": "colloquial",
+      "origin": "annotated-start",
+      "rank": 1,
+      "negative": false,
+      "span": true,
+      "hits": [
+        {
+          "headwords": [
+            {
+              "term": "寝る",
+              "reading": "ねる"
+            }
+          ],
+          "ids": [
+            1360010
+          ]
+        },
+        {
+          "headwords": [
+            {
+              "term": "寝",
+              "reading": "ね"
+            }
+          ],
+          "ids": [
+            1642760
+          ]
+        },
+        {
+          "headwords": [
+            {
+              "term": "寝",
+              "reading": "しん"
+            }
+          ],
+          "ids": [
+            1642760
+          ]
+        }
+      ]
+    },
+    {
+      "id": "113-1",
+      "category": "colloquial",
+      "origin": "hover",
+      "rank": 5,
+      "negative": false,
+      "span": true,
+      "hits": [
+        {
+          "headwords": [
+            {
+              "term": "姦る",
+              "reading": "やる"
+            }
+          ],
+          "ids": [
+            2678900
+          ]
+        },
+        {
+          "headwords": [
+            {
+              "term": "殺る",
+              "reading": "やる"
+            }
+          ],
+          "ids": [
+            2011110
+          ]
+        },
+        {
+          "headwords": [
+            {
+              "term": "演る",
+              "reading": "やる"
+            }
+          ],
+          "ids": [
+            2446940
+          ]
+        }
+      ]
+    },
+    {
+      "id": "113-1",
+      "category": "colloquial",
+      "origin": "annotated-start",
+      "rank": 5,
+      "negative": false,
+      "span": true,
+      "hits": [
+        {
+          "headwords": [
+            {
+              "term": "姦る",
+              "reading": "やる"
+            }
+          ],
+          "ids": [
+            2678900
+          ]
+        },
+        {
+          "headwords": [
+            {
+              "term": "殺る",
+              "reading": "やる"
+            }
+          ],
+          "ids": [
+            2011110
+          ]
+        },
+        {
+          "headwords": [
+            {
+              "term": "演る",
+              "reading": "やる"
+            }
+          ],
+          "ids": [
+            2446940
+          ]
+        }
+      ]
+    },
+    {
+      "id": "113-2",
+      "category": "colloquial",
+      "origin": "hover",
+      "rank": 0,
+      "negative": false,
+      "span": false,
+      "hits": []
+    },
+    {
+      "id": "113-2",
+      "category": "colloquial",
+      "origin": "annotated-start",
+      "rank": 5,
+      "negative": false,
+      "span": true,
+      "hits": [
+        {
+          "headwords": [
+            {
+              "term": "姦る",
+              "reading": "やる"
+            }
+          ],
+          "ids": [
+            2678900
+          ]
+        },
+        {
+          "headwords": [
+            {
+              "term": "殺る",
+              "reading": "やる"
+            }
+          ],
+          "ids": [
+            2011110
+          ]
+        },
+        {
+          "headwords": [
+            {
+              "term": "演る",
+              "reading": "やる"
+            }
+          ],
+          "ids": [
+            2446940
+          ]
+        }
+      ]
+    },
+    {
+      "id": "114-1",
+      "category": "colloquial",
+      "origin": "hover",
+      "rank": 1,
+      "negative": false,
+      "span": true,
+      "hits": [
+        {
+          "headwords": [
+            {
+              "term": "言う",
+              "reading": "いう"
+            }
+          ],
+          "ids": [
+            1587040
+          ]
+        },
+        {
+          "headwords": [
+            {
+              "term": "言う",
+              "reading": "ゆう"
+            }
+          ],
+          "ids": [
+            1587040
+          ]
+        },
+        {
+          "headwords": [
+            {
+              "term": "言",
+              "reading": "げん"
+            }
+          ],
+          "ids": [
+            1956230
+          ]
+        }
+      ]
+    },
+    {
+      "id": "114-1",
+      "category": "colloquial",
+      "origin": "annotated-start",
+      "rank": 1,
+      "negative": false,
+      "span": true,
+      "hits": [
+        {
+          "headwords": [
+            {
+              "term": "言う",
+              "reading": "いう"
+            }
+          ],
+          "ids": [
+            1587040
+          ]
+        },
+        {
+          "headwords": [
+            {
+              "term": "言う",
+              "reading": "ゆう"
+            }
+          ],
+          "ids": [
+            1587040
+          ]
+        },
+        {
+          "headwords": [
+            {
+              "term": "言",
+              "reading": "げん"
+            }
+          ],
+          "ids": [
+            1956230
+          ]
+        }
+      ]
+    },
+    {
+      "id": "114-2",
+      "category": "colloquial",
+      "origin": "hover",
+      "rank": 0,
+      "negative": false,
+      "span": false,
+      "hits": [
+        {
+          "headwords": [
+            {
+              "term": "た",
+              "reading": "た"
+            }
+          ],
+          "ids": [
+            2654250,
+            2871946
+          ]
+        },
+        {
+          "headwords": [
+            {
+              "term": "他",
+              "reading": "た"
+            }
+          ],
+          "ids": [
+            1949190
+          ]
+        },
+        {
+          "headwords": [
+            {
+              "term": "咫",
+              "reading": "た"
+            }
+          ],
+          "ids": [
+            2243700
+          ]
+        }
+      ]
+    },
+    {
+      "id": "114-2",
+      "category": "colloquial",
+      "origin": "annotated-start",
+      "rank": 1,
+      "negative": false,
+      "span": true,
+      "hits": [
+        {
+          "headwords": [
+            {
+              "term": "言う",
+              "reading": "いう"
+            }
+          ],
+          "ids": [
+            1587040
+          ]
+        },
+        {
+          "headwords": [
+            {
+              "term": "言う",
+              "reading": "ゆう"
+            }
+          ],
+          "ids": [
+            1587040
+          ]
+        },
+        {
+          "headwords": [
+            {
+              "term": "言",
+              "reading": "げん"
+            }
+          ],
+          "ids": [
+            1956230
+          ]
+        }
+      ]
+    },
+    {
+      "id": "115-1",
+      "category": "colloquial",
+      "origin": "hover",
+      "rank": 0,
+      "negative": false,
+      "span": true,
+      "hits": [
+        {
+          "headwords": [
+            {
+              "term": "持ってけ",
+              "reading": "もってけ"
+            }
+          ],
+          "ids": [
+            2103530
+          ]
+        },
+        {
+          "headwords": [
+            {
+              "term": "持つ",
+              "reading": "もつ"
+            }
+          ],
+          "ids": [
+            1315720
+          ]
+        },
+        {
+          "headwords": [
+            {
+              "term": "持て",
+              "reading": "もて"
+            }
+          ],
+          "ids": [
+            2871349
+          ]
+        }
+      ]
+    },
+    {
+      "id": "115-1",
+      "category": "colloquial",
+      "origin": "annotated-start",
+      "rank": 0,
+      "negative": false,
+      "span": true,
+      "hits": [
+        {
+          "headwords": [
+            {
+              "term": "持ってけ",
+              "reading": "もってけ"
+            }
+          ],
+          "ids": [
+            2103530
+          ]
+        },
+        {
+          "headwords": [
+            {
+              "term": "持つ",
+              "reading": "もつ"
+            }
+          ],
+          "ids": [
+            1315720
+          ]
+        },
+        {
+          "headwords": [
+            {
+              "term": "持て",
+              "reading": "もて"
+            }
+          ],
+          "ids": [
+            2871349
+          ]
+        }
+      ]
+    },
+    {
+      "id": "115-2",
+      "category": "colloquial",
+      "origin": "hover",
+      "rank": 0,
+      "negative": false,
+      "span": false,
+      "hits": [
+        {
+          "headwords": [
+            {
+              "term": "け",
+              "reading": "け"
+            }
+          ],
+          "ids": [
+            2130430
+          ]
+        },
+        {
+          "headwords": [
+            {
+              "term": "仮",
+              "reading": "け"
+            }
+          ],
+          "ids": [
+            1187280
+          ]
+        },
+        {
+          "headwords": [
+            {
+              "term": "卦",
+              "reading": "け"
+            }
+          ],
+          "ids": [
+            1956160
+          ]
+        }
+      ]
+    },
+    {
+      "id": "115-2",
+      "category": "colloquial",
+      "origin": "annotated-start",
+      "rank": 0,
+      "negative": false,
+      "span": true,
+      "hits": [
+        {
+          "headwords": [
+            {
+              "term": "持ってけ",
+              "reading": "もってけ"
+            }
+          ],
+          "ids": [
+            2103530
+          ]
+        },
+        {
+          "headwords": [
+            {
+              "term": "持つ",
+              "reading": "もつ"
+            }
+          ],
+          "ids": [
+            1315720
+          ]
+        },
+        {
+          "headwords": [
+            {
+              "term": "持て",
+              "reading": "もて"
+            }
+          ],
+          "ids": [
+            2871349
+          ]
+        }
+      ]
+    },
+    {
+      "id": "116-1",
+      "category": "compound",
+      "origin": "hover",
+      "rank": 1,
+      "negative": false,
+      "span": true,
+      "hits": [
+        {
+          "headwords": [
+            {
+              "term": "間違い電話",
+              "reading": "まちがいでんわ"
+            }
+          ],
+          "ids": [
+            2558610
+          ]
+        },
+        {
+          "headwords": [
+            {
+              "term": "間違い",
+              "reading": "まちがい"
+            }
+          ],
+          "ids": [
+            1215320
+          ]
+        },
+        {
+          "headwords": [
+            {
+              "term": "間違う",
+              "reading": "まちがう"
+            }
+          ],
+          "ids": [
+            1611610
+          ]
+        }
+      ]
+    },
+    {
+      "id": "116-1",
+      "category": "compound",
+      "origin": "annotated-start",
+      "rank": 1,
+      "negative": false,
+      "span": true,
+      "hits": [
+        {
+          "headwords": [
+            {
+              "term": "間違い電話",
+              "reading": "まちがいでんわ"
+            }
+          ],
+          "ids": [
+            2558610
+          ]
+        },
+        {
+          "headwords": [
+            {
+              "term": "間違い",
+              "reading": "まちがい"
+            }
+          ],
+          "ids": [
+            1215320
+          ]
+        },
+        {
+          "headwords": [
+            {
+              "term": "間違う",
+              "reading": "まちがう"
+            }
+          ],
+          "ids": [
+            1611610
+          ]
+        }
+      ]
+    },
+    {
+      "id": "116-2",
+      "category": "compound",
+      "origin": "hover",
+      "rank": 0,
+      "negative": false,
+      "span": false,
+      "hits": [
+        {
+          "headwords": [
+            {
+              "term": "話",
+              "reading": "はなし"
+            }
+          ],
+          "ids": [
+            1600900
+          ]
+        },
+        {
+          "headwords": [
+            {
+              "term": "話",
+              "reading": "わ"
+            }
+          ],
+          "ids": [
+            2100460
+          ]
+        }
+      ]
+    },
+    {
+      "id": "116-2",
+      "category": "compound",
+      "origin": "annotated-start",
+      "rank": 1,
+      "negative": false,
+      "span": true,
+      "hits": [
+        {
+          "headwords": [
+            {
+              "term": "間違い電話",
+              "reading": "まちがいでんわ"
+            }
+          ],
+          "ids": [
+            2558610
+          ]
+        },
+        {
+          "headwords": [
+            {
+              "term": "間違い",
+              "reading": "まちがい"
+            }
+          ],
+          "ids": [
+            1215320
+          ]
+        },
+        {
+          "headwords": [
+            {
+              "term": "間違う",
+              "reading": "まちがう"
+            }
+          ],
+          "ids": [
+            1611610
+          ]
+        }
+      ]
+    },
+    {
+      "id": "117-1",
+      "category": "compound",
+      "origin": "hover",
+      "rank": 1,
+      "negative": false,
+      "span": true,
+      "hits": [
+        {
+          "headwords": [
+            {
+              "term": "立ち入り禁止",
+              "reading": "たちいりきんし"
+            }
+          ],
+          "ids": [
+            1597010
+          ]
+        },
+        {
+          "headwords": [
+            {
+              "term": "立ち入り",
+              "reading": "たちいり"
+            }
+          ],
+          "ids": [
+            1891460
+          ]
+        },
+        {
+          "headwords": [
+            {
+              "term": "立ち入る",
+              "reading": "たちいる"
+            }
+          ],
+          "ids": [
+            1852100
+          ]
+        }
+      ]
+    },
+    {
+      "id": "117-1",
+      "category": "compound",
+      "origin": "annotated-start",
+      "rank": 1,
+      "negative": false,
+      "span": true,
+      "hits": [
+        {
+          "headwords": [
+            {
+              "term": "立ち入り禁止",
+              "reading": "たちいりきんし"
+            }
+          ],
+          "ids": [
+            1597010
+          ]
+        },
+        {
+          "headwords": [
+            {
+              "term": "立ち入り",
+              "reading": "たちいり"
+            }
+          ],
+          "ids": [
+            1891460
+          ]
+        },
+        {
+          "headwords": [
+            {
+              "term": "立ち入る",
+              "reading": "たちいる"
+            }
+          ],
+          "ids": [
+            1852100
+          ]
+        }
+      ]
+    },
+    {
+      "id": "117-2",
+      "category": "compound",
+      "origin": "hover",
+      "rank": 0,
+      "negative": false,
+      "span": false,
+      "hits": []
+    },
+    {
+      "id": "117-2",
+      "category": "compound",
+      "origin": "annotated-start",
+      "rank": 1,
+      "negative": false,
+      "span": true,
+      "hits": [
+        {
+          "headwords": [
+            {
+              "term": "立ち入り禁止",
+              "reading": "たちいりきんし"
+            }
+          ],
+          "ids": [
+            1597010
+          ]
+        },
+        {
+          "headwords": [
+            {
+              "term": "立ち入り",
+              "reading": "たちいり"
+            }
+          ],
+          "ids": [
+            1891460
+          ]
+        },
+        {
+          "headwords": [
+            {
+              "term": "立ち入る",
+              "reading": "たちいる"
+            }
+          ],
+          "ids": [
+            1852100
+          ]
+        }
+      ]
+    },
+    {
+      "id": "118-1",
+      "category": "compound",
+      "origin": "hover",
+      "rank": 1,
+      "negative": false,
+      "span": true,
+      "hits": [
+        {
+          "headwords": [
+            {
+              "term": "人違い",
+              "reading": "ひとちがい"
+            }
+          ],
+          "ids": [
+            1366540
+          ]
+        },
+        {
+          "headwords": [
+            {
+              "term": "人",
+              "reading": "ひと"
+            }
+          ],
+          "ids": [
+            1580640
+          ]
+        },
+        {
+          "headwords": [
+            {
+              "term": "人",
+              "reading": "じん"
+            }
+          ],
+          "ids": [
+            1366410
+          ]
+        }
+      ]
+    },
+    {
+      "id": "118-1",
+      "category": "compound",
+      "origin": "annotated-start",
+      "rank": 1,
+      "negative": false,
+      "span": true,
+      "hits": [
+        {
+          "headwords": [
+            {
+              "term": "人違い",
+              "reading": "ひとちがい"
+            }
+          ],
+          "ids": [
+            1366540
+          ]
+        },
+        {
+          "headwords": [
+            {
+              "term": "人",
+              "reading": "ひと"
+            }
+          ],
+          "ids": [
+            1580640
+          ]
+        },
+        {
+          "headwords": [
+            {
+              "term": "人",
+              "reading": "じん"
+            }
+          ],
+          "ids": [
+            1366410
+          ]
+        }
+      ]
+    },
+    {
+      "id": "118-2",
+      "category": "compound",
+      "origin": "hover",
+      "rank": 0,
+      "negative": false,
+      "span": false,
+      "hits": [
+        {
+          "headwords": [
+            {
+              "term": "いで",
+              "reading": "いで"
+            }
+          ],
+          "ids": [
+            2782510,
+            2844355
+          ]
+        },
+        {
+          "headwords": [
+            {
+              "term": "出でる",
+              "reading": "いでる"
+            }
+          ],
+          "ids": [
+            2534980
+          ]
+        },
+        {
+          "headwords": [
+            {
+              "term": "い",
+              "reading": "い"
+            }
+          ],
+          "ids": [
+            2428180
+          ]
+        }
+      ]
+    },
+    {
+      "id": "118-2",
+      "category": "compound",
+      "origin": "annotated-start",
+      "rank": 1,
+      "negative": false,
+      "span": true,
+      "hits": [
+        {
+          "headwords": [
+            {
+              "term": "人違い",
+              "reading": "ひとちがい"
+            }
+          ],
+          "ids": [
+            1366540
+          ]
+        },
+        {
+          "headwords": [
+            {
+              "term": "人",
+              "reading": "ひと"
+            }
+          ],
+          "ids": [
+            1580640
+          ]
+        },
+        {
+          "headwords": [
+            {
+              "term": "人",
+              "reading": "じん"
+            }
+          ],
+          "ids": [
+            1366410
+          ]
+        }
+      ]
+    },
+    {
+      "id": "119-1",
+      "category": "compound",
+      "origin": "hover",
+      "rank": 1,
+      "negative": false,
+      "span": true,
+      "hits": [
+        {
+          "headwords": [
+            {
+              "term": "別れ際",
+              "reading": "わかれぎわ"
+            }
+          ],
+          "ids": [
+            2622680
+          ]
+        },
+        {
+          "headwords": [
+            {
+              "term": "別れ",
+              "reading": "わかれ"
+            }
+          ],
+          "ids": [
+            1509490
+          ]
+        },
+        {
+          "headwords": [
+            {
+              "term": "別れる",
+              "reading": "わかれる"
+            }
+          ],
+          "ids": [
+            1606590
+          ]
+        }
+      ]
+    },
+    {
+      "id": "119-1",
+      "category": "compound",
+      "origin": "annotated-start",
+      "rank": 1,
+      "negative": false,
+      "span": true,
+      "hits": [
+        {
+          "headwords": [
+            {
+              "term": "別れ際",
+              "reading": "わかれぎわ"
+            }
+          ],
+          "ids": [
+            2622680
+          ]
+        },
+        {
+          "headwords": [
+            {
+              "term": "別れ",
+              "reading": "わかれ"
+            }
+          ],
+          "ids": [
+            1509490
+          ]
+        },
+        {
+          "headwords": [
+            {
+              "term": "別れる",
+              "reading": "わかれる"
+            }
+          ],
+          "ids": [
+            1606590
+          ]
+        }
+      ]
+    },
+    {
+      "id": "119-2",
+      "category": "compound",
+      "origin": "hover",
+      "rank": 0,
+      "negative": false,
+      "span": false,
+      "hits": [
+        {
+          "headwords": [
+            {
+              "term": "際",
+              "reading": "きわ"
+            }
+          ],
+          "ids": [
+            1296290
+          ]
+        },
+        {
+          "headwords": [
+            {
+              "term": "際",
+              "reading": "ぎわ"
+            }
+          ],
+          "ids": [
+            1296290
+          ]
+        },
+        {
+          "headwords": [
+            {
+              "term": "際",
+              "reading": "さい"
+            }
+          ],
+          "ids": [
+            1296300
+          ]
+        }
+      ]
+    },
+    {
+      "id": "119-2",
+      "category": "compound",
+      "origin": "annotated-start",
+      "rank": 1,
+      "negative": false,
+      "span": true,
+      "hits": [
+        {
+          "headwords": [
+            {
+              "term": "別れ際",
+              "reading": "わかれぎわ"
+            }
+          ],
+          "ids": [
+            2622680
+          ]
+        },
+        {
+          "headwords": [
+            {
+              "term": "別れ",
+              "reading": "わかれ"
+            }
+          ],
+          "ids": [
+            1509490
+          ]
+        },
+        {
+          "headwords": [
+            {
+              "term": "別れる",
+              "reading": "わかれる"
+            }
+          ],
+          "ids": [
+            1606590
+          ]
+        }
+      ]
+    },
+    {
+      "id": "120-1",
+      "category": "mixed",
+      "origin": "hover",
+      "rank": 1,
+      "negative": false,
+      "span": true,
+      "hits": [
+        {
+          "headwords": [
+            {
+              "term": "思い出す",
+              "reading": "おもいだす"
+            }
+          ],
+          "ids": [
+            1309260
+          ]
+        },
+        {
+          "headwords": [
+            {
+              "term": "思い出",
+              "reading": "おもいで"
+            }
+          ],
+          "ids": [
+            1589340
+          ]
+        },
+        {
+          "headwords": [
+            {
+              "term": "思い出",
+              "reading": "おもひで"
+            }
+          ],
+          "ids": [
+            1589340
+          ]
+        }
+      ]
+    },
+    {
+      "id": "120-1",
+      "category": "mixed",
+      "origin": "annotated-start",
+      "rank": 1,
+      "negative": false,
+      "span": true,
+      "hits": [
+        {
+          "headwords": [
+            {
+              "term": "思い出す",
+              "reading": "おもいだす"
+            }
+          ],
+          "ids": [
+            1309260
+          ]
+        },
+        {
+          "headwords": [
+            {
+              "term": "思い出",
+              "reading": "おもいで"
+            }
+          ],
+          "ids": [
+            1589340
+          ]
+        },
+        {
+          "headwords": [
+            {
+              "term": "思い出",
+              "reading": "おもひで"
+            }
+          ],
+          "ids": [
+            1589340
+          ]
+        }
+      ]
+    },
+    {
+      "id": "120-2",
+      "category": "mixed",
+      "origin": "hover",
+      "rank": 0,
+      "negative": false,
+      "span": false,
+      "hits": [
+        {
+          "headwords": [
+            {
+              "term": "す",
+              "reading": "す"
+            }
+          ],
+          "ids": [
+            2269410
+          ]
+        },
+        {
+          "headwords": [
+            {
+              "term": "主",
+              "reading": "す"
+            }
+          ],
+          "ids": [
+            2427540
+          ]
+        },
+        {
+          "headwords": [
+            {
+              "term": "候",
+              "reading": "す"
+            }
+          ],
+          "ids": [
+            1272690
+          ]
+        }
+      ]
+    },
+    {
+      "id": "120-2",
+      "category": "mixed",
+      "origin": "annotated-start",
+      "rank": 1,
+      "negative": false,
+      "span": true,
+      "hits": [
+        {
+          "headwords": [
+            {
+              "term": "思い出す",
+              "reading": "おもいだす"
+            }
+          ],
+          "ids": [
+            1309260
+          ]
+        },
+        {
+          "headwords": [
+            {
+              "term": "思い出",
+              "reading": "おもいで"
+            }
+          ],
+          "ids": [
+            1589340
+          ]
+        },
+        {
+          "headwords": [
+            {
+              "term": "思い出",
+              "reading": "おもひで"
+            }
+          ],
+          "ids": [
+            1589340
+          ]
+        }
+      ]
+    },
+    {
+      "id": "121-1",
+      "category": "mixed",
+      "origin": "hover",
+      "rank": 1,
+      "negative": false,
+      "span": true,
+      "hits": [
+        {
+          "headwords": [
+            {
+              "term": "行き止まり",
+              "reading": "いきどまり"
+            }
+          ],
+          "ids": [
+            1578820
+          ]
+        },
+        {
+          "headwords": [
+            {
+              "term": "行き止まり",
+              "reading": "ゆきどまり"
+            }
+          ],
+          "ids": [
+            1578820
+          ]
+        },
+        {
+          "headwords": [
+            {
+              "term": "行き止まる",
+              "reading": "ゆきどまる"
+            }
+          ],
+          "ids": [
+            2859438
+          ]
+        }
+      ]
+    },
+    {
+      "id": "121-1",
+      "category": "mixed",
+      "origin": "annotated-start",
+      "rank": 1,
+      "negative": false,
+      "span": true,
+      "hits": [
+        {
+          "headwords": [
+            {
+              "term": "行き止まり",
+              "reading": "いきどまり"
+            }
+          ],
+          "ids": [
+            1578820
+          ]
+        },
+        {
+          "headwords": [
+            {
+              "term": "行き止まり",
+              "reading": "ゆきどまり"
+            }
+          ],
+          "ids": [
+            1578820
+          ]
+        },
+        {
+          "headwords": [
+            {
+              "term": "行き止まる",
+              "reading": "ゆきどまる"
+            }
+          ],
+          "ids": [
+            2859438
+          ]
+        }
+      ]
+    },
+    {
+      "id": "121-2",
+      "category": "mixed",
+      "origin": "hover",
+      "rank": 0,
+      "negative": false,
+      "span": false,
+      "hits": [
+        {
+          "headwords": [
+            {
+              "term": "り",
+              "reading": "り"
+            }
+          ],
+          "ids": [
+            2831312
+          ]
+        },
+        {
+          "headwords": [
+            {
+              "term": "利",
+              "reading": "り"
+            }
+          ],
+          "ids": [
+            1549460
+          ]
+        },
+        {
+          "headwords": [
+            {
+              "term": "厘",
+              "reading": "り"
+            }
+          ],
+          "ids": [
+            1555420
+          ]
+        }
+      ]
+    },
+    {
+      "id": "121-2",
+      "category": "mixed",
+      "origin": "annotated-start",
+      "rank": 1,
+      "negative": false,
+      "span": true,
+      "hits": [
+        {
+          "headwords": [
+            {
+              "term": "行き止まり",
+              "reading": "いきどまり"
+            }
+          ],
+          "ids": [
+            1578820
+          ]
+        },
+        {
+          "headwords": [
+            {
+              "term": "行き止まり",
+              "reading": "ゆきどまり"
+            }
+          ],
+          "ids": [
+            1578820
+          ]
+        },
+        {
+          "headwords": [
+            {
+              "term": "行き止まる",
+              "reading": "ゆきどまる"
+            }
+          ],
+          "ids": [
+            2859438
+          ]
+        }
+      ]
+    },
+    {
+      "id": "122-1",
+      "category": "katakana",
+      "origin": "hover",
+      "rank": 1,
+      "negative": false,
+      "span": true,
+      "hits": [
+        {
+          "headwords": [
+            {
+              "term": "スマートフォン",
+              "reading": "スマートフォン"
+            }
+          ],
+          "ids": [
+            2304550
+          ]
+        },
+        {
+          "headwords": [
+            {
+              "term": "スマート",
+              "reading": "スマート"
+            }
+          ],
+          "ids": [
+            1073570
+          ]
+        },
+        {
+          "headwords": [
+            {
+              "term": "スマ",
+              "reading": "スマ"
+            }
+          ],
+          "ids": [
+            2865741
+          ]
+        }
+      ]
+    },
+    {
+      "id": "122-1",
+      "category": "katakana",
+      "origin": "annotated-start",
+      "rank": 1,
+      "negative": false,
+      "span": true,
+      "hits": [
+        {
+          "headwords": [
+            {
+              "term": "スマートフォン",
+              "reading": "スマートフォン"
+            }
+          ],
+          "ids": [
+            2304550
+          ]
+        },
+        {
+          "headwords": [
+            {
+              "term": "スマート",
+              "reading": "スマート"
+            }
+          ],
+          "ids": [
+            1073570
+          ]
+        },
+        {
+          "headwords": [
+            {
+              "term": "スマ",
+              "reading": "スマ"
+            }
+          ],
+          "ids": [
+            2865741
+          ]
+        }
+      ]
+    },
+    {
+      "id": "122-2",
+      "category": "katakana",
+      "origin": "hover",
+      "rank": 0,
+      "negative": false,
+      "span": false,
+      "hits": [
+        {
+          "headwords": [
+            {
+              "term": "ン",
+              "reading": "ン"
+            }
+          ],
+          "ids": [
+            2759530
+          ]
+        },
+        {
+          "headwords": [
+            {
+              "term": "ん",
+              "reading": "ん"
+            }
+          ],
+          "ids": [
+            2139720,
+            2441300,
+            2759530,
+            2843960
+          ]
+        }
+      ]
+    },
+    {
+      "id": "122-2",
+      "category": "katakana",
+      "origin": "annotated-start",
+      "rank": 1,
+      "negative": false,
+      "span": true,
+      "hits": [
+        {
+          "headwords": [
+            {
+              "term": "スマートフォン",
+              "reading": "スマートフォン"
+            }
+          ],
+          "ids": [
+            2304550
+          ]
+        },
+        {
+          "headwords": [
+            {
+              "term": "スマート",
+              "reading": "スマート"
+            }
+          ],
+          "ids": [
+            1073570
+          ]
+        },
+        {
+          "headwords": [
+            {
+              "term": "スマ",
+              "reading": "スマ"
+            }
+          ],
+          "ids": [
+            2865741
+          ]
+        }
+      ]
+    },
+    {
+      "id": "123-1",
+      "category": "katakana",
+      "origin": "hover",
+      "rank": 1,
+      "negative": false,
+      "span": true,
+      "hits": [
+        {
+          "headwords": [
+            {
+              "term": "カレンダー",
+              "reading": "カレンダー"
+            }
+          ],
+          "ids": [
+            1039220
+          ]
+        },
+        {
+          "headwords": [
+            {
+              "term": "カレンダ",
+              "reading": "カレンダ"
+            }
+          ],
+          "ids": [
+            1039220
+          ]
+        },
+        {
+          "headwords": [
+            {
+              "term": "可憐",
+              "reading": "かれん"
+            }
+          ],
+          "ids": [
+            1191250
+          ]
+        }
+      ]
+    },
+    {
+      "id": "123-1",
+      "category": "katakana",
+      "origin": "annotated-start",
+      "rank": 1,
+      "negative": false,
+      "span": true,
+      "hits": [
+        {
+          "headwords": [
+            {
+              "term": "カレンダー",
+              "reading": "カレンダー"
+            }
+          ],
+          "ids": [
+            1039220
+          ]
+        },
+        {
+          "headwords": [
+            {
+              "term": "カレンダ",
+              "reading": "カレンダ"
+            }
+          ],
+          "ids": [
+            1039220
+          ]
+        },
+        {
+          "headwords": [
+            {
+              "term": "可憐",
+              "reading": "かれん"
+            }
+          ],
+          "ids": [
+            1191250
+          ]
+        }
+      ]
+    },
+    {
+      "id": "123-2",
+      "category": "katakana",
+      "origin": "hover",
+      "rank": 0,
+      "negative": false,
+      "span": false,
+      "hits": [
+        {
+          "headwords": [
+            {
+              "term": "ー",
+              "reading": "ー"
+            }
+          ],
+          "ids": [
+            1607150
+          ]
+        }
+      ]
+    },
+    {
+      "id": "123-2",
+      "category": "katakana",
+      "origin": "annotated-start",
+      "rank": 1,
+      "negative": false,
+      "span": true,
+      "hits": [
+        {
+          "headwords": [
+            {
+              "term": "カレンダー",
+              "reading": "カレンダー"
+            }
+          ],
+          "ids": [
+            1039220
+          ]
+        },
+        {
+          "headwords": [
+            {
+              "term": "カレンダ",
+              "reading": "カレンダ"
+            }
+          ],
+          "ids": [
+            1039220
+          ]
+        },
+        {
+          "headwords": [
+            {
+              "term": "可憐",
+              "reading": "かれん"
+            }
+          ],
+          "ids": [
+            1191250
+          ]
+        }
+      ]
+    },
+    {
+      "id": "124-1",
+      "category": "name",
+      "origin": "hover",
+      "rank": 3,
+      "negative": false,
+      "span": false,
+      "hits": [
+        {
+          "headwords": [
+            {
+              "term": "東京行き",
+              "reading": "とうきょうゆき"
+            }
+          ],
+          "ids": [
+            1447710
+          ]
+        },
+        {
+          "headwords": [
+            {
+              "term": "東京行き",
+              "reading": "とうきょういき"
+            }
+          ],
+          "ids": [
+            1447710
+          ]
+        },
+        {
+          "headwords": [
+            {
+              "term": "東京",
+              "reading": "とうきょう"
+            }
+          ],
+          "ids": [
+            1447690
+          ]
+        }
+      ]
+    },
+    {
+      "id": "124-1",
+      "category": "name",
+      "origin": "annotated-start",
+      "rank": 3,
+      "negative": false,
+      "span": false,
+      "hits": [
+        {
+          "headwords": [
+            {
+              "term": "東京行き",
+              "reading": "とうきょうゆき"
+            }
+          ],
+          "ids": [
+            1447710
+          ]
+        },
+        {
+          "headwords": [
+            {
+              "term": "東京行き",
+              "reading": "とうきょういき"
+            }
+          ],
+          "ids": [
+            1447710
+          ]
+        },
+        {
+          "headwords": [
+            {
+              "term": "東京",
+              "reading": "とうきょう"
+            }
+          ],
+          "ids": [
+            1447690
+          ]
+        }
+      ]
+    },
+    {
+      "id": "124-2",
+      "category": "name",
+      "origin": "hover",
+      "rank": 0,
+      "negative": false,
+      "span": false,
+      "hits": [
+        {
+          "headwords": [
+            {
+              "term": "京",
+              "reading": "きょう"
+            }
+          ],
+          "ids": [
+            1233320
+          ]
+        },
+        {
+          "headwords": [
+            {
+              "term": "京",
+              "reading": "みやこ"
+            }
+          ],
+          "ids": [
+            1444950
+          ]
+        },
+        {
+          "headwords": [
+            {
+              "term": "京",
+              "reading": "けい"
+            }
+          ],
+          "ids": [
+            1233320
+          ]
+        }
+      ]
+    },
+    {
+      "id": "124-2",
+      "category": "name",
+      "origin": "annotated-start",
+      "rank": 3,
+      "negative": false,
+      "span": false,
+      "hits": [
+        {
+          "headwords": [
+            {
+              "term": "東京行き",
+              "reading": "とうきょうゆき"
+            }
+          ],
+          "ids": [
+            1447710
+          ]
+        },
+        {
+          "headwords": [
+            {
+              "term": "東京行き",
+              "reading": "とうきょういき"
+            }
+          ],
+          "ids": [
+            1447710
+          ]
+        },
+        {
+          "headwords": [
+            {
+              "term": "東京",
+              "reading": "とうきょう"
+            }
+          ],
+          "ids": [
+            1447690
+          ]
+        }
+      ]
+    },
+    {
+      "id": "125-1",
+      "category": "name",
+      "origin": "hover",
+      "rank": 0,
+      "negative": false,
+      "span": false,
+      "hits": [
+        {
+          "headwords": [
+            {
+              "term": "鈴",
+              "reading": "すず"
+            }
+          ],
+          "ids": [
+            1557580
+          ]
+        },
+        {
+          "headwords": [
+            {
+              "term": "鈴",
+              "reading": "りん"
+            }
+          ],
+          "ids": [
+            1557580
+          ]
+        },
+        {
+          "headwords": [
+            {
+              "term": "鈴",
+              "reading": "れい"
+            }
+          ],
+          "ids": [
+            1557580
+          ]
+        }
+      ]
+    },
+    {
+      "id": "125-1",
+      "category": "name",
+      "origin": "annotated-start",
+      "rank": 0,
+      "negative": false,
+      "span": false,
+      "hits": [
+        {
+          "headwords": [
+            {
+              "term": "鈴",
+              "reading": "すず"
+            }
+          ],
+          "ids": [
+            1557580
+          ]
+        },
+        {
+          "headwords": [
+            {
+              "term": "鈴",
+              "reading": "りん"
+            }
+          ],
+          "ids": [
+            1557580
+          ]
+        },
+        {
+          "headwords": [
+            {
+              "term": "鈴",
+              "reading": "れい"
+            }
+          ],
+          "ids": [
+            1557580
+          ]
+        }
+      ]
+    },
+    {
+      "id": "125-2",
+      "category": "name",
+      "origin": "hover",
+      "rank": 0,
+      "negative": false,
+      "span": false,
+      "hits": [
+        {
+          "headwords": [
+            {
+              "term": "木",
+              "reading": "き"
+            }
+          ],
+          "ids": [
+            1534520
+          ]
+        },
+        {
+          "headwords": [
+            {
+              "term": "木",
+              "reading": "もく"
+            }
+          ],
+          "ids": [
+            2248570
+          ]
+        }
+      ]
+    },
+    {
+      "id": "125-2",
+      "category": "name",
+      "origin": "annotated-start",
+      "rank": 0,
+      "negative": false,
+      "span": false,
+      "hits": [
+        {
+          "headwords": [
+            {
+              "term": "鈴",
+              "reading": "すず"
+            }
+          ],
+          "ids": [
+            1557580
+          ]
+        },
+        {
+          "headwords": [
+            {
+              "term": "鈴",
+              "reading": "りん"
+            }
+          ],
+          "ids": [
+            1557580
+          ]
+        },
+        {
+          "headwords": [
+            {
+              "term": "鈴",
+              "reading": "れい"
+            }
+          ],
+          "ids": [
+            1557580
+          ]
+        }
+      ]
+    },
+    {
+      "id": "126-1",
+      "category": "overlap",
+      "origin": "hover",
+      "rank": 1,
+      "negative": false,
+      "span": true,
+      "hits": [
+        {
+          "headwords": [
+            {
+              "term": "一昨日",
+              "reading": "おととい"
+            }
+          ],
+          "ids": [
+            1576050
+          ]
+        },
+        {
+          "headwords": [
+            {
+              "term": "一昨日",
+              "reading": "おとつい"
+            }
+          ],
+          "ids": [
+            1576050
+          ]
+        },
+        {
+          "headwords": [
+            {
+              "term": "一昨日",
+              "reading": "いっさくじつ"
+            }
+          ],
+          "ids": [
+            1576050
+          ]
+        }
+      ]
+    },
+    {
+      "id": "126-1",
+      "category": "overlap",
+      "origin": "annotated-start",
+      "rank": 1,
+      "negative": false,
+      "span": true,
+      "hits": [
+        {
+          "headwords": [
+            {
+              "term": "一昨日",
+              "reading": "おととい"
+            }
+          ],
+          "ids": [
+            1576050
+          ]
+        },
+        {
+          "headwords": [
+            {
+              "term": "一昨日",
+              "reading": "おとつい"
+            }
+          ],
+          "ids": [
+            1576050
+          ]
+        },
+        {
+          "headwords": [
+            {
+              "term": "一昨日",
+              "reading": "いっさくじつ"
+            }
+          ],
+          "ids": [
+            1576050
+          ]
+        }
+      ]
+    },
+    {
+      "id": "126-2",
+      "category": "overlap",
+      "origin": "hover",
+      "rank": 0,
+      "negative": false,
+      "span": false,
+      "hits": [
+        {
+          "headwords": [
+            {
+              "term": "日",
+              "reading": "ひ"
+            }
+          ],
+          "ids": [
+            1463770
+          ]
+        },
+        {
+          "headwords": [
+            {
+              "term": "日",
+              "reading": "にち"
+            }
+          ],
+          "ids": [
+            2083100
+          ]
+        },
+        {
+          "headwords": [
+            {
+              "term": "日",
+              "reading": "か"
+            }
+          ],
+          "ids": [
+            2083110
+          ]
+        }
+      ]
+    },
+    {
+      "id": "126-2",
+      "category": "overlap",
+      "origin": "annotated-start",
+      "rank": 1,
+      "negative": false,
+      "span": true,
+      "hits": [
+        {
+          "headwords": [
+            {
+              "term": "一昨日",
+              "reading": "おととい"
+            }
+          ],
+          "ids": [
+            1576050
+          ]
+        },
+        {
+          "headwords": [
+            {
+              "term": "一昨日",
+              "reading": "おとつい"
+            }
+          ],
+          "ids": [
+            1576050
+          ]
+        },
+        {
+          "headwords": [
+            {
+              "term": "一昨日",
+              "reading": "いっさくじつ"
+            }
+          ],
+          "ids": [
+            1576050
+          ]
+        }
+      ]
+    },
+    {
+      "id": "127-1",
+      "category": "overlap",
+      "origin": "hover",
+      "rank": 2,
+      "negative": false,
+      "span": true,
+      "hits": [
+        {
+          "headwords": [
+            {
+              "term": "人気",
+              "reading": "にんき"
+            }
+          ],
+          "ids": [
+            1367010
+          ]
+        },
+        {
+          "headwords": [
+            {
+              "term": "人気",
+              "reading": "ひとけ"
+            }
+          ],
+          "ids": [
+            1367020
+          ]
+        },
+        {
+          "headwords": [
+            {
+              "term": "人気",
+              "reading": "ひとげ"
+            }
+          ],
+          "ids": [
+            1367020
+          ]
+        }
+      ]
+    },
+    {
+      "id": "127-1",
+      "category": "overlap",
+      "origin": "annotated-start",
+      "rank": 2,
+      "negative": false,
+      "span": true,
+      "hits": [
+        {
+          "headwords": [
+            {
+              "term": "人気",
+              "reading": "にんき"
+            }
+          ],
+          "ids": [
+            1367010
+          ]
+        },
+        {
+          "headwords": [
+            {
+              "term": "人気",
+              "reading": "ひとけ"
+            }
+          ],
+          "ids": [
+            1367020
+          ]
+        },
+        {
+          "headwords": [
+            {
+              "term": "人気",
+              "reading": "ひとげ"
+            }
+          ],
+          "ids": [
+            1367020
+          ]
+        }
+      ]
+    },
+    {
+      "id": "127-2",
+      "category": "overlap",
+      "origin": "hover",
+      "rank": 0,
+      "negative": false,
+      "span": false,
+      "hits": [
+        {
+          "headwords": [
+            {
+              "term": "気がない",
+              "reading": "きがない"
+            }
+          ],
+          "ids": [
+            2272780
+          ]
+        },
+        {
+          "headwords": [
+            {
+              "term": "気",
+              "reading": "き"
+            }
+          ],
+          "ids": [
+            1221520
+          ]
+        },
+        {
+          "headwords": [
+            {
+              "term": "気",
+              "reading": "け"
+            }
+          ],
+          "ids": [
+            2233690
+          ]
+        }
+      ]
+    },
+    {
+      "id": "127-2",
+      "category": "overlap",
+      "origin": "annotated-start",
+      "rank": 2,
+      "negative": false,
+      "span": true,
+      "hits": [
+        {
+          "headwords": [
+            {
+              "term": "人気",
+              "reading": "にんき"
+            }
+          ],
+          "ids": [
+            1367010
+          ]
+        },
+        {
+          "headwords": [
+            {
+              "term": "人気",
+              "reading": "ひとけ"
+            }
+          ],
+          "ids": [
+            1367020
+          ]
+        },
+        {
+          "headwords": [
+            {
+              "term": "人気",
+              "reading": "ひとげ"
+            }
+          ],
+          "ids": [
+            1367020
+          ]
+        }
+      ]
+    },
+    {
+      "id": "128-1",
+      "category": "unicode",
+      "origin": "hover",
+      "rank": 1,
+      "negative": false,
+      "span": true,
+      "hits": [
+        {
+          "headwords": [
+            {
+              "term": "花火",
+              "reading": "はなび"
+            }
+          ],
+          "ids": [
+            1194580
+          ]
+        },
+        {
+          "headwords": [
+            {
+              "term": "花",
+              "reading": "はな"
+            }
+          ],
+          "ids": [
+            1194500
+          ]
+        }
+      ]
+    },
+    {
+      "id": "128-1",
+      "category": "unicode",
+      "origin": "annotated-start",
+      "rank": 1,
+      "negative": false,
+      "span": true,
+      "hits": [
+        {
+          "headwords": [
+            {
+              "term": "花火",
+              "reading": "はなび"
+            }
+          ],
+          "ids": [
+            1194580
+          ]
+        },
+        {
+          "headwords": [
+            {
+              "term": "花",
+              "reading": "はな"
+            }
+          ],
+          "ids": [
+            1194500
+          ]
+        }
+      ]
+    },
+    {
+      "id": "128-2",
+      "category": "unicode",
+      "origin": "hover",
+      "rank": 0,
+      "negative": false,
+      "span": false,
+      "hits": [
+        {
+          "headwords": [
+            {
+              "term": "火",
+              "reading": "ひ"
+            }
+          ],
+          "ids": [
+            1193610
+          ]
+        },
+        {
+          "headwords": [
+            {
+              "term": "火",
+              "reading": "か"
+            }
+          ],
+          "ids": [
+            2248560
+          ]
+        }
+      ]
+    },
+    {
+      "id": "128-2",
+      "category": "unicode",
+      "origin": "annotated-start",
+      "rank": 1,
+      "negative": false,
+      "span": true,
+      "hits": [
+        {
+          "headwords": [
+            {
+              "term": "花火",
+              "reading": "はなび"
+            }
+          ],
+          "ids": [
+            1194580
+          ]
+        },
+        {
+          "headwords": [
+            {
+              "term": "花",
+              "reading": "はな"
+            }
+          ],
+          "ids": [
+            1194500
+          ]
+        }
+      ]
+    },
+    {
+      "id": "129-1",
+      "category": "unicode",
+      "origin": "hover",
+      "rank": 1,
+      "negative": false,
+      "span": true,
+      "hits": [
+        {
+          "headwords": [
+            {
+              "term": "頁",
+              "reading": "ページ"
+            }
+          ],
+          "ids": [
+            1120410
+          ]
+        },
+        {
+          "headwords": [
+            {
+              "term": "北",
+              "reading": "ペー"
+            }
+          ],
+          "ids": [
+            2833070
+          ]
+        },
+        {
+          "headwords": [
+            {
+              "term": "ぺ",
+              "reading": "ぺ"
+            }
+          ],
+          "ids": [
+            2213460
+          ]
+        }
+      ]
+    },
+    {
+      "id": "129-1",
+      "category": "unicode",
+      "origin": "annotated-start",
+      "rank": 1,
+      "negative": false,
+      "span": true,
+      "hits": [
+        {
+          "headwords": [
+            {
+              "term": "頁",
+              "reading": "ページ"
+            }
+          ],
+          "ids": [
+            1120410
+          ]
+        },
+        {
+          "headwords": [
+            {
+              "term": "北",
+              "reading": "ペー"
+            }
+          ],
+          "ids": [
+            2833070
+          ]
+        },
+        {
+          "headwords": [
+            {
+              "term": "ぺ",
+              "reading": "ぺ"
+            }
+          ],
+          "ids": [
+            2213460
+          ]
+        }
+      ]
+    },
+    {
+      "id": "129-2",
+      "category": "unicode",
+      "origin": "hover",
+      "rank": 0,
+      "negative": false,
+      "span": false,
+      "hits": [
+        {
+          "headwords": [
+            {
+              "term": "自派",
+              "reading": "じは"
+            }
+          ],
+          "ids": [
+            2061450
+          ]
+        },
+        {
+          "headwords": [
+            {
+              "term": "ジ",
+              "reading": "ジ"
+            }
+          ],
+          "ids": [
+            1058900
+          ]
+        },
+        {
+          "headwords": [
+            {
+              "term": "じ",
+              "reading": "じ"
+            }
+          ],
+          "ids": [
+            2844468
+          ]
+        }
+      ]
+    },
+    {
+      "id": "129-2",
+      "category": "unicode",
+      "origin": "annotated-start",
+      "rank": 1,
+      "negative": false,
+      "span": true,
+      "hits": [
+        {
+          "headwords": [
+            {
+              "term": "頁",
+              "reading": "ページ"
+            }
+          ],
+          "ids": [
+            1120410
+          ]
+        },
+        {
+          "headwords": [
+            {
+              "term": "北",
+              "reading": "ペー"
+            }
+          ],
+          "ids": [
+            2833070
+          ]
+        },
+        {
+          "headwords": [
+            {
+              "term": "ぺ",
+              "reading": "ぺ"
+            }
+          ],
+          "ids": [
+            2213460
+          ]
+        }
+      ]
+    },
+    {
+      "id": "130-1",
+      "category": "unicode",
+      "origin": "hover",
+      "rank": 2,
+      "negative": false,
+      "span": true,
+      "hits": [
+        {
+          "headwords": [
+            {
+              "term": "ボタン",
+              "reading": "ボタン"
+            }
+          ],
+          "ids": [
+            1182880
+          ]
+        },
+        {
+          "headwords": [
+            {
+              "term": "釦",
+              "reading": "ボタン"
+            }
+          ],
+          "ids": [
+            1123880
+          ]
+        },
+        {
+          "headwords": [
+            {
+              "term": "鈕",
+              "reading": "ボタン"
+            }
+          ],
+          "ids": [
+            1123880
+          ]
+        }
+      ]
+    },
+    {
+      "id": "130-1",
+      "category": "unicode",
+      "origin": "annotated-start",
+      "rank": 2,
+      "negative": false,
+      "span": true,
+      "hits": [
+        {
+          "headwords": [
+            {
+              "term": "ボタン",
+              "reading": "ボタン"
+            }
+          ],
+          "ids": [
+            1182880
+          ]
+        },
+        {
+          "headwords": [
+            {
+              "term": "釦",
+              "reading": "ボタン"
+            }
+          ],
+          "ids": [
+            1123880
+          ]
+        },
+        {
+          "headwords": [
+            {
+              "term": "鈕",
+              "reading": "ボタン"
+            }
+          ],
+          "ids": [
+            1123880
+          ]
+        }
+      ]
+    },
+    {
+      "id": "130-2",
+      "category": "unicode",
+      "origin": "hover",
+      "rank": 0,
+      "negative": false,
+      "span": false,
+      "hits": [
+        {
+          "headwords": [
+            {
+              "term": "ン",
+              "reading": "ン"
+            }
+          ],
+          "ids": [
+            2759530
+          ]
+        },
+        {
+          "headwords": [
+            {
+              "term": "ん",
+              "reading": "ん"
+            }
+          ],
+          "ids": [
+            2139720,
+            2441300,
+            2759530,
+            2843960
+          ]
+        }
+      ]
+    },
+    {
+      "id": "130-2",
+      "category": "unicode",
+      "origin": "annotated-start",
+      "rank": 2,
+      "negative": false,
+      "span": true,
+      "hits": [
+        {
+          "headwords": [
+            {
+              "term": "ボタン",
+              "reading": "ボタン"
+            }
+          ],
+          "ids": [
+            1182880
+          ]
+        },
+        {
+          "headwords": [
+            {
+              "term": "釦",
+              "reading": "ボタン"
+            }
+          ],
+          "ids": [
+            1123880
+          ]
+        },
+        {
+          "headwords": [
+            {
+              "term": "鈕",
+              "reading": "ボタン"
+            }
+          ],
+          "ids": [
+            1123880
+          ]
+        }
+      ]
+    },
+    {
+      "id": "131-1",
+      "category": "noise",
+      "origin": "hover",
+      "rank": 0,
+      "negative": true,
+      "span": false,
+      "hits": []
+    },
+    {
+      "id": "131-1",
+      "category": "noise",
+      "origin": "annotated-start",
+      "rank": 0,
+      "negative": true,
+      "span": false,
+      "hits": []
+    },
+    {
+      "id": "132-1",
+      "category": "noise",
+      "origin": "hover",
+      "rank": 0,
+      "negative": true,
+      "span": false,
+      "hits": []
+    },
+    {
+      "id": "132-1",
+      "category": "noise",
+      "origin": "annotated-start",
+      "rank": 0,
+      "negative": true,
+      "span": false,
+      "hits": []
+    },
+    {
+      "id": "133-1",
+      "category": "noise",
+      "origin": "hover",
+      "rank": 0,
+      "negative": true,
+      "span": false,
+      "hits": []
+    },
+    {
+      "id": "133-1",
+      "category": "noise",
+      "origin": "annotated-start",
+      "rank": 0,
+      "negative": true,
+      "span": false,
+      "hits": []
+    }
+  ]
+}

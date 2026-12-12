@@ -1,0 +1,11 @@
+ProductName:		macOS
+ProductVersion:		26.4
+BuildVersion:		25E246
+go version go1.27.1 darwin/arm64
+v22.22.2
+bin/reader:                   Mach-O 64-bit executable arm64
+bin/reader-windows-amd64.exe: PE32+ executable (GUI) x86-64, for MS Windows
+bin/reader: 33225554 bytes
+bin/reader-windows-amd64.exe: 34368000 bytes
+f6bcb0fcdc55746ec25aeba16b783ac126ab398488712b2b3dfa515bf53e51bb  bin/reader
+f544a7d86b413ab69e03a3f8c5eb7ac37384af9e7ace78bf49342b56452bfeca  bin/reader-windows-amd64.exe
