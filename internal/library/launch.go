@@ -26,6 +26,34 @@ type Launch struct {
 	Root   ProcessIdentity
 }
 
+type LaunchWork struct {
+	ID                string
+	LaunchPath        *string
+	LastPlayedAtUtcMs *int64
+}
+
+// ListLaunchWorks supplies the fields needed for the launch status snapshot.
+func (l *Library) ListLaunchWorks(ctx context.Context) ([]LaunchWork, error) {
+	rows, err := l.db.QueryContext(ctx, `
+		SELECT CAST(works.id AS TEXT), launch_configs.exe_path, `+lastPlayedSelect+`
+		FROM works LEFT JOIN launch_configs ON launch_configs.work_id = works.id
+		ORDER BY created_at_utc_ms DESC, works.id DESC`)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+
+	var works []LaunchWork
+	for rows.Next() {
+		var work LaunchWork
+		if err := rows.Scan(&work.ID, &work.LaunchPath, &work.LastPlayedAtUtcMs); err != nil {
+			return nil, err
+		}
+		works = append(works, work)
+	}
+	return works, rows.Err()
+}
+
 func launchOccupied(ctx context.Context, tx *sql.Tx, id int64) (bool, error) {
 	var locked bool
 	err := tx.QueryRowContext(ctx, "SELECT EXISTS(SELECT 1 FROM launches WHERE work_id = ?) OR EXISTS(SELECT 1 FROM play_sessions WHERE work_id = ? AND closed_at_utc_ms IS NULL)", id, id).Scan(&locked)

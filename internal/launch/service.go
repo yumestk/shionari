@@ -186,7 +186,7 @@ func (s *Service) Statuses(ctx context.Context) ([]Status, error) {
 	if err != nil {
 		return nil, err
 	}
-	works, err := s.lib.List(ctx)
+	works, err := s.lib.ListLaunchWorks(ctx)
 	if err != nil {
 		return nil, err
 	}

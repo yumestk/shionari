@@ -183,3 +183,46 @@ func TestWorksCRUD(t *testing.T) {
 		t.Fatalf("deletion touched the original game: %q, %v", content, err)
 	}
 }
+
+func TestLaunchWorksMatchesListProjection(t *testing.T) {
+	ctx := context.Background()
+	dir := t.TempDir()
+	db, err := storage.Open(ctx, filepath.Join(dir, "library.sqlite"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer db.Close()
+	_, err = db.Exec(`
+		INSERT INTO works (id,title,created_at_utc_ms) VALUES (1,'none',100),(2,'manual',200),(3,'automatic',200);
+		INSERT INTO launch_configs VALUES(3,'C:\Games\潮鳴り.exe');
+		INSERT INTO manual_play_records(work_id,played_date,credited_ms) VALUES(2,'2025-12-31',60000);
+		INSERT INTO play_sessions VALUES
+			('settled',3,'token',1,1,100,200,200,'job_empty',1),
+			('empty',3,'token',1,1,201,250,250,'job_empty',0),
+			('open',3,'token',1,1,300,400,NULL,NULL,1);
+		INSERT INTO play_spans VALUES ('settled',1,100,100),('open',1,300,100);
+	`)
+	if err != nil {
+		t.Fatal(err)
+	}
+	catalog := library.New(db, dir)
+	summary, err := catalog.List(ctx)
+	if err != nil {
+		t.Fatal(err)
+	}
+	projected, err := catalog.ListLaunchWorks(ctx)
+	if err != nil {
+		t.Fatal(err)
+	}
+	var expected []library.LaunchWork
+	for _, work := range summary {
+		expected = append(expected, library.LaunchWork{ID: work.ID, LaunchPath: work.LaunchPath, LastPlayedAtUtcMs: work.LastPlayedAtUtcMs})
+	}
+	if !reflect.DeepEqual(projected, expected) {
+		t.Fatalf("status projection differs: %+v vs %+v", projected, expected)
+	}
+	if projected[0].ID != "3" || projected[0].LastPlayedAtUtcMs == nil || *projected[0].LastPlayedAtUtcMs != 200 ||
+		projected[1].LastPlayedAtUtcMs != nil || projected[2].LastPlayedAtUtcMs != nil {
+		t.Fatalf("status projection has incorrect play time or order: %+v", projected)
+	}
+}

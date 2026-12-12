@@ -213,12 +213,14 @@ func (l *Library) Get(ctx context.Context, workID string) (WorkSummary, error) {
 	return getWork(ctx, l.db, id)
 }
 
+const lastPlayedSelect = `(SELECT MAX(s.last_confirmed_at_utc_ms) FROM play_sessions s
+		 WHERE s.work_id=works.id AND s.closed_at_utc_ms IS NOT NULL
+		   AND EXISTS(SELECT 1 FROM play_spans p WHERE p.session_id=s.id))`
+
 const workSelect = `
 	SELECT works.id, title, synopsis, launch_configs.exe_path, progress, favorite, cover_ref, background_ref, created_at_utc_ms,
         vndb_id, vndb_original_title, vndb_aliases, vndb_developers, vndb_released,
-		(SELECT MAX(s.last_confirmed_at_utc_ms) FROM play_sessions s
-		 WHERE s.work_id=works.id AND s.closed_at_utc_ms IS NOT NULL
-		   AND EXISTS(SELECT 1 FROM play_spans p WHERE p.session_id=s.id)),
+		` + lastPlayedSelect + `,
 		personal_rating, completed_date, historical_play_ms,
 		(SELECT max(m.played_date) FROM manual_play_records m WHERE m.work_id=works.id)
 	FROM works LEFT JOIN launch_configs ON launch_configs.work_id = works.id`
