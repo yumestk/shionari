@@ -1,6 +1,6 @@
 import type { WorkSummary } from "../bindings/github.com/yumestk/shionari/internal/library";
 
-import { latestManual, localDate } from "./personal.ts";
+import { localDate } from "./personal.ts";
 
 export const progressLabels = {
   unplayed: "未游玩",
@@ -32,24 +32,32 @@ function normalize(text: string) {
   return text.normalize("NFKC").toLowerCase();
 }
 
-function playedFirst(a: WorkSummary, b: WorkSummary) {
-  const firstManual = latestManual(a.lastPlayedAtUtcMs, a.lastManualDate);
-  const secondManual = latestManual(b.lastPlayedAtUtcMs, b.lastManualDate);
-  const first = firstManual ?? (a.lastPlayedAtUtcMs == null ? "" : localDate(a.lastPlayedAtUtcMs));
-  const second = secondManual ?? (b.lastPlayedAtUtcMs == null ? "" : localDate(b.lastPlayedAtUtcMs));
-  if (first !== second) return first < second ? 1 : -1;
-  if (firstManual || secondManual) return Number(Boolean(firstManual)) - Number(Boolean(secondManual));
-  return (b.lastPlayedAtUtcMs ?? 0) - (a.lastPlayedAtUtcMs ?? 0);
+function playKey(work: WorkSummary) {
+  const at = work.lastPlayedAtUtcMs;
+  const automatic = at == null ? "" : localDate(at);
+  const date = work.lastManualDate;
+  const manual = date && (at == null || date > automatic) ? date : null;
+  return { work, date: manual ?? automatic, manual: manual !== null, at: at ?? 0 };
+}
+
+function sortByPlay(works: WorkSummary[]) {
+  return works.map(playKey).sort((a, b) => {
+    if (a.date !== b.date) return a.date < b.date ? 1 : -1;
+    const order = a.manual || b.manual ? Number(a.manual) - Number(b.manual) : b.at - a.at;
+    return order || newestFirst(a.work, b.work);
+  }).map(({ work }) => work);
 }
 
 export function selectWorks(works: readonly WorkSummary[], query: string, category: Category, sort: Sort) {
   const needle = normalize(query.trim());
-  return works.filter((work) => {
+  const filtered = works.filter((work) => {
     if (needle && !normalize(work.title).includes(needle)) return false;
     if (category === "favorite") return work.favorite;
     return category === "all" || category === work.progress;
-  }).sort((a, b) => {
-    const order = sort === "title" ? collator.compare(a.title, b.title) : sort === "played" ? playedFirst(a, b)
+  });
+  if (sort === "played") return sortByPlay(filtered);
+  return filtered.sort((a, b) => {
+    const order = sort === "title" ? collator.compare(a.title, b.title)
       : sort === "rating" ? (b.personalRating ?? -1) - (a.personalRating ?? -1) : 0;
     return order || newestFirst(a, b);
   });
