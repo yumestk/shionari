@@ -34,6 +34,10 @@ func main() {
 }
 
 func run() error {
+	if err := labPrepare(); err != nil {
+		return err
+	}
+	labMark("run-enter")
 	service := &App{kana: vndb.New(nil)}
 	ctx := context.Background()
 	dataDir, err := dataDirectory()
@@ -56,15 +60,19 @@ func run() error {
 	}
 	if err == nil {
 		service.backups = backup.Store{Root: dataDir, Active: active, Version: strings.TrimSpace(version)}
+		labMark("sqlite-open-start")
 		db, openErr := storage.Open(ctx, filepath.Join(active, backup.DatabaseName))
+		labMark("sqlite-open-end")
 		err = openErr
 		if err == nil {
 			defer db.Close()
 			service.db = db
 			service.library = library.New(db, active)
+			labMark("clean-images-start")
 			if err := service.library.CleanCovers(context.Background()); err != nil {
 				log.Printf("clean managed covers: %v", err)
 			}
+			labMark("clean-images-end")
 		}
 	}
 	if err != nil {
@@ -80,13 +88,14 @@ func run() error {
 		ShouldQuit: service.canCloseAppearance,
 		Assets: application.AssetOptions{
 			Handler:    application.AssetFileServerFS(assets),
-			Middleware: service.assets,
+			Middleware: labAssets(service.assets),
 		},
 		Services: []application.Service{application.NewService(service)},
 		Mac: application.MacOptions{
 			ApplicationShouldTerminateAfterLastWindowClosed: true,
 		},
 	})
+	labMark("window-config-start")
 	service.window = app.Window.NewWithOptions(application.WebviewWindowOptions{
 		Title:            "Shionari（潮鳴り）",
 		Width:            860,
@@ -96,6 +105,8 @@ func run() error {
 		BackgroundType:   application.BackgroundTypeSolid,
 		BackgroundColour: application.NewRGB(16, 28, 44), // Match the CSS page background.
 	})
+	labMark("window-config-end")
+	labWindow(service.window)
 	service.window.RegisterHook(events.Common.WindowClosing, func(event *application.WindowEvent) {
 		if !service.canCloseAppearance() {
 			event.Cancel()
