@@ -1,5 +1,7 @@
 import type { WorkSummary } from "../bindings/github.com/yumestk/shionari/internal/library";
 
+import { latestManual, localDate } from "./personal.ts";
+
 export const progressLabels = {
   unplayed: "未游玩",
   playing: "游玩中",
@@ -16,7 +18,7 @@ export const categories = [
 ] as const;
 
 export type Category = (typeof categories)[number][0];
-export type Sort = "recent" | "title" | "played";
+export type Sort = "recent" | "title" | "played" | "rating";
 
 const collator = new Intl.Collator("zh-Hans", { numeric: true, sensitivity: "base" });
 
@@ -31,11 +33,13 @@ function normalize(text: string) {
 }
 
 function playedFirst(a: WorkSummary, b: WorkSummary) {
-  const first = a.lastPlayedAtUtcMs;
-  const second = b.lastPlayedAtUtcMs;
-  if (first == null) return second == null ? 0 : 1;
-  if (second == null) return -1;
-  return second - first;
+  const firstManual = latestManual(a.lastPlayedAtUtcMs, a.lastManualDate);
+  const secondManual = latestManual(b.lastPlayedAtUtcMs, b.lastManualDate);
+  const first = firstManual ?? (a.lastPlayedAtUtcMs == null ? "" : localDate(a.lastPlayedAtUtcMs));
+  const second = secondManual ?? (b.lastPlayedAtUtcMs == null ? "" : localDate(b.lastPlayedAtUtcMs));
+  if (first !== second) return first < second ? 1 : -1;
+  if (firstManual || secondManual) return Number(Boolean(firstManual)) - Number(Boolean(secondManual));
+  return (b.lastPlayedAtUtcMs ?? 0) - (a.lastPlayedAtUtcMs ?? 0);
 }
 
 export function selectWorks(works: readonly WorkSummary[], query: string, category: Category, sort: Sort) {
@@ -45,7 +49,8 @@ export function selectWorks(works: readonly WorkSummary[], query: string, catego
     if (category === "favorite") return work.favorite;
     return category === "all" || category === work.progress;
   }).sort((a, b) => {
-    const order = sort === "title" ? collator.compare(a.title, b.title) : sort === "played" ? playedFirst(a, b) : 0;
+    const order = sort === "title" ? collator.compare(a.title, b.title) : sort === "played" ? playedFirst(a, b)
+      : sort === "rating" ? (b.personalRating ?? -1) - (a.personalRating ?? -1) : 0;
     return order || newestFirst(a, b);
   });
 }

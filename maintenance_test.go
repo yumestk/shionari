@@ -81,6 +81,10 @@ func TestMaintenanceDrainsRequestsAndRejectsNewMutations(t *testing.T) {
 	assertDenied(app.DeleteWork(t.Context(), "1"))
 	assertDenied(app.StartGame(t.Context(), "1"))
 	assertDenied(app.SaveAppearance(t.Context(), AppearanceInput{}))
+	_, err = app.SavePersonal(t.Context(), "1", library.PersonalInput{})
+	assertDenied(err)
+	assertDenied(app.SaveManualPlay(t.Context(), "1", "", library.ManualPlayInput{}))
+	assertDenied(app.DeleteManualPlay(t.Context(), "1", "1"))
 	leave()
 	released = true
 	select {

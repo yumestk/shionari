@@ -288,7 +288,7 @@ func (s Store) snapshot(ctx context.Context, guard *sql.Tx, dst Destination, ove
 	if err := errors.Join(err, src.Close()); err != nil {
 		return Result{}, err
 	}
-	data, err := databaseCatalog(ctx, snapshot)
+	data, err := databaseCatalog(ctx, snapshot, storage.SchemaVersion())
 	if err != nil {
 		return Result{}, err
 	}
@@ -430,8 +430,42 @@ func (s Store) Preview(ctx context.Context, path string) (*Stage, error) {
 	if err := stage.validate(ctx); err != nil {
 		return nil, err
 	}
+	if stage.Manifest.SchemaVersion < storage.SchemaVersion() {
+		if err := s.point("migrate-stage"); err != nil {
+			return nil, err
+		}
+		if err := stage.migrate(ctx); err != nil {
+			return nil, fmt.Errorf("旧版备份迁移失败：%w", err)
+		}
+	}
+
 	ok = true
 	return stage, nil
+}
+
+// After the original archive passed validation, seal the migrated staging
+// payload independently. Neither the original ZIP nor its manifest is written.
+func (stage *Stage) migrate(ctx context.Context) error {
+	path := filepath.Join(stage.dir, DatabaseName)
+	if err := storage.MigrateSnapshot(ctx, path); err != nil {
+		return err
+	}
+	f, err := os.OpenFile(path, os.O_RDWR, 0)
+	if err != nil {
+		return err
+	}
+	n, hash, err := transfer(ctx, io.Discard, f, maxDatabase)
+	if err := errors.Join(err, f.Sync(), f.Close()); err != nil {
+		return err
+	}
+	for i, payload := range stage.Manifest.Files {
+		if payload.Path == databaseEntry {
+			stage.Manifest.Files[i] = Payload{Path: databaseEntry, Bytes: n, SHA256: hash}
+			break
+		}
+	}
+	stage.Manifest.SchemaVersion = storage.SchemaVersion()
+	return stage.validate(ctx)
 }
 
 func (stage *Stage) validate(ctx context.Context) error {
@@ -461,7 +495,7 @@ func (stage *Stage) validate(ctx context.Context) error {
 			return errors.New("已验证的备份内容发生变化，请重新选择。")
 		}
 	}
-	c, err := databaseCatalog(ctx, filepath.Join(stage.dir, DatabaseName))
+	c, err := databaseCatalog(ctx, filepath.Join(stage.dir, DatabaseName), stage.Manifest.SchemaVersion)
 	if err != nil {
 		return err
 	}

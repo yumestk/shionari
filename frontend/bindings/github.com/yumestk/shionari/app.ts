@@ -54,6 +54,10 @@ export function CreateWork(input: library$0.WorkInput): $CancellablePromise<libr
     return $Call.ByID(1621868736, input);
 }
 
+export function DeleteManualPlay(workID: string, recordID: string): $CancellablePromise<void> {
+    return $Call.ByID(2778383118, workID, recordID);
+}
+
 export function DeleteWork(id: string): $CancellablePromise<void> {
     return $Call.ByID(1362830759, id);
 }
@@ -140,6 +144,14 @@ export function SaveAppearance(input: $models.AppearanceInput): $CancellableProm
 
 export function SaveImport(input: library$0.WorkInput, ticket: string, downloadCover: boolean, allowDuplicate: boolean): $CancellablePromise<$models.ImportResult> {
     return $Call.ByID(4173649645, input, ticket, downloadCover, allowDuplicate);
+}
+
+export function SaveManualPlay(workID: string, recordID: string, input: library$0.ManualPlayInput): $CancellablePromise<void> {
+    return $Call.ByID(4037645376, workID, recordID, input);
+}
+
+export function SavePersonal(id: string, input: library$0.PersonalInput): $CancellablePromise<library$0.WorkSummary> {
+    return $Call.ByID(1269341200, id, input);
 }
 
 export function SearchVNDB(term: string): $CancellablePromise<vndb$0.Candidate[] | null> {

@@ -4,6 +4,7 @@ import { App as Native } from "../bindings/github.com/yumestk/shionari";
 import type { Profile as ProfileSnapshot } from "../bindings/github.com/yumestk/shionari/internal/library";
 import { LatestRequest } from "./latest";
 import { heatLevel, moveCalendarDay, profileCalendar, profileDuration } from "./profileCalendar";
+import { civilLabel } from "./personal";
 import { recentPlayDate } from "./playFormat";
 import { Cover } from "./visual";
 import { problem } from "./WorkForm";
@@ -78,7 +79,9 @@ function Heatmap({ profile }: { profile: ProfileSnapshot }) {
           <strong>{breakdown ? profileDuration(breakdown.creditedMs) : selected.key > profile.today ? "未来日期" : "无游玩记录"}</strong>
         </div>
         {breakdown && <ul>{breakdown.works?.map((work) => <li key={work.workId}>
-          <span>{work.title}</span><span>{profileDuration(work.creditedMs)}</span>
+          <span>{work.title}</span><span>{profileDuration(work.creditedMs)}
+            {work.manualMs > 0 && <small className="archive-source"> · 自动 {profileDuration(work.creditedMs - work.manualMs)} · 手动 {profileDuration(work.manualMs)}</small>}
+          </span>
         </li>)}</ul>}
       </> : <p>{profile.activeDays ? "选择日期查看当天的作品与有效时长。" : "这一年暂无已结算的游玩记录。"}</p>}
     </div>
@@ -146,9 +149,10 @@ export function Profile({ openWork }: { openWork(id: string): void }) {
       <dl className="profile-stats">
         <div><dt>作品总数</dt><dd>{summary.workCount} <small>部</small></dd></div>
         <div><dt>已通关</dt><dd>{summary.completedCount} <small>部</small></dd></div>
-        <div><dt>累计游玩 <span>· 全历史</span></dt><dd>{profileDuration(summary.settledMs)}</dd></div>
+        <div><dt>累计游玩 <span>· 全历史</span></dt><dd>{profileDuration(summary.totalMs)}</dd></div>
         <div><dt>活跃天数 <span>· {displayedYear} 年</span></dt><dd>{profile && !error ? <>{profile.activeDays} <small>天</small></> : "—"}</dd></div>
       </dl>
+      {summary.historicalMs > 0 && <p className="profile-caption archive-source">无日期历史补录仅计入累计，不参与游玩足迹。</p>}
       <div className="profile-content">
         <section className="profile-activity" aria-labelledby="profile-activity-heading">
           <div className="profile-section-heading">
@@ -164,12 +168,12 @@ export function Profile({ openWork }: { openWork(id: string): void }) {
         </section>
         <section className="profile-recent" aria-labelledby="profile-recent-heading">
           <div className="profile-section-heading"><h2 id="profile-recent-heading">最近游玩记录</h2></div>
-          {summary.recent?.length ? <ul>{summary.recent.map((item) => <li key={item.sessionId}>
+          {summary.recent?.length ? <ul>{summary.recent.map((item) => <li key={`${item.manualDate ? "manual" : "automatic"}:${item.sessionId}`}>
             <button type="button" onClick={() => openWork(item.workId)}>
               <Cover reference={item.coverRef} />
               <span className="profile-recent-copy">
                 <strong>{item.title}</strong>
-                {recentPlayDate(item.confirmedAtUtcMs, result?.zone || undefined)}
+                {item.manualDate ? `${civilLabel(item.manualDate)} · 手动补录` : item.confirmedAtUtcMs == null ? "" : recentPlayDate(item.confirmedAtUtcMs, result?.zone || undefined)}
               </span>
               <span className="profile-recent-duration">{profileDuration(item.creditedMs)}</span>
             </button>

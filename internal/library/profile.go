@@ -1,6 +1,7 @@
 package library
 
 import (
+	"cmp"
 	"context"
 	"database/sql"
 	"errors"
@@ -12,6 +13,9 @@ import (
 )
 
 type Profile struct {
+	TotalMs        int64           `json:"totalMs"`
+	HistoricalMs   int64           `json:"historicalMs"`
+	ManualMs       int64           `json:"manualMs"`
 	Year           int             `json:"year"`
 	CurrentYear    int             `json:"currentYear"`
 	Today          string          `json:"today"`
@@ -25,23 +29,26 @@ type Profile struct {
 }
 
 type ProfileDay struct {
+	ManualMs   int64            `json:"manualMs"`
 	Date       string           `json:"date"`
 	CreditedMs int64            `json:"creditedMs"`
 	Works      []ProfileDayWork `json:"works"`
 }
 
 type ProfileDayWork struct {
+	ManualMs   int64  `json:"manualMs"`
 	WorkID     string `json:"workId"`
 	Title      string `json:"title"`
 	CreditedMs int64  `json:"creditedMs"`
 }
 
 type ProfileRecent struct {
+	ManualDate       string  `json:"manualDate,omitempty"`
 	SessionID        string  `json:"sessionId"`
 	WorkID           string  `json:"workId"`
 	Title            string  `json:"title"`
 	CoverRef         *string `json:"coverRef"`
-	ConfirmedAtUtcMs int64   `json:"confirmedAtUtcMs"`
+	ConfirmedAtUtcMs *int64  `json:"confirmedAtUtcMs"`
 	CreditedMs       int64   `json:"creditedMs"`
 }
 
@@ -71,15 +78,15 @@ func (l *Library) Profile(ctx context.Context, year int, zone *time.Location, no
 	if err := result.readSpans(ctx, tx, zone); err != nil {
 		return Profile{}, err
 	}
-	if err := result.readRecent(ctx, tx); err != nil {
+	if err := result.readRecent(ctx, tx, zone); err != nil {
 		return Profile{}, err
 	}
 	return result, tx.Commit()
 }
 
 type dayCredits struct {
-	total int64
-	works map[string]ProfileDayWork
+	total, manual int64
+	works         map[string]ProfileDayWork
 }
 
 func (p *Profile) readSpans(ctx context.Context, tx *sql.Tx, zone *time.Location) error {
@@ -101,10 +108,12 @@ func (p *Profile) readSpans(ctx context.Context, tx *sql.Tx, zone *time.Location
 		if err := rows.Scan(&id, &title, &start, &ms); err != nil {
 			return err
 		}
-		if start > math.MaxInt64-ms || p.SettledMs > math.MaxInt64-ms {
+		if start > math.MaxInt64-ms {
 			return errors.New("play credit exceeds supported range")
 		}
-		p.SettledMs += ms
+		if err := addPlayCredit(&p.SettledMs, ms); err != nil {
+			return err
+		}
 		workID := strconv.FormatInt(id, 10)
 		end := start + ms
 		for at := start; at < end; {
@@ -125,21 +134,15 @@ func (p *Profile) readSpans(ctx context.Context, tx *sql.Tx, zone *time.Location
 			}
 			years[y] = true
 			if y == p.Year {
-				date := local.Format(time.DateOnly)
-				if days[date] == nil {
-					days[date] = &dayCredits{works: make(map[string]ProfileDayWork)}
-				}
-				bucket := days[date]
-				credit := bucket.works[workID]
-				credit.WorkID, credit.Title = workID, title
-				credit.CreditedMs += next - at
-				bucket.total += next - at
-				bucket.works[workID] = credit
+				creditDay(days, local.Format(time.DateOnly), workID, title, next-at, false)
 			}
 			at = next
 		}
 	}
-	if err := rows.Err(); err != nil {
+	if err := errors.Join(rows.Err(), rows.Close()); err != nil {
+		return err
+	}
+	if err := p.readManualDays(ctx, tx, years, days); err != nil {
 		return err
 	}
 	for y := range years {
@@ -148,7 +151,7 @@ func (p *Profile) readSpans(ctx context.Context, tx *sql.Tx, zone *time.Location
 	slices.Sort(p.Years)
 	slices.Reverse(p.Years)
 	for date, bucket := range days {
-		day := ProfileDay{Date: date, CreditedMs: bucket.total}
+		day := ProfileDay{Date: date, CreditedMs: bucket.total, ManualMs: bucket.manual}
 		for _, work := range bucket.works {
 			day.Works = append(day.Works, work)
 		}
@@ -166,7 +169,61 @@ func (p *Profile) readSpans(ctx context.Context, tx *sql.Tx, zone *time.Location
 	return nil
 }
 
-func (p *Profile) readRecent(ctx context.Context, tx *sql.Tx) error {
+func creditDay(days map[string]*dayCredits, date, workID, title string, ms int64, manual bool) {
+	if days[date] == nil {
+		days[date] = &dayCredits{works: make(map[string]ProfileDayWork)}
+	}
+	bucket := days[date]
+	credit := bucket.works[workID]
+	credit.WorkID, credit.Title = workID, title
+	credit.CreditedMs += ms
+	bucket.total += ms
+	if manual {
+		credit.ManualMs += ms
+		bucket.manual += ms
+	}
+	bucket.works[workID] = credit
+}
+
+func (p *Profile) readManualDays(ctx context.Context, tx *sql.Tx, years map[int]bool, days map[string]*dayCredits) error {
+	if err := tx.QueryRowContext(ctx, "SELECT COALESCE(SUM(historical_play_ms),0) FROM works").Scan(&p.HistoricalMs); err != nil {
+		return err
+	}
+	rows, err := tx.QueryContext(ctx, `SELECT m.played_date, m.credited_ms, w.id, w.title
+		FROM manual_play_records m JOIN works w ON w.id=m.work_id`)
+	if err != nil {
+		return err
+	}
+	defer rows.Close()
+	for rows.Next() {
+		var date, title string
+		var ms, id int64
+		if err := rows.Scan(&date, &ms, &id, &title); err != nil {
+			return err
+		}
+		if err := addPlayCredit(&p.ManualMs, ms); err != nil {
+			return err
+		}
+		if !validCivilDate(date, false) {
+			return errors.New("invalid manual play date")
+		}
+		year, _ := strconv.Atoi(date[:4])
+		years[year] = true
+		if year == p.Year {
+			creditDay(days, date, strconv.FormatInt(id, 10), title, ms, true)
+		}
+	}
+	if err := rows.Err(); err != nil {
+		return err
+	}
+	p.TotalMs = p.SettledMs
+	if err := addPlayCredit(&p.TotalMs, p.ManualMs); err != nil {
+		return err
+	}
+	return addPlayCredit(&p.TotalMs, p.HistoricalMs)
+}
+
+func (p *Profile) readRecent(ctx context.Context, tx *sql.Tx, zone *time.Location) error {
 	rows, err := tx.QueryContext(ctx, `
 		WITH recent AS (
 			SELECT s.id, s.work_id, s.last_confirmed_at_utc_ms, s.rowid AS ordinal
@@ -191,5 +248,31 @@ func (p *Profile) readRecent(ctx context.Context, tx *sql.Tx) error {
 		item.WorkID = strconv.FormatInt(id, 10)
 		p.Recent = append(p.Recent, item)
 	}
-	return rows.Err()
+	if err := errors.Join(rows.Err(), rows.Close()); err != nil {
+		return err
+	}
+	manual, err := tx.QueryContext(ctx, `SELECT m.id,w.id,w.title,w.cover_ref,m.played_date,m.credited_ms
+		FROM manual_play_records m JOIN works w ON w.id=m.work_id ORDER BY m.played_date DESC,m.id DESC LIMIT 5`)
+	if err != nil {
+		return err
+	}
+	defer manual.Close()
+	for manual.Next() {
+		var item ProfileRecent
+		var id, record int64
+		if err := manual.Scan(&record, &id, &item.Title, &item.CoverRef, &item.ManualDate, &item.CreditedMs); err != nil {
+			return err
+		}
+		item.WorkID, item.SessionID = strconv.FormatInt(id, 10), strconv.FormatInt(record, 10)
+		p.Recent = append(p.Recent, item)
+	}
+	date := func(item ProfileRecent) string {
+		if item.ManualDate != "" {
+			return item.ManualDate
+		}
+		return time.UnixMilli(*item.ConfirmedAtUtcMs).In(zone).Format(time.DateOnly)
+	}
+	slices.SortStableFunc(p.Recent, func(a, b ProfileRecent) int { return cmp.Compare(date(b), date(a)) })
+	p.Recent = p.Recent[:min(5, len(p.Recent))]
+	return manual.Err()
 }

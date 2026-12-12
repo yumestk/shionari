@@ -271,9 +271,9 @@ export function Library({ visible, request }: { visible: boolean; request?: Libr
             <select className="compact-select" id="work-sort" aria-label="排序" name="sort" value={sort}
               onChange={(event) => {
                 const order = event.target.value;
-                setSort(order === "played" || order === "title" ? order : "recent");
+                setSort(order === "played" || order === "title" || order === "rating" ? order : "recent");
               }}>
-              <option value="played">最近游玩</option><option value="recent">最近添加</option><option value="title">作品名称</option>
+              <option value="played">最近游玩</option><option value="recent">最近添加</option><option value="title">作品名称</option><option value="rating">个人评分</option>
             </select>
           </div>
           {loading ? <p role="status">正在读取游戏库…</p> : readError ? (
@@ -293,6 +293,7 @@ export function Library({ visible, request }: { visible: boolean; request?: Libr
                   <button className="card-open" type="button" disabled={busy} onClick={() => open(work.id, "detail")}>
                     <Cover reference={work.coverRef} lazy />
                     <strong title={work.title}>{work.title}</strong>
+                    {sort === "rating" && work.personalRating != null && <small className="archive-source" aria-label={`个人评分 ${(work.personalRating / 10).toFixed(1)}`}>{(work.personalRating / 10).toFixed(1)}</small>}
                   </button>
                   <div className="card-actions">
                     <button type="button" aria-disabled={!canStart} title={canStart ? "启动游戏" : play.label}
@@ -345,7 +346,7 @@ export function Library({ visible, request }: { visible: boolean; request?: Libr
       )}
 
       {visible && view.kind === "detail" && selected && (
-        <WorkDetail key={selected.id} work={selected} busy={busy} headingRef={heading}
+        <WorkDetail key={selected.id} work={selected} busy={busy} headingRef={heading} saved={put}
           running={launchStates[selected.id]?.state === "running"}
           clockUnavailable={launchStates[selected.id]?.playClockUnavailable === true}
           back={backToGrid} edit={() => show({ kind: "edit", id: selected.id })} favorite={() => toggleFavorite(selected)}>

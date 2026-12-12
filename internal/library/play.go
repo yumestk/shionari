@@ -43,6 +43,10 @@ type PlaySession struct {
 }
 
 type PlayHistory struct {
+	Manual             []ManualPlay  `json:"manual"`
+	ManualMs           int64         `json:"manualMs"`
+	HistoricalMs       *int64        `json:"historicalMs"`
+	TotalMs            int64         `json:"totalMs"`
 	Current            *PlaySession  `json:"current"`
 	History            []PlaySession `json:"history"`
 	SettledMs          int64         `json:"settledMs"`
@@ -220,7 +224,12 @@ func (l *Library) PlayHistory(ctx context.Context, workID string) (PlayHistory, 
 	if err != nil {
 		return PlayHistory{}, err
 	}
-	rows, err := l.db.QueryContext(ctx, `SELECT s.id,s.started_at_utc_ms,s.last_confirmed_at_utc_ms,
+	tx, err := l.db.BeginTx(ctx, &sql.TxOptions{ReadOnly: true})
+	if err != nil {
+		return PlayHistory{}, err
+	}
+	defer tx.Rollback()
+	rows, err := tx.QueryContext(ctx, `SELECT s.id,s.started_at_utc_ms,s.last_confirmed_at_utc_ms,
 		s.closed_at_utc_ms,s.end_reason,COALESCE(SUM(p.credited_ms),0), MIN(p.start_utc_ms)
 		FROM play_sessions s LEFT JOIN play_spans p ON p.session_id=s.id WHERE s.work_id=?
 		GROUP BY s.id ORDER BY s.started_at_utc_ms DESC,s.rowid DESC`, id)
@@ -246,7 +255,15 @@ func (l *Library) PlayHistory(ctx context.Context, workID string) (PlayHistory, 
 			continue
 		}
 		result.History = append(result.History, s)
-		result.SettledMs += s.CreditedMs
+		if err := addPlayCredit(&result.SettledMs, s.CreditedMs); err != nil {
+			return PlayHistory{}, err
+		}
 	}
-	return result, rows.Err()
+	if err := errors.Join(rows.Err(), rows.Close()); err != nil {
+		return PlayHistory{}, err
+	}
+	if err := result.readManual(ctx, tx, id); err != nil {
+		return PlayHistory{}, err
+	}
+	return result, tx.Commit()
 }

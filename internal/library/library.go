@@ -31,6 +31,10 @@ type WorkInput struct {
 }
 
 type WorkSummary struct {
+	PersonalRating    *int          `json:"personalRating"`
+	CompletedDate     *string       `json:"completedDate"`
+	HistoricalMs      *int64        `json:"historicalMs"`
+	LastManualDate    *string       `json:"lastManualDate"`
 	ID                string        `json:"id"`
 	Title             string        `json:"title"`
 	Synopsis          string        `json:"synopsis"`
@@ -214,7 +218,9 @@ const workSelect = `
         vndb_id, vndb_original_title, vndb_aliases, vndb_developers, vndb_released,
 		(SELECT MAX(s.last_confirmed_at_utc_ms) FROM play_sessions s
 		 WHERE s.work_id=works.id AND s.closed_at_utc_ms IS NOT NULL
-		   AND EXISTS(SELECT 1 FROM play_spans p WHERE p.session_id=s.id))
+		   AND EXISTS(SELECT 1 FROM play_spans p WHERE p.session_id=s.id)),
+		personal_rating, completed_date, historical_play_ms,
+		(SELECT max(m.played_date) FROM manual_play_records m WHERE m.work_id=works.id)
 	FROM works LEFT JOIN launch_configs ON launch_configs.work_id = works.id`
 
 func (l *Library) List(ctx context.Context) ([]WorkSummary, error) {
@@ -248,7 +254,8 @@ func scanWork(row interface{ Scan(...any) error }) (WorkSummary, error) {
 	var metadata VNDBMetadata
 	var aliases, developers string
 	err := row.Scan(&id, &work.Title, &work.Synopsis, &work.LaunchPath, &work.Progress, &work.Favorite, &work.CoverRef, &work.BackgroundRef, &work.CreatedAtUtcMs,
-		&vndbID, &metadata.OriginalTitle, &aliases, &developers, &metadata.Released, &work.LastPlayedAtUtcMs)
+		&vndbID, &metadata.OriginalTitle, &aliases, &developers, &metadata.Released, &work.LastPlayedAtUtcMs,
+		&work.PersonalRating, &work.CompletedDate, &work.HistoricalMs, &work.LastManualDate)
 	if errors.Is(err, sql.ErrNoRows) {
 		return WorkSummary{}, ErrWorkNotFound
 	}

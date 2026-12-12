@@ -45,7 +45,7 @@ func cleanText(text string) bool {
 	return utf8.ValidString(text) && !strings.ContainsRune(text, 0)
 }
 
-func databaseCatalog(ctx context.Context, path string) (catalog, error) {
+func databaseCatalog(ctx context.Context, path string, expectedVersion int) (catalog, error) {
 	file, err := os.Open(path)
 	if err != nil {
 		return catalog{}, err
@@ -76,10 +76,10 @@ func databaseCatalog(ctx context.Context, path string) (catalog, error) {
 	if err := db.QueryRowContext(ctx, "PRAGMA user_version").Scan(&version); err != nil {
 		return catalog{}, err
 	}
-	if version != storage.SchemaVersion() {
+	if version != expectedVersion {
 		return catalog{}, errors.New("备份数据库版本不受支持。")
 	}
-	if err := storage.MatchesCurrentSchema(ctx, db); err != nil {
+	if err := storage.MatchesSchema(ctx, db, version); err != nil {
 		return catalog{}, err
 	}
 	var integrity string
@@ -115,6 +115,19 @@ func databaseCatalog(ctx context.Context, path string) (catalog, error) {
 	}
 	if weird {
 		return catalog{}, errors.New("备份包含运行中或无效的游玩记录。")
+	}
+
+	if version >= 8 {
+		var credit int64
+		if err := db.QueryRowContext(ctx, `SELECT
+			(SELECT coalesce(sum(credited_ms),0) FROM play_spans) +
+			(SELECT coalesce(sum(credited_ms),0) FROM manual_play_records) +
+			(SELECT coalesce(sum(historical_play_ms),0) FROM works)`).Scan(&credit); err != nil {
+			return catalog{}, err
+		}
+		if credit > library.MaxPlayTotalMS {
+			return catalog{}, errors.New("备份游玩时长超出支持范围。")
+		}
 	}
 
 	rows, err := db.QueryContext(ctx, `SELECT w.id,w.title,w.synopsis,c.exe_path,w.vndb_id,w.vndb_original_title,

@@ -4,6 +4,7 @@ import (
 	"context"
 	"database/sql"
 	_ "embed"
+	"errors"
 	"fmt"
 	"net/url"
 	"path/filepath"
@@ -33,7 +34,10 @@ var workBackground string
 //go:embed migrations/007_appearance.sql
 var appearancePreferences string
 
-var migrations = []string{createWorks, libraryDetails, vndbMetadata, launches, playSessions, workBackground, appearancePreferences}
+//go:embed migrations/008_personal_archive.sql
+var personalArchive string
+
+var migrations = []string{createWorks, libraryDetails, vndbMetadata, launches, playSessions, workBackground, appearancePreferences, personalArchive}
 
 func SchemaVersion() int { return len(migrations) }
 
@@ -72,14 +76,14 @@ func Open(ctx context.Context, path string) (*sql.DB, error) {
 	if err != nil {
 		return nil, err
 	}
-	if err := migrate(ctx, db); err != nil {
+	if err := migrate(ctx, db, SchemaVersion()); err != nil {
 		db.Close()
 		return nil, fmt.Errorf("migrate database: %w", err)
 	}
 	return db, nil
 }
 
-func migrate(ctx context.Context, db *sql.DB) error {
+func migrate(ctx context.Context, db *sql.DB, target int) error {
 	tx, err := db.BeginTx(ctx, nil)
 	if err != nil {
 		return err
@@ -90,10 +94,10 @@ func migrate(ctx context.Context, db *sql.DB) error {
 	if err := tx.QueryRowContext(ctx, "PRAGMA user_version").Scan(&version); err != nil {
 		return err
 	}
-	if version < 0 || version > len(migrations) {
+	if version < 0 || version > target {
 		return fmt.Errorf("unsupported schema version %d", version)
 	}
-	for version < len(migrations) {
+	for version < target {
 		if _, err := tx.ExecContext(ctx, migrations[version]); err != nil {
 			return fmt.Errorf("apply schema version %d: %w", version+1, err)
 		}
@@ -103,4 +107,14 @@ func migrate(ctx context.Context, db *sql.DB) error {
 		}
 	}
 	return tx.Commit()
+}
+
+// MigrateSnapshot updates a previously validated, isolated database. mode=rw
+// prevents creating a replacement if the staging file has gone missing.
+func MigrateSnapshot(ctx context.Context, path string) error {
+	db, err := open(path, "mode=rw&_pragma=foreign_keys(1)&_pragma=trusted_schema(0)&_txlock=immediate")
+	if err != nil {
+		return err
+	}
+	return errors.Join(migrate(ctx, db, SchemaVersion()), db.Close())
 }

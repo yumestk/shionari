@@ -5,6 +5,7 @@ import { Backdrop } from "./Backdrop";
 import { recentWorks } from "./catalog";
 import type { LibraryRequest } from "./Library";
 import { launchPresentation } from "./launchState";
+import { civilLabel, latestManual } from "./personal";
 import { recentPlayDate } from "./playFormat";
 import { summaryDuration } from "./playDisplay";
 import { useLaunchStatuses } from "./useLaunchStatuses";
@@ -18,13 +19,14 @@ function PlayFacts({ work }: { work: WorkSummary }) {
     let active = true;
     const request = Native.GetPlayHistory(work.id);
     void request.then((history) => {
-      if (active) setTotal(history.settledMs);
+      if (active) setTotal(history.totalMs);
     }, () => { if (active) setFailed(true); });
     return () => { active = false; void Promise.resolve(request.cancel()).catch(() => {}); };
   }, [work.id]);
+  const manual = latestManual(work.lastPlayedAtUtcMs, work.lastManualDate);
   return <dl className="home-facts">
     <div><dt><span aria-hidden="true">◷</span> 累计游玩</dt><dd>{failed ? "读取失败" : total === undefined ? "读取中" : summaryDuration(total)}</dd></div>
-    <div><dt>最近游玩</dt><dd>{work.lastPlayedAtUtcMs == null ? "暂无记录" : recentPlayDate(work.lastPlayedAtUtcMs)}</dd></div>
+    <div><dt>最近游玩</dt><dd>{manual ? civilLabel(manual) : work.lastPlayedAtUtcMs == null ? "暂无记录" : recentPlayDate(work.lastPlayedAtUtcMs)}</dd></div>
   </dl>;
 }
 
@@ -105,10 +107,12 @@ export function Home({ openLibrary }: { openLibrary: (request: LibraryRequest) =
         <h1 className="home-title" title={selected.title}>{selected.title}</h1>
         <PlayFacts key={`${selected.id}:${selected.lastPlayedAtUtcMs ?? ""}`} work={selected} />
         <div className="home-actions">
-          <PrimaryButton disabled={!presentation.canStart || pending || !!launchError} onClick={() => void launch()}>
+          {presentation.canStart && !launchError ? <PrimaryButton disabled={pending} onClick={() => void launch()}>
             <span aria-hidden="true" className="play-icon" /> 继续故事
-          </PrimaryButton>
-          {(!selected.launchPath || state?.installation === "unconfigured" || state?.installation === "invalid") && !presentation.locked &&
+          </PrimaryButton> : <PrimaryButton onClick={() => openLibrary({ kind: "detail", id: selected.id })}>
+            查看作品详情
+          </PrimaryButton>}
+          {selected.launchPath && state?.installation === "invalid" && !presentation.locked &&
             <button className="quiet-button" type="button" onClick={() => openLibrary({ kind: "edit", id: selected.id })}>配置启动路径</button>}
           {state?.state === "interrupted" &&
             <button className="quiet-button" type="button" onClick={() => openLibrary({ kind: "detail", id: selected.id })}>查看恢复选项</button>}

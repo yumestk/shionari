@@ -424,6 +424,10 @@ func TestRejectInvalidArchivesBeforeInstallation(t *testing.T) {
 			x[len(x)-1].data = bytes.Replace(x[len(x)-1].data, []byte(`"formatVersion":1`), []byte(`"formatVersion":2`), 1)
 			return x
 		},
+		"future manifest schema": func(_ *testing.T, x []zipItem) []zipItem {
+			x[len(x)-1].data = bytes.Replace(x[len(x)-1].data, []byte(`"schemaVersion":8`), []byte(`"schemaVersion":99`), 1)
+			return x
+		},
 		"missing resource": func(_ *testing.T, x []zipItem) []zipItem { return append(x[:1:1], x[2:]...) },
 		"hash mismatch": func(_ *testing.T, x []zipItem) []zipItem {
 			x[1].data = bytes.Repeat([]byte{7}, len(x[1].data))
@@ -496,21 +500,19 @@ func TestRejectInvalidArchivesBeforeInstallation(t *testing.T) {
 
 func TestLeaseAndRestoreCrashInSeparateProcesses(t *testing.T) {
 	f := newFixture(t)
-	create(t, f, false)
-	modify(t, f)
 	exe, err := os.Executable()
 	if err != nil {
 		t.Fatal(err)
 	}
-	ctx, cancel := context.WithTimeout(t.Context(), 25*time.Second)
+	ctx, cancel := context.WithTimeout(t.Context(), 45*time.Second)
 	defer cancel()
-	start := func(mode string) *exec.Cmd {
+	start := func(mode, root, archive string) *exec.Cmd {
 		cmd := exec.CommandContext(ctx, exe, "-test.run=^TestBackupProcessHelper$")
-		cmd.Env = append(os.Environ(), "SHIONARI_BACKUP_HELPER="+mode, "SHIONARI_BACKUP_ROOT="+f.s.Root, "SHIONARI_BACKUP_ZIP="+f.zip)
+		cmd.Env = append(os.Environ(), "SHIONARI_BACKUP_HELPER="+mode, "SHIONARI_BACKUP_ROOT="+root, "SHIONARI_BACKUP_ZIP="+archive)
 		return cmd
 	}
 	t.Run("separate instance holds database", func(t *testing.T) {
-		first := start("lease")
+		first := start("lease", f.s.Root, f.zip)
 		pipe, err := first.StdoutPipe()
 		if err != nil {
 			t.Fatal(err)
@@ -531,13 +533,29 @@ func TestLeaseAndRestoreCrashInSeparateProcesses(t *testing.T) {
 		if _, err := l.Exclusive(); !errors.Is(err, ErrBusy) {
 			t.Fatal("maintenance admitted with another process", err)
 		}
-		if output, err := start("try-maintenance").CombinedOutput(); err != nil || !bytes.Contains(output, []byte("maintenance refused")) {
+		if output, err := start("try-maintenance", f.s.Root, f.zip).CombinedOutput(); err != nil || !bytes.Contains(output, []byte("maintenance refused")) {
 			t.Fatalf("second process did not refuse maintenance: %s %v", output, err)
 		}
 	})
-	for _, step := range []string{"generation-installed", "before-commit", "after-commit"} {
-		t.Run("forced-exit-"+step, func(t *testing.T) {
-			cmd := start(step)
+	for _, scenario := range []struct {
+		name, step, want string
+		legacy           bool
+	}{
+		{"generation-installed", "generation-installed", "恢复前", false},
+		{"before-commit", "before-commit", "恢复前", false},
+		{"after-commit-from-v7", "after-commit", "海岸 v7", true},
+		{"after-commit-from-v8", "after-commit", "灯台へ", false},
+	} {
+		t.Run("forced-exit-"+scenario.name, func(t *testing.T) {
+			f := newFixture(t)
+			archive := f.zip
+			if scenario.legacy {
+				archive = legacyBackup(t)
+			} else {
+				create(t, f, false)
+			}
+			modify(t, f)
+			cmd := start(scenario.step, f.s.Root, archive)
 			pipe, err := cmd.StdoutPipe()
 			if err != nil {
 				t.Fatal(err)
@@ -553,7 +571,7 @@ func TestLeaseAndRestoreCrashInSeparateProcesses(t *testing.T) {
 			}()
 			var ready [1]byte
 			if _, err := io.ReadFull(pipe, ready[:]); err != nil || ready[0] != 'C' {
-				t.Fatalf("child did not reach %s: %q %v", step, ready[:], err)
+				t.Fatalf("child did not reach %s: %q %v", scenario.step, ready[:], err)
 			}
 			if err := cmd.Process.Kill(); err != nil {
 				t.Fatal(err)
@@ -570,11 +588,7 @@ func TestLeaseAndRestoreCrashInSeparateProcesses(t *testing.T) {
 			if err != nil {
 				t.Fatal(err)
 			}
-			want := "恢复前"
-			if step == "after-commit" {
-				want = "灯台へ"
-			}
-			if title(t, dir) != want {
+			if title(t, dir) != scenario.want {
 				t.Fatalf("unexpected active library: %s", dir)
 			}
 			rollbacks, err := os.ReadDir(filepath.Join(f.s.Root, rollbacksDir))

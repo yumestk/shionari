@@ -21,6 +21,7 @@ import (
 )
 
 const (
+	oldestSchema  = 7
 	FormatVersion = 1
 	DatabaseName  = "shionari.sqlite"
 	databaseEntry = "database/" + DatabaseName
@@ -72,7 +73,7 @@ func lowerHex(s string, size int) bool {
 }
 
 func (m Manifest) validate() error {
-	if m.FormatVersion != FormatVersion || m.SchemaVersion != storage.SchemaVersion() {
+	if m.FormatVersion != FormatVersion || (m.SchemaVersion < oldestSchema || m.SchemaVersion > storage.SchemaVersion()) {
 		return errors.New("不支持此备份格式或数据库版本。")
 	}
 	_, offset := m.CreatedAt.Zone()

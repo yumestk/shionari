@@ -5,15 +5,17 @@ import { VNDBFields } from "./ImportView";
 import { progressLabels } from "./catalog";
 import { summaryDuration } from "./playDisplay";
 import { PlayHistory, usePlayHistory } from "./PlayHistory";
+import { EditArchive, PersonalArchive, type ArchiveEditor } from "./PersonalArchive";
 import { Cover } from "./visual";
 
-const tabs = [{ id: "summary", label: "作品简介" }, { id: "history", label: "游玩记录" }] as const;
+const tabs = [{ id: "summary", label: "作品简介" }, { id: "personal", label: "个人档案" }, { id: "history", label: "游玩记录" }] as const;
 
-export function WorkDetail({ work, busy, running, clockUnavailable, back, edit, favorite, headingRef, children }: {
+export function WorkDetail({ work, busy, running, clockUnavailable, back, edit, favorite, headingRef, saved, children }: {
   work: WorkSummary; busy: boolean; running: boolean; clockUnavailable: boolean;
-  back: () => void; edit: () => void; favorite: () => void; headingRef: Ref<HTMLHeadingElement>; children: ReactNode;
+  back: () => void; edit: () => void; favorite: () => void; headingRef: Ref<HTMLHeadingElement>; saved: (work: WorkSummary) => void; children: ReactNode;
 }) {
   const [tab, setTab] = useState<(typeof tabs)[number]["id"]>("summary");
+  const [editor, setEditor] = useState<ArchiveEditor>();
   const tabRefs = useRef<Record<string, HTMLButtonElement | null>>({});
   const { history, error } = usePlayHistory(work.id, running);
   const studio = work.vndb?.developers?.join("、");
@@ -37,7 +39,7 @@ export function WorkDetail({ work, busy, running, clockUnavailable, back, edit, 
             <button type="button" className="library-quiet" aria-pressed={work.favorite} disabled={busy} onClick={favorite}>
               {work.favorite ? "已收藏" : "收藏"}
             </button>
-            <span>累计游玩 <strong>{history ? summaryDuration(history.settledMs) : error ? "读取失败" : "读取中"}</strong></span>
+            <span>累计游玩 <strong>{history ? summaryDuration(history.totalMs) : error ? "读取失败" : "读取中"}</strong></span>
           </div>
         </div>
       </div>
@@ -48,8 +50,9 @@ export function WorkDetail({ work, busy, running, clockUnavailable, back, edit, 
           ref={(node) => { tabRefs.current[id] = node; }} id={`work-tab-${id}`}
           aria-controls={`work-panel-${id}`} aria-selected={tab === id} tabIndex={tab === id ? 0 : -1}
           onClick={() => setTab(id)} onKeyDown={(event) => {
-            const next = event.key === "ArrowLeft" || event.key === "ArrowRight" ? tabs[1 - index].id
-              : event.key === "Home" ? tabs[0].id : event.key === "End" ? tabs[1].id : undefined;
+            const next = event.key === "ArrowLeft" ? tabs[(index + tabs.length - 1) % tabs.length].id
+              : event.key === "ArrowRight" ? tabs[(index + 1) % tabs.length].id
+              : event.key === "Home" ? tabs[0].id : event.key === "End" ? tabs[tabs.length - 1].id : undefined;
             if (!next) return;
             event.preventDefault();
             setTab(next);
@@ -65,9 +68,13 @@ export function WorkDetail({ work, busy, running, clockUnavailable, back, edit, 
           </dl>
         </div>
       </section>
+      <section role="tabpanel" id="work-panel-personal" aria-labelledby="work-tab-personal" tabIndex={0} hidden={tab !== "personal"}>
+        <PersonalArchive work={work} history={history} error={error} edit={() => setEditor({ kind: "personal" })} />
+      </section>
       <section role="tabpanel" id="work-panel-history" aria-labelledby="work-tab-history" tabIndex={0} hidden={tab !== "history"}>
-        <PlayHistory history={history} error={error} running={running} clockUnavailable={clockUnavailable} />
+        <PlayHistory edit={(record) => setEditor({ kind: "manual", record })} remove={(record) => setEditor({ kind: "delete", record })} history={history} error={error} running={running} clockUnavailable={clockUnavailable} />
       </section>
     </div>
+    {editor && <EditArchive work={work} editor={editor} saved={saved} close={() => setEditor(undefined)} />}
   </article>;
 }

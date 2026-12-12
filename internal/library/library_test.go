@@ -51,7 +51,7 @@ func TestWorksAcrossRestart(t *testing.T) {
 	}
 
 	var version int
-	if err := reopened.QueryRow("PRAGMA user_version").Scan(&version); err != nil || version != 7 {
+	if err := reopened.QueryRow("PRAGMA user_version").Scan(&version); err != nil || version != storage.SchemaVersion() {
 		t.Fatalf("schema version = %d, %v", version, err)
 	}
 }
