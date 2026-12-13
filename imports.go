@@ -161,6 +161,7 @@ func (app *App) LinkVNDB(ctx context.Context, id, ticket string, useTitle, useSy
 }
 
 func (app *App) finishCover(ctx context.Context, work library.WorkSummary, ticket string, requested bool) ImportResult {
+	defer app.profileChanged()
 	result := ImportResult{Work: &work}
 	if !requested {
 		return result

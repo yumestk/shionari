@@ -31,7 +31,7 @@ function DuplicateWarning({ matches, onOpen }: { matches: DuplicateWork[]; onOpe
 
 export function ImportView({ work, onSaved, onOpen, onCancel }: {
   work?: WorkSummary;
-  onSaved: (result: ImportResult) => void;
+  onSaved: (result: ImportResult, active: boolean) => void;
   onOpen: (id: string) => void;
   onCancel: () => void;
 }) {
@@ -160,13 +160,13 @@ export function ImportView({ work, onSaved, onOpen, onCancel }: {
     try {
       const result = await save();
       if (result.work) {
-        onSaved(result);
-      } else {
+        onSaved(result, mounted.current);
+      } else if (mounted.current) {
         setDuplicates(result.duplicates ?? []);
         setError({ message: "请先选择打开已有作品，或勾选仍然添加后再保存。", field: "launchPath" });
       }
     } catch (failure) {
-      setError(problem(failure, "保存结果未确认。请返回游戏库核对。"));
+      if (mounted.current) setError(problem(failure, "保存结果未确认。请返回游戏库核对。"));
     } finally {
       committing.current = false;
       setSaving(false);
