@@ -537,6 +537,61 @@ func TestLeaseAndRestoreCrashInSeparateProcesses(t *testing.T) {
 			t.Fatalf("second process did not refuse maintenance: %s %v", output, err)
 		}
 	})
+	t.Run("forced-exit-during-backup", func(t *testing.T) {
+		f := newFixture(t)
+		create(t, f, false)
+		old, err := os.ReadFile(f.zip)
+		if err != nil {
+			t.Fatal(err)
+		}
+		modify(t, f)
+		child := start("write-archive", f.s.Root, f.zip)
+		pipe, err := child.StdoutPipe()
+		if err != nil {
+			t.Fatal(err)
+		}
+		if err := child.Start(); err != nil {
+			t.Fatal(err)
+		}
+		defer func() {
+			if child.ProcessState == nil {
+				_ = child.Process.Kill()
+				_ = child.Wait()
+			}
+		}()
+		var ready [1]byte
+		if _, err := io.ReadFull(pipe, ready[:]); err != nil || ready[0] != 'C' {
+			t.Fatalf("child did not start writing the ZIP: %q %v", ready[:], err)
+		}
+		if err := child.Process.Kill(); err != nil {
+			t.Fatal(err)
+		}
+		if err := child.Wait(); err == nil {
+			t.Fatal("expected forced exit")
+		}
+		lease, err := OpenLease(f.s.Root)
+		if err != nil {
+			t.Fatal(err)
+		}
+		defer lease.Close()
+		active, err := lease.ResolveActive(t.Context(), f.s.Root)
+		if err != nil || active != f.s.Root || title(t, active) != "恢复前" {
+			t.Fatal("original library unavailable after interrupted backup", err)
+		}
+		if got, err := os.ReadFile(f.zip); err != nil || !bytes.Equal(got, old) {
+			t.Fatal("previous ZIP was changed", err)
+		}
+		_ = preview(t, f)
+		release, err := lease.Exclusive()
+		if err != nil {
+			t.Fatal(err)
+		}
+		defer release(false)
+		create(t, f, true)
+		if got := title(t, preview(t, f).dir); got != "恢复前" {
+			t.Fatalf("retry backed up wrong library: %q", got)
+		}
+	})
 	for _, scenario := range []struct {
 		name, step, want string
 		legacy           bool
@@ -649,6 +704,14 @@ func TestBackupProcessHelper(t *testing.T) {
 		}
 		return nil
 	}}
+	if mode == "write-archive" {
+		dst, err := s.ProbeDestination(os.Getenv("SHIONARI_BACKUP_ZIP"))
+		if err != nil {
+			t.Fatal(err)
+		}
+		_, err = s.Create(t.Context(), db, dst, true)
+		t.Fatal("did not exit at backup write point", err)
+	}
 	stage, err := s.Preview(t.Context(), os.Getenv("SHIONARI_BACKUP_ZIP"))
 	if err != nil {
 		t.Fatal(err)
@@ -685,5 +748,106 @@ func TestDamagedPublishedGenerationNeverOpensAnEmptyLibrary(t *testing.T) {
 	defer checkpoint.Close()
 	if title(t, checkpoint.dir) != "恢复前" || title(t, f.s.Root) != "恢复前" {
 		t.Fatal("prior library or rollback was lost")
+	}
+}
+
+func TestMissingPointerAfterVerifiedRestoreDoesNotOpenOldLibrary(t *testing.T) {
+	f := newFixture(t)
+	create(t, f, false)
+	modify(t, f)
+	if _, err := f.s.Restore(t.Context(), f.db, preview(t, f)); err != nil {
+		t.Fatal(err)
+	}
+	active, err := ActiveDirectory(t.Context(), f.s.Root)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if got := title(t, active); got != "灯台へ" {
+		t.Fatalf("restored title = %q", got)
+	}
+
+	if err := os.Remove(filepath.Join(f.s.Root, pointerName)); err != nil {
+		t.Fatal(err)
+	}
+	if path, err := ActiveDirectory(t.Context(), f.s.Root); err == nil || path != "" {
+		t.Fatalf("startup accepted a missing pointer with an already verified generation: old library selected = %v, error = %v", path == f.s.Root, err)
+	}
+	if title(t, active) != "灯台へ" || title(t, f.s.Root) != "恢复前" {
+		t.Fatal("active or previous library was changed")
+	}
+}
+
+func TestEmptyBackupAndOrdinaryFileFailures(t *testing.T) {
+	root := t.TempDir()
+	external, err := filepath.EvalSymlinks(t.TempDir())
+	if err != nil {
+		t.Fatal(err)
+	}
+	db, err := storage.Open(t.Context(), filepath.Join(root, DatabaseName))
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer db.Close()
+	f := fixture{s: Store{Root: root, Active: root, Version: "0.1.0-dev"}, db: db, zip: filepath.Join(external, "empty.zip")}
+	create(t, f, false)
+	empty := preview(t, f)
+	if m := empty.Manifest; m.Works != 0 || m.Sessions != 0 || m.Resources != 0 {
+		t.Fatalf("non-empty manifest for new library: %+v", m)
+	}
+	if _, err := f.s.Preview(t.Context(), filepath.Join(external, "missing.zip")); err == nil {
+		t.Fatal("missing archive passed preview")
+	}
+	// A regular file in place of the staging directory is a deterministic
+	// filesystem failure even when the test runner has elevated permissions.
+	other := t.TempDir()
+	blocker := filepath.Join(other, stagingDir)
+	if err := os.WriteFile(blocker, []byte("synthetic blocker"), 0600); err != nil {
+		t.Fatal(err)
+	}
+	otherStore := Store{Root: other, Active: other, Version: f.s.Version}
+	if _, err := otherStore.Preview(t.Context(), f.zip); err == nil {
+		t.Fatal("preview reported success with no usable staging directory")
+	}
+	target := filepath.Join(external, "slot")
+	if err := os.Mkdir(target, 0700); err != nil {
+		t.Fatal(err)
+	}
+	dst, err := f.s.ProbeDestination(filepath.Join(target, "empty.zip"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := os.Remove(target); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(target, []byte("target directory vanished"), 0600); err != nil {
+		t.Fatal(err)
+	}
+	if result, err := f.s.Create(t.Context(), db, dst, false); err == nil || result.Path != "" {
+		t.Fatal("missing target directory reported a successful backup")
+	}
+	keep, err := ActiveDirectory(t.Context(), root)
+	if err != nil || keep != root {
+		t.Fatal("file operation changed active library", err)
+	}
+	if _, err := f.s.Restore(t.Context(), db, empty); err != nil {
+		t.Fatal(err)
+	}
+	active, err := ActiveDirectory(t.Context(), root)
+	if err != nil || active == root {
+		t.Fatal("empty restore did not publish a new generation", err)
+	}
+	restored, err := storage.Open(t.Context(), filepath.Join(active, DatabaseName))
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer restored.Close()
+	f.s.Active, f.db, f.zip = active, restored, filepath.Join(external, "second.zip")
+	create(t, f, false)
+	if _, err := f.s.Restore(t.Context(), restored, preview(t, f)); err != nil {
+		t.Fatal(err)
+	}
+	again, err := ActiveDirectory(t.Context(), root)
+	if err != nil || again == root || again == active {
+		t.Fatal("second restore did not publish a distinct generation", err)
 	}
 }
