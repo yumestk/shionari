@@ -3,7 +3,9 @@ package storage
 import (
 	"context"
 	"database/sql"
+	"fmt"
 	"path/filepath"
+	"strings"
 	"testing"
 )
 
@@ -220,5 +222,93 @@ func TestUpgradePhase5Background(t *testing.T) {
 		Scan(&title, &cover, &id, &background, &credit)
 	if err != nil || title != "旧档案" || cover != "covers/keep.png" || id != "v2" || background != nil || credit != 1000 {
 		t.Fatalf("migration changed existing data: %s %s %s %v %d %v", title, cover, id, background, credit, err)
+	}
+}
+
+func TestOpenFailurePreservesExistingDatabase(t *testing.T) {
+	for _, scenario := range []struct {
+		name, extra, failure string
+		version              int
+	}{
+		{name: "future schema", version: SchemaVersion() + 1, failure: "unsupported schema version"},
+		// The third ALTER fails after the first two ran. Both preceding changes
+		// and user_version must roll back.
+		{name: "migration failure", version: 7, extra: "ALTER TABLE works ADD COLUMN historical_play_ms INTEGER;", failure: "apply schema version 8"},
+	} {
+		t.Run(scenario.name, func(t *testing.T) {
+			path := filepath.Join(t.TempDir(), "old.sqlite")
+			old, err := sql.Open("sqlite", path)
+			if err != nil {
+				t.Fatal(err)
+			}
+			defer old.Close()
+			for _, query := range migrations[:7] {
+				if _, err := old.Exec(query); err != nil {
+					t.Fatal(err)
+				}
+			}
+			if _, err := old.Exec(fmt.Sprintf("INSERT INTO works(id,title,created_at_utc_ms) VALUES(41,'旧档案',1); PRAGMA user_version=%d;", scenario.version) + scenario.extra); err != nil {
+				t.Fatal(err)
+			}
+			db, err := Open(t.Context(), path)
+			if db != nil || err == nil || !strings.Contains(err.Error(), scenario.failure) {
+				t.Fatalf("Open = %v, %v", db, err)
+			}
+			var title string
+			var version, columns int
+			if err := old.QueryRow("SELECT title FROM works WHERE id=41").Scan(&title); err != nil || title != "旧档案" {
+				t.Fatal(title, err)
+			}
+			if err := old.QueryRow("PRAGMA user_version").Scan(&version); err != nil || version != scenario.version {
+				t.Fatal(version, err)
+			}
+			if err := old.QueryRow("SELECT count(*) FROM pragma_table_info('works') WHERE name IN ('personal_rating','completed_date')").Scan(&columns); err != nil || columns != 0 {
+				t.Fatal(columns, err)
+			}
+		})
+	}
+}
+
+func TestWriteLockRecoversAfterOtherConnectionCloses(t *testing.T) {
+	ctx := t.Context()
+	path := filepath.Join(t.TempDir(), "busy.sqlite")
+	first, err := Open(ctx, path)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer first.Close()
+	second, err := Open(ctx, path)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer second.Close()
+	// Observe SQLITE_BUSY immediately and deterministically in this test.
+	if _, err := second.Exec("PRAGMA busy_timeout=0"); err != nil {
+		t.Fatal(err)
+	}
+	tx, err := first.BeginTx(ctx, nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer tx.Rollback()
+	const insert = "INSERT INTO works(title,created_at_utc_ms) VALUES(?,1)"
+	if _, err := tx.Exec(insert, "first"); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := second.Exec(insert, "blocked"); err == nil || !strings.Contains(err.Error(), "SQLITE_BUSY") {
+		t.Fatalf("competing write = %v", err)
+	}
+	if err := tx.Commit(); err != nil {
+		t.Fatal(err)
+	}
+	if err := first.Close(); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := second.Exec(insert, "second"); err != nil {
+		t.Fatal(err)
+	}
+	var titles string
+	if err := second.QueryRow("SELECT group_concat(title, ',' ORDER BY id) FROM works").Scan(&titles); err != nil || titles != "first,second" {
+		t.Fatal(titles, err)
 	}
 }
