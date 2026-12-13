@@ -146,9 +146,10 @@ export function Library({ visible, request }: { visible: boolean; request?: Libr
     }, "保存结果未确认。请回到游戏库刷新后核对。");
   }
 
-  function imported(result: ImportResult) {
+  function imported(result: ImportResult, active: boolean) {
     if (!result.work) return;
     put(result.work);
+    if (!active) return;
     show({ kind: "detail", id: result.work.id });
     setStatus(result.coverWarning || (view.kind === "associate" ? "已关联 VNDB 资料。" : "已添加作品。"));
   }
