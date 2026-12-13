@@ -1,5 +1,9 @@
 # macOS 主开发端交接
 
+## 独立验收 · Release Readiness QA 01
+
+实验分支 `codex/release-readiness-qa-01`，基线 `c5c76e733be8d89fd1c1572c077eeadc56ddc8d5`。发布前功能与数据质量结论为 **CONDITIONAL PASS**。已确认并修复恢复指针缺失时静默打开旧库、迟到导入覆盖草稿、导入完成后档案未刷新。主应用全量回归与 Windows x64 交叉构建通过。Windows 原生启动、计时及恢复仍待实机。 [验收报告及证据](qa/release-readiness-01/README.md) · [功能与测试矩阵](qa/release-readiness-01/matrix.md)
+
 ## 当前交接 · Phase 6B.1 个人游玩档案
 
 源码 `a9d42af1d7559496c32a0a1ec6b8994b9248e02f`。应用版本 `0.1.0-dev`，SQLite Schema v8，ZIP v1。未安装作品可保存 0.0–10.0 的个人评分、按精度填写通关日期、补录无日期累计和新增带日期的记录。自动计时仍只读。三种来源相加得到累计，只有自动计时和按日补录进入足迹与最近游玩。[数据模型](data-model.md#phase-6b1-个人游玩档案) · [归档迁移](backup-restore.md#phase-6b1-旧归档升级)

@@ -1,0 +1,4 @@
+=== RUN   TestMissingPointerAfterVerifiedRestoreDoesNotOpenOldLibrary
+--- PASS: TestMissingPointerAfterVerifiedRestoreDoesNotOpenOldLibrary (0.11s)
+PASS
+ok  	github.com/yumestk/shionari/internal/backup	0.548s

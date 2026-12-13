@@ -1,0 +1,5 @@
+--- FAIL: TestMissingPointerAfterVerifiedRestoreDoesNotOpenOldLibrary (0.14s)
+    store_test.go:710: startup accepted a missing pointer with an already verified generation: old library selected = true, error = <nil>
+FAIL
+FAIL	github.com/yumestk/shionari/internal/backup	0.674s
+FAIL

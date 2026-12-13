@@ -1,0 +1,24 @@
+Go main module
+ok  	github.com/yumestk/shionari	0.402s
+ok  	github.com/yumestk/shionari/internal/backup	3.002s
+ok  	github.com/yumestk/shionari/internal/exe	0.469s
+ok  	github.com/yumestk/shionari/internal/launch	0.669s
+ok  	github.com/yumestk/shionari/internal/library	0.643s
+ok  	github.com/yumestk/shionari/internal/storage	0.477s
+ok  	github.com/yumestk/shionari/internal/vndb	0.456s
+
+Go race detector
+ok  	github.com/yumestk/shionari	1.919s
+ok  	github.com/yumestk/shionari/internal/backup	15.501s
+ok  	github.com/yumestk/shionari/internal/exe	1.409s
+ok  	github.com/yumestk/shionari/internal/launch	3.407s
+ok  	github.com/yumestk/shionari/internal/library	3.425s
+ok  	github.com/yumestk/shionari/internal/storage	2.258s
+ok  	github.com/yumestk/shionari/internal/vndb	1.657s
+
+Frontend
+ℹ tests 21
+ℹ pass 21
+ℹ fail 0
+✓ 73 modules transformed.
+✓ built in 74ms
