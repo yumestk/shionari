@@ -24,6 +24,7 @@ const pages = [
 function Shionari() {
   const [page, setPage] = useState<(typeof pages)[number]["id"]>("home");
   const [request, setRequest] = useState<LibraryRequest>();
+  const [importRevision, setImportRevision] = useState(0);
   const appearance = useAppearance();
   const failure = appearance.status?.kind === "error"
     ? problem(appearance.status.error, "无法保存外观设置，请重试。").message : "";
@@ -43,8 +44,9 @@ function Shionari() {
       </nav>
     </header>
     <main className={page === "home" ? "home-main" : page === "library" ? "library-main" : page === "profile" ? "profile-main" : "settings-main"}>
-      {page === "home" && <Home openLibrary={openLibrary} />}
-      <Library visible={page === "library"} request={request} />
+      {page === "home" && <Home openLibrary={openLibrary} importRevision={importRevision} />}
+      <Library visible={page === "library"} request={request}
+        onImportSaved={() => setImportRevision((revision) => revision + 1)} />
       {page === "profile" && <Profile openWork={(id) => openLibrary({ kind: "detail", id })} />}
       {page === "settings" && <Settings appearance={appearance} />}
     </main>

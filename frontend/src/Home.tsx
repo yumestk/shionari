@@ -30,7 +30,9 @@ function PlayFacts({ work }: { work: WorkSummary }) {
   </dl>;
 }
 
-export function Home({ openLibrary }: { openLibrary: (request: LibraryRequest) => void }) {
+export function Home({ openLibrary, importRevision }: {
+  openLibrary: (request: LibraryRequest) => void; importRevision: number;
+}) {
   const [works, setWorks] = useState<WorkSummary[]>();
   const [loadError, setLoadError] = useState("");
   const [loadAttempt, setLoadAttempt] = useState(0);
@@ -52,7 +54,7 @@ export function Home({ openLibrary }: { openLibrary: (request: LibraryRequest) =
       if (active) setLoadError(problem(error, "无法读取游戏库，请重试。").message);
     });
     return () => { active = false; void Promise.resolve(request.cancel()).catch(() => {}); };
-  }, [loadAttempt]);
+  }, [loadAttempt, importRevision]);
 
   const zone = Intl.DateTimeFormat().resolvedOptions().timeZone;
   const ranked = useMemo(() => recentWorks((works ?? []).map((work) => {
@@ -117,6 +119,7 @@ export function Home({ openLibrary }: { openLibrary: (request: LibraryRequest) =
             <button className="quiet-button" type="button" onClick={() => openLibrary({ kind: "edit", id: selected.id })}>配置启动路径</button>}
           {state?.state === "interrupted" &&
             <button className="quiet-button" type="button" onClick={() => openLibrary({ kind: "detail", id: selected.id })}>查看恢复选项</button>}
+          {loadError && <button className="quiet-button" type="button" onClick={() => setLoadAttempt(loadAttempt + 1)}>重试</button>}
           {(launchError || state?.state === "interrupted") &&
             <button className="quiet-button" type="button" onClick={() => void refreshLaunches()}>重新检查</button>}
         </div>
@@ -124,7 +127,7 @@ export function Home({ openLibrary }: { openLibrary: (request: LibraryRequest) =
           {!launchError && !presentation.canStart && (state?.playClockUnavailable && state.state === "running"
             ? "游戏运行中。计时不可用，当前无法记录游玩时长。" : presentation.label)}
         </p>
-        <p className="home-status" role="alert">{launchError || (failure?.id === selected.id ? failure.message : "")}</p>
+        <p className="home-status" role="alert">{loadError || launchError || (failure?.id === selected.id ? failure.message : "")}</p>
       </> : loadError ? <>
         <p role="alert">{loadError}</p>
         <PrimaryButton onClick={() => setLoadAttempt(loadAttempt + 1)}>重试</PrimaryButton>

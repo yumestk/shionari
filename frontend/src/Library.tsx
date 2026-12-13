@@ -40,7 +40,9 @@ type View = { kind: "grid" | "add" } | { kind: "detail" | "edit" | "associate"; 
 
 export type LibraryRequest = { kind: "add" } | { kind: "detail" | "edit"; id: string };
 
-export function Library({ visible, request }: { visible: boolean; request?: LibraryRequest }) {
+export function Library({ visible, request, onImportSaved }: {
+  visible: boolean; request?: LibraryRequest; onImportSaved: () => void;
+}) {
   const [list, setList] = useState<WorkSummary[]>([]);
   const [loading, setLoading] = useState(true);
   const [readError, setReadError] = useState("");
@@ -58,6 +60,8 @@ export function Library({ visible, request }: { visible: boolean; request?: Libr
   const recoveryDialog = useRef<HTMLDialogElement>(null);
   const [target, setTarget] = useState<WorkSummary>();
   const actionInFlight = useRef(false);
+  const listRequest = useRef(0);
+  const listRevision = useRef(0);
   const handledRequest = useRef<LibraryRequest | undefined>(undefined);
   const heading = useRef<HTMLHeadingElement>(null);
   const confirmation = useRef<HTMLDialogElement>(null);
@@ -69,14 +73,22 @@ export function Library({ visible, request }: { visible: boolean; request?: Libr
   const results = selectWorks(sortable, query, category, sort);
 
   const reload = useCallback(async () => {
+    const request = ++listRequest.current;
     setLoading(true);
     setReadError("");
     try {
-      setList((await Native.ListWorks()) ?? []);
+      let revision: number;
+      let works: WorkSummary[] | null;
+      do {
+        revision = listRevision.current;
+        works = await Native.ListWorks();
+        if (request !== listRequest.current) return;
+      } while (revision !== listRevision.current);
+      setList(works ?? []);
     } catch (failure) {
-      setReadError(problem(failure, "无法读取游戏库，请重试。").message);
+      if (request === listRequest.current) setReadError(problem(failure, "无法读取游戏库，请重试。").message);
     } finally {
-      setLoading(false);
+      if (request === listRequest.current) setLoading(false);
     }
   }, []);
 
@@ -110,6 +122,7 @@ export function Library({ visible, request }: { visible: boolean; request?: Libr
   }
 
   function put(work: WorkSummary) {
+    listRevision.current += 1;
     setList((current) => [...current.filter((item) => item.id !== work.id), work]);
   }
 
@@ -148,8 +161,12 @@ export function Library({ visible, request }: { visible: boolean; request?: Libr
 
   function imported(result: ImportResult, active: boolean) {
     if (!result.work) return;
+    onImportSaved();
+    if (!active) {
+      void reload();
+      return;
+    }
     put(result.work);
-    if (!active) return;
     show({ kind: "detail", id: result.work.id });
     setStatus(result.coverWarning || (view.kind === "associate" ? "已关联 VNDB 资料。" : "已添加作品。"));
   }
@@ -225,6 +242,7 @@ export function Library({ visible, request }: { visible: boolean; request?: Libr
     if (!confirmed || !target) return;
     void run(async () => {
       await Native.DeleteWork(target.id);
+      listRevision.current += 1;
       setList((current) => current.filter((work) => work.id !== target.id));
       show({ kind: "grid" });
       heading.current?.focus();
