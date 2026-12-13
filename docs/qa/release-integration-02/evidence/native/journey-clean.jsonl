@@ -1,0 +1,11 @@
+{"event":"first-launch"}
+{"event":"native-picker","kind":"cover"}
+{"event":"native-picker","kind":"background"}
+{"event":"screenshot","name":"personal"}
+{"event":"screenshot","name":"profile"}
+{"event":"native-picker","kind":"save"}
+{"event":"backup-created"}
+{"event":"native-picker","kind":"restore"}
+{"event":"screenshot","name":"restore-preview"}
+{"event":"native-picker","kind":"restore"}
+{"event":"restore-committed"}

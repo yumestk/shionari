@@ -1,0 +1,2 @@
+{"event":"native-picker","kind":"save"}
+{"event":"done","message":"操作未完成数据目录正在被另一 Shionari 实例使用，请关闭其他实例后重试。关闭提示","scenario":"second-instance-write-and-maintenance-rejected"}

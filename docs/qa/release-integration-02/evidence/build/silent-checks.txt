@@ -1,0 +1,3 @@
+tsc exit=0（无输出）
+go-vet exit=0（无输出）
+windows-vet exit=0（无输出）

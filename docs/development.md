@@ -1,5 +1,9 @@
 # macOS 主开发端交接
 
+## 当前交接 · Release Integration QA 02
+
+产品基线 `f9f8c146184a4cd4cd0222318aa062ea8156c159` 位于 `codex/release-integration-qa-02`。阶段结论为 CONDITIONAL PASS，停在负责人审阅点。Windows x64 已交叉编译，按 [Windows 清单](windows-acceptance.md) 补齐 WebView2、启动与时钟、同库多实例及备份恢复实机验证。运行证据、待验证事项和相同规模的性能复验见 [集成报告](qa/release-integration-02/README.md)。
+
 ## 当前交接 · Phase 6B.1 个人游玩档案
 
 源码 `a9d42af1d7559496c32a0a1ec6b8994b9248e02f`。应用版本 `0.1.0-dev`，SQLite Schema v8，ZIP v1。未安装作品可保存 0.0–10.0 的个人评分、按精度填写通关日期、补录无日期累计和新增带日期的记录。自动计时仍只读。三种来源相加得到累计，只有自动计时和按日补录进入足迹与最近游玩。[数据模型](data-model.md#phase-6b1-个人游玩档案) · [归档迁移](backup-restore.md#phase-6b1-旧归档升级)

@@ -1,0 +1,27 @@
+# github.com/yumestk/shionari.test
+ld: warning: object file (/tmp/go-link-1538981807/go.o) was built for newer 'macOS' version (13.0) than being linked (11.0)
+ld: warning: object file (/tmp/go-link-1538981807/000027.o) was built for newer 'macOS' version (26.0) than being linked (11.0)
+ld: warning: object file (/tmp/go-link-1538981807/000028.o) was built for newer 'macOS' version (26.0) than being linked (11.0)
+ld: warning: object file (/tmp/go-link-1538981807/000029.o) was built for newer 'macOS' version (26.0) than being linked (11.0)
+ld: warning: object file (/tmp/go-link-1538981807/000030.o) was built for newer 'macOS' version (26.0) than being linked (11.0)
+ld: warning: object file (/tmp/go-link-1538981807/000031.o) was built for newer 'macOS' version (26.0) than being linked (11.0)
+ld: warning: object file (/tmp/go-link-1538981807/000032.o) was built for newer 'macOS' version (26.0) than being linked (11.0)
+ld: warning: object file (/tmp/go-link-1538981807/000033.o) was built for newer 'macOS' version (26.0) than being linked (11.0)
+ld: warning: object file (/tmp/go-link-1538981807/000034.o) was built for newer 'macOS' version (26.0) than being linked (11.0)
+ld: warning: object file (/tmp/go-link-1538981807/000035.o) was built for newer 'macOS' version (26.0) than being linked (11.0)
+ld: warning: object file (/tmp/go-link-1538981807/000036.o) was built for newer 'macOS' version (26.0) than being linked (11.0)
+ld: warning: object file (/tmp/go-link-1538981807/000037.o) was built for newer 'macOS' version (26.0) than being linked (11.0)
+ld: warning: object file (/tmp/go-link-1538981807/000038.o) was built for newer 'macOS' version (26.0) than being linked (11.0)
+ld: warning: object file (/tmp/go-link-1538981807/000039.o) was built for newer 'macOS' version (26.0) than being linked (11.0)
+ld: warning: object file (/tmp/go-link-1538981807/000040.o) was built for newer 'macOS' version (26.0) than being linked (11.0)
+ld: warning: object file (/tmp/go-link-1538981807/000041.o) was built for newer 'macOS' version (26.0) than being linked (11.0)
+ld: warning: object file (/tmp/go-link-1538981807/000042.o) was built for newer 'macOS' version (26.0) than being linked (11.0)
+ld: warning: object file (/tmp/go-link-1538981807/000043.o) was built for newer 'macOS' version (26.0) than being linked (11.0)
+ld: warning: object file (/tmp/go-link-1538981807/000044.o) was built for newer 'macOS' version (26.0) than being linked (11.0)
+ok  	github.com/yumestk/shionari	1.963s
+ok  	github.com/yumestk/shionari/internal/backup	3.535s
+ok  	github.com/yumestk/shionari/internal/exe	2.632s
+ok  	github.com/yumestk/shionari/internal/launch	0.572s
+ok  	github.com/yumestk/shionari/internal/library	1.972s
+ok  	github.com/yumestk/shionari/internal/storage	2.465s
+ok  	github.com/yumestk/shionari/internal/vndb	3.188s
