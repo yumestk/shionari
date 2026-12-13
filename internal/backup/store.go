@@ -61,13 +61,23 @@ func ActiveDirectory(ctx context.Context, root string) (string, error) {
 	pointer := filepath.Join(root, pointerName)
 	info, err := safeRegular(pointer)
 	if errors.Is(err, os.ErrNotExist) {
-		// A library with a lost pointer and generations but no legacy database
-		// is not a first run.
-		if _, statErr := os.Lstat(filepath.Join(root, DatabaseName)); errors.Is(statErr, os.ErrNotExist) {
-			list, listErr := os.ReadDir(filepath.Join(root, generations))
-			if len(list) > 0 || listErr != nil && !errors.Is(listErr, os.ErrNotExist) {
+		// A ready record proves a restore was committed and subsequently opened.
+		// Orphaned pending records can also come from a pre-commit crash.
+		list, listErr := os.ReadDir(filepath.Join(root, generations))
+		if listErr != nil && !errors.Is(listErr, os.ErrNotExist) {
+			return "", fmt.Errorf("无法检查保留的库目录：%w", listErr)
+		}
+		for _, item := range list {
+			name, ready := strings.CutSuffix(item.Name(), ".ready")
+			id, generated := strings.CutPrefix(name, "gen-")
+			if ready && generated && lowerHex(id, 32) {
 				return "", errors.New("找不到活动库指针。请检查保留的库目录或回退备份。")
 			}
+		}
+		if _, statErr := os.Lstat(filepath.Join(root, DatabaseName)); errors.Is(statErr, os.ErrNotExist) && len(list) > 0 {
+			return "", errors.New("找不到活动库指针。请检查保留的库目录或回退备份。")
+		} else if statErr != nil && !errors.Is(statErr, os.ErrNotExist) {
+			return "", fmt.Errorf("无法检查原数据库：%w", statErr)
 		}
 		return root, nil
 	}
