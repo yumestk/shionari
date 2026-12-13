@@ -1,0 +1,17 @@
+{
+  "Works": 10000,
+  "Records": 100000,
+  "Mode": "db",
+  "Tier": "stress",
+  "Seed": 260113,
+  "Schema": 8,
+  "Manual": 33333,
+  "Sessions": 66667,
+  "Spans": 133334,
+  "DatabaseBytes": 56438784,
+  "ImageBytes": 0,
+  "Images": {},
+  "TotalMs": 316959360000,
+  "Integrity": "ok",
+  "ForeignKeyViolations": 0
+}

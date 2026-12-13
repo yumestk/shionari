@@ -1,0 +1,18 @@
+{
+  "fixture": "medium-db",
+  "exit": 1,
+  "samples": [
+    {
+      "elapsed_ms": 0,
+      "files": 4,
+      "logical_bytes": 2871597,
+      "reported_allocated_bytes": 2875392
+    },
+    {
+      "elapsed_ms": 290.1017499389127,
+      "files": 9,
+      "logical_bytes": 6368513,
+      "reported_allocated_bytes": 6385664
+    }
+  ]
+}

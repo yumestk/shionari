@@ -1,0 +1,113 @@
+{
+  "scenario": "startup",
+  "started_epoch_ms": 1797126703305.469,
+  "window_ms_poll": 927.905029296875,
+  "pid": 82562,
+  "exit_code": 0,
+  "stopped_by_harness": false,
+  "completed": true,
+  "fixture": {
+    "Works": 10000,
+    "Records": 100000,
+    "Mode": "mixed",
+    "Tier": "stress",
+    "Seed": 260113,
+    "Schema": 8,
+    "Manual": 33333,
+    "Sessions": 66667,
+    "Spans": 133334,
+    "DatabaseBytes": 58920960,
+    "ImageBytes": 2107635142,
+    "Images": {
+      "background-1280x720-jpeg": {
+        "Count": 36,
+        "Bytes": 15700295
+      },
+      "background-1280x720-png": {
+        "Count": 5,
+        "Bytes": 6886654
+      },
+      "background-1920x1080-jpeg": {
+        "Count": 35,
+        "Bytes": 34842595
+      },
+      "background-1920x1080-png": {
+        "Count": 6,
+        "Bytes": 17680219
+      },
+      "background-2560x1440-jpeg": {
+        "Count": 35,
+        "Bytes": 61615943
+      },
+      "background-2560x1440-png": {
+        "Count": 6,
+        "Bytes": 29686060
+      },
+      "cover-144x216-jpeg": {
+        "Count": 857,
+        "Bytes": 13733897
+      },
+      "cover-144x216-png": {
+        "Count": 143,
+        "Bytes": 10268017
+      },
+      "cover-240x360-jpeg": {
+        "Count": 1714,
+        "Bytes": 72747647
+      },
+      "cover-240x360-png": {
+        "Count": 286,
+        "Bytes": 48618072
+      },
+      "cover-360x540-jpeg": {
+        "Count": 1714,
+        "Bytes": 162427518
+      },
+      "cover-360x540-png": {
+        "Count": 286,
+        "Bytes": 97841129
+      },
+      "cover-540x810-jpeg": {
+        "Count": 1715,
+        "Bytes": 361100001
+      },
+      "cover-540x810-png": {
+        "Count": 285,
+        "Bytes": 200611841
+      },
+      "cover-720x1080-jpeg": {
+        "Count": 1714,
+        "Bytes": 635893696
+      },
+      "cover-720x1080-png": {
+        "Count": 286,
+        "Bytes": 337981558
+      }
+    },
+    "TotalMs": 316959360000,
+    "Integrity": "ok",
+    "ForeignKeyViolations": 0
+  },
+  "all_scenarios_passed": true,
+  "errors": [],
+  "show_fallback": false,
+  "webkit_lifetime": {
+    "new_candidate_pids": [
+      82576,
+      82577,
+      82579
+    ],
+    "gone_on_exit": [
+      82576,
+      82577
+    ]
+  },
+  "before_files": {
+    "files_excluding_images": 4,
+    "bytes_excluding_images": 58922582
+  },
+  "after_files": {
+    "files_excluding_images": 4,
+    "bytes_excluding_images": 58922582
+  }
+}

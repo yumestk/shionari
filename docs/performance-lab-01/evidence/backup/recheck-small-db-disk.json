@@ -1,0 +1,25 @@
+{
+  "fixture": "small-db",
+  "exit": 0,
+  "samples": [
+    {
+      "elapsed_ms": 0,
+      "files": 4,
+      "logical_bytes": 348453,
+      "reported_allocated_bytes": 352256
+    },
+    {
+      "elapsed_ms": 149.56579194404185,
+      "files": 9,
+      "logical_bytes": 783892,
+      "reported_allocated_bytes": 802816
+    }
+  ],
+  "rusage": {
+    "cpu_user_s": 0.035434,
+    "cpu_system_s": 0.015927,
+    "peak_rss_bytes_darwin": 24576000,
+    "block_input_operations": 0,
+    "block_output_operations": 0
+  }
+}

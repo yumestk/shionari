@@ -1,0 +1,2 @@
+/private/tmp/shionari-lab-cache/Shionari-performance-windows-x64.exe: PE32+ executable (GUI) x86-64, for MS Windows
+a3933f3a1785725bc0275fb12f8335389a26da16eae2f1380355c2dc6c1d8b13  /private/tmp/shionari-lab-cache/Shionari-performance-windows-x64.exe

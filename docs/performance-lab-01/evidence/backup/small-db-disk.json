@@ -1,0 +1,18 @@
+{
+  "fixture": "small-db",
+  "exit": 1,
+  "samples": [
+    {
+      "elapsed_ms": 0,
+      "files": 4,
+      "logical_bytes": 348453,
+      "reported_allocated_bytes": 352256
+    },
+    {
+      "elapsed_ms": 772.371832979843,
+      "files": 9,
+      "logical_bytes": 783892,
+      "reported_allocated_bytes": 802816
+    }
+  ]
+}

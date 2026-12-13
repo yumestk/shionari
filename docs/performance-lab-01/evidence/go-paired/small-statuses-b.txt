@@ -1,0 +1,15 @@
+goos: darwin
+goarch: arm64
+pkg: github.com/yumestk/shionari/internal/launch
+cpu: Apple M5
+BenchmarkPerformanceStatuses-10    	       1	   3791625 ns/op	   45312 B/op	     886 allocs/op
+BenchmarkPerformanceStatuses-10    	       1	   1220458 ns/op	   22344 B/op	     477 allocs/op
+BenchmarkPerformanceStatuses-10    	       1	   1259125 ns/op	   22360 B/op	     478 allocs/op
+BenchmarkPerformanceStatuses-10    	       1	    965958 ns/op	   22392 B/op	     478 allocs/op
+BenchmarkPerformanceStatuses-10    	       1	    991042 ns/op	   22344 B/op	     477 allocs/op
+BenchmarkPerformanceStatuses-10    	       1	    936375 ns/op	   22344 B/op	     477 allocs/op
+BenchmarkPerformanceStatuses-10    	       1	    966917 ns/op	   22344 B/op	     477 allocs/op
+BenchmarkPerformanceStatuses-10    	       1	    949666 ns/op	   22344 B/op	     477 allocs/op
+BenchmarkPerformanceStatuses-10    	       1	    803041 ns/op	   22344 B/op	     477 allocs/op
+BenchmarkPerformanceStatuses-10    	       1	    792333 ns/op	   22392 B/op	     478 allocs/op
+PASS

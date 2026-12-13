@@ -1,0 +1,34 @@
+{
+  "Works": 500,
+  "Records": 0,
+  "Mode": "images-png",
+  "Tier": "medium",
+  "Seed": 260113,
+  "Schema": 8,
+  "Manual": 0,
+  "Sessions": 0,
+  "Spans": 0,
+  "DatabaseBytes": 1601536,
+  "ImageBytes": 179488918,
+  "Images": {
+    "background-1280x720-png": {
+      "Count": 2,
+      "Bytes": 2703061
+    },
+    "background-1920x1080-png": {
+      "Count": 3,
+      "Bytes": 8701551
+    },
+    "background-2560x1440-png": {
+      "Count": 3,
+      "Bytes": 14818008
+    },
+    "cover-360x540-png": {
+      "Count": 450,
+      "Bytes": 153266298
+    }
+  },
+  "TotalMs": 3569340000,
+  "Integrity": "ok",
+  "ForeignKeyViolations": 0
+}

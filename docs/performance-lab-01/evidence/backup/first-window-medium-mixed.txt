@@ -1,0 +1,19 @@
+=== RUN   TestPerformanceBackup
+    performance_test.go:64: PERF phase=open elapsed_ms=2.347
+    performance_test.go:69: PERF phase=snapshot->write-archive elapsed_ms=43.405
+    performance_test.go:69: PERF phase=write-archive->publish-backup elapsed_ms=2568.667
+    performance_test.go:93: PERF phase=create elapsed_ms=2645.381
+    performance_test.go:69: PERF phase=extract->validate-schema elapsed_ms=2030.106
+    performance_test.go:120: PERF phase=preview-extract-validate elapsed_ms=4224.806
+    performance_test.go:132: PERF archive_bytes=107713234 expanded_payload_bytes=110463676 compression_ratio=0.975101
+    performance_test.go:69: PERF phase=rollback-snapshot->snapshot elapsed_ms=5.653
+    performance_test.go:69: PERF phase=snapshot->write-archive elapsed_ms=28.255
+    performance_test.go:69: PERF phase=write-archive->publish-backup elapsed_ms=2453.054
+    performance_test.go:69: PERF phase=publish-backup->generation-installed elapsed_ms=15.035
+    performance_test.go:69: PERF phase=generation-installed->reopen elapsed_ms=3.869
+    performance_test.go:69: PERF phase=reopen->before-commit elapsed_ms=2176.400
+    performance_test.go:69: PERF phase=before-commit->after-commit elapsed_ms=5.625
+    performance_test.go:141: PERF phase=restore elapsed_ms=6846.890
+    performance_test.go:167: PERF pending_generation_left_for_native_first_launch
+--- PASS: TestPerformanceBackup (13.72s)
+PASS

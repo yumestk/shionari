@@ -1,0 +1,38 @@
+{
+  "Works": 500,
+  "Records": 0,
+  "Mode": "images-hd",
+  "Tier": "medium",
+  "Seed": 260113,
+  "Schema": 8,
+  "Manual": 0,
+  "Sessions": 0,
+  "Spans": 0,
+  "DatabaseBytes": 1601536,
+  "ImageBytes": 229488742,
+  "Images": {
+    "background-1280x720-jpeg": {
+      "Count": 2,
+      "Bytes": 970386
+    },
+    "background-1920x1080-jpeg": {
+      "Count": 3,
+      "Bytes": 3317735
+    },
+    "background-2560x1440-jpeg": {
+      "Count": 3,
+      "Bytes": 6592394
+    },
+    "cover-720x1080-jpeg": {
+      "Count": 386,
+      "Bytes": 142985113
+    },
+    "cover-720x1080-png": {
+      "Count": 64,
+      "Bytes": 75623114
+    }
+  },
+  "TotalMs": 3569340000,
+  "Integrity": "ok",
+  "ForeignKeyViolations": 0
+}

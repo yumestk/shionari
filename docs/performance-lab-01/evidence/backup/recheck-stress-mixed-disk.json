@@ -1,0 +1,25 @@
+{
+  "fixture": "stress-mixed",
+  "exit": 0,
+  "samples": [
+    {
+      "elapsed_ms": 0,
+      "files": 9127,
+      "logical_bytes": 2166557724,
+      "reported_allocated_bytes": 2185154560
+    },
+    {
+      "elapsed_ms": 683.7317500030622,
+      "files": 9127,
+      "logical_bytes": 2166557724,
+      "reported_allocated_bytes": 2185154560
+    }
+  ],
+  "rusage": {
+    "cpu_user_s": 0.42934,
+    "cpu_system_s": 0.129458,
+    "peak_rss_bytes_darwin": 33996800,
+    "block_input_operations": 0,
+    "block_output_operations": 0
+  }
+}

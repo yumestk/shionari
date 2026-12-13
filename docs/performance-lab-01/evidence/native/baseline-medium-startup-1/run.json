@@ -1,0 +1,94 @@
+{
+  "scenario": "startup",
+  "started_epoch_ms": 1797095730698.364,
+  "window_ms_poll": 283.30419921875,
+  "pid": 21413,
+  "exit_code": 0,
+  "stopped_by_harness": false,
+  "completed": true,
+  "fixture": {
+    "Works": 500,
+    "Records": 5000,
+    "Mode": "mixed",
+    "Tier": "medium",
+    "Seed": 260113,
+    "Schema": 8,
+    "Manual": 1667,
+    "Sessions": 3333,
+    "Spans": 6666,
+    "DatabaseBytes": 2998272,
+    "ImageBytes": 107551420,
+    "Images": {
+      "background-1280x720-jpeg": {
+        "Count": 2,
+        "Bytes": 970386
+      },
+      "background-1920x1080-jpeg": {
+        "Count": 3,
+        "Bytes": 3317735
+      },
+      "background-2560x1440-jpeg": {
+        "Count": 3,
+        "Bytes": 6592394
+      },
+      "cover-144x216-jpeg": {
+        "Count": 43,
+        "Bytes": 686401
+      },
+      "cover-144x216-png": {
+        "Count": 7,
+        "Bytes": 500075
+      },
+      "cover-240x360-jpeg": {
+        "Count": 86,
+        "Bytes": 3631776
+      },
+      "cover-240x360-png": {
+        "Count": 14,
+        "Bytes": 2404730
+      },
+      "cover-360x540-jpeg": {
+        "Count": 85,
+        "Bytes": 7997426
+      },
+      "cover-360x540-png": {
+        "Count": 15,
+        "Bytes": 5226667
+      },
+      "cover-540x810-jpeg": {
+        "Count": 86,
+        "Bytes": 18256992
+      },
+      "cover-540x810-png": {
+        "Count": 14,
+        "Bytes": 9818509
+      },
+      "cover-720x1080-jpeg": {
+        "Count": 86,
+        "Bytes": 31710787
+      },
+      "cover-720x1080-png": {
+        "Count": 14,
+        "Bytes": 16437542
+      }
+    },
+    "TotalMs": 15939840000,
+    "Integrity": "ok",
+    "ForeignKeyViolations": 0
+  },
+  "all_scenarios_passed": true,
+  "errors": [],
+  "show_fallback": false,
+  "webkit_lifetime": {
+    "new_candidate_pids": [],
+    "gone_on_exit": []
+  },
+  "before_files": {
+    "files_excluding_images": 4,
+    "bytes_excluding_images": 2999600
+  },
+  "after_files": {
+    "files_excluding_images": 4,
+    "bytes_excluding_images": 2999600
+  }
+}

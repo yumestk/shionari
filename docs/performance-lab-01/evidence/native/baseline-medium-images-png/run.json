@@ -1,0 +1,66 @@
+{
+  "scenario": "full",
+  "started_epoch_ms": 1797126258346.764,
+  "window_ms_poll": 346.10009765625,
+  "pid": 64100,
+  "exit_code": 0,
+  "stopped_by_harness": false,
+  "completed": true,
+  "fixture": {
+    "Works": 500,
+    "Records": 0,
+    "Mode": "images-png",
+    "Tier": "medium",
+    "Seed": 260113,
+    "Schema": 8,
+    "Manual": 0,
+    "Sessions": 0,
+    "Spans": 0,
+    "DatabaseBytes": 1601536,
+    "ImageBytes": 179488918,
+    "Images": {
+      "background-1280x720-png": {
+        "Count": 2,
+        "Bytes": 2703061
+      },
+      "background-1920x1080-png": {
+        "Count": 3,
+        "Bytes": 8701551
+      },
+      "background-2560x1440-png": {
+        "Count": 3,
+        "Bytes": 14818008
+      },
+      "cover-360x540-png": {
+        "Count": 450,
+        "Bytes": 153266298
+      }
+    },
+    "TotalMs": 3569340000,
+    "Integrity": "ok",
+    "ForeignKeyViolations": 0
+  },
+  "all_scenarios_passed": true,
+  "errors": [],
+  "show_fallback": false,
+  "webkit_lifetime": {
+    "new_candidate_pids": [
+      64106,
+      64107,
+      64108
+    ],
+    "gone_on_exit": [
+      64106,
+      64107,
+      64108
+    ]
+  },
+  "before_files": {
+    "files_excluding_images": 2,
+    "bytes_excluding_images": 1602167
+  },
+  "after_files": {
+    "files_excluding_images": 4,
+    "bytes_excluding_images": 1602167
+  }
+}

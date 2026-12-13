@@ -148,6 +148,25 @@ func TestPerformanceBackup(t *testing.T) {
 	if err := db.Close(); err != nil {
 		t.Fatal(err)
 	}
+	if os.Getenv("SHIONARI_PERF_LEAVE_PENDING") == "1" {
+		pointer, err := os.ReadFile(filepath.Join(root, pointerName))
+		if err != nil {
+			t.Fatal(err)
+		}
+		name := strings.TrimSpace(string(pointer))
+		if !strings.HasPrefix(name, "gen-") || filepath.Base(name) != name {
+			t.Fatalf("invalid active generation pointer: %q", name)
+		}
+		generation := filepath.Join(root, generations, name)
+		if _, err := os.Stat(generation + ".pending"); err != nil {
+			t.Fatal(err)
+		}
+		if _, err := os.Stat(generation + ".ready"); !os.IsNotExist(err) {
+			t.Fatalf("generation already resolved: %v", err)
+		}
+		t.Log("PERF pending_generation_left_for_native_first_launch")
+		return
+	}
 	start = time.Now()
 	resolved, err := lease.ResolveActive(ctx, root)
 	if err != nil || resolved == active {

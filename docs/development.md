@@ -1,5 +1,9 @@
 # macOS 主开发端交接
 
+## 实验交接 · Shionari Performance Lab 01
+
+独立实验分支 `codex/performance-lab-01`。主线基线 `c5c76e733be8d89fd1c1572c077eeadc56ddc8d5`，Schema v8，ZIP v1。对照提交为 `46080f3ed27f3083979a8e0cae680941977667aa` 和 `f2b4424c427a57b157a62b3a1449b3568492961d`。50／500 部作品的常用交互处在本机可用范围。2,000 部作品伴随 50,000 条记录时出现档案聚合长延迟，10,000 部综合库的目录渲染、图片加载和 IPC 是压力边界。Windows x64 对照待实机执行。项目负责人审阅后可分别选择两项优化。 [实验报告](performance-lab-01/README.md) · [Windows x64 复验](performance-lab-01/windows.md)
+
 ## 当前交接 · Phase 6B.1 个人游玩档案
 
 源码 `a9d42af1d7559496c32a0a1ec6b8994b9248e02f`。应用版本 `0.1.0-dev`，SQLite Schema v8，ZIP v1。未安装作品可保存 0.0–10.0 的个人评分、按精度填写通关日期、补录无日期累计和新增带日期的记录。自动计时仍只读。三种来源相加得到累计，只有自动计时和按日补录进入足迹与最近游玩。[数据模型](data-model.md#phase-6b1-个人游玩档案) · [归档迁移](backup-restore.md#phase-6b1-旧归档升级)

@@ -1,0 +1,32 @@
+File: library.test
+Type: alloc_space
+Time: 2026-12-13 01:06:56 CST
+Showing nodes accounting for 613.69MB, 98.16% of 625.20MB total
+Dropped 86 nodes (cum <= 3.13MB)
+Showing top 25 nodes out of 35
+      flat  flat%   sum%        cum   cum%
+  317.18MB 50.73% 50.73%   317.18MB 50.73%  modernc.org/sqlite.(*conn).columnText
+   87.02MB 13.92% 64.65%   100.52MB 16.08%  github.com/yumestk/shionari/internal/library.scanWork
+      70MB 11.20% 75.85%   387.18MB 61.93%  modernc.org/sqlite.(*rows).Next
+   69.53MB 11.12% 86.97%   474.23MB 75.85%  github.com/yumestk/shionari/internal/library.(*Library).List
+      26MB  4.16% 91.13%   137.56MB 22.00%  github.com/yumestk/shionari/internal/library.(*Profile).readSpans
+   16.05MB  2.57% 93.70%    16.05MB  2.57%  github.com/yumestk/shionari/internal/library.creditDay (inline)
+       7MB  1.12% 94.82%    40.04MB  6.41%  github.com/yumestk/shionari/internal/library.(*Profile).readManualDays
+    5.50MB  0.88% 95.69%     5.50MB  0.88%  internal/strconv.FormatInt
+    5.50MB  0.88% 96.57%     5.50MB  0.88%  reflect.growslice
+       4MB  0.64% 97.21%        4MB  0.64%  reflect.unsafe_New
+    3.51MB  0.56% 97.78%     3.51MB  0.56%  runtime.mallocgc
+    2.40MB  0.38% 98.16%     5.41MB  0.87%  modernc.org/libc/honnef.co/go/netdb.init.0
+         0     0% 98.16%   387.18MB 61.93%  database/sql.(*Rows).Next
+         0     0% 98.16%   387.18MB 61.93%  database/sql.(*Rows).Next.func1
+         0     0% 98.16%        4MB  0.64%  database/sql.(*Rows).Scan
+         0     0% 98.16%   387.18MB 61.93%  database/sql.(*Rows).nextLocked
+         0     0% 98.16%        4MB  0.64%  database/sql.(*Rows).scanLocked
+         0     0% 98.16%        4MB  0.64%  database/sql.convertAssignRows
+         0     0% 98.16%     6.50MB  1.04%  encoding/json.Unmarshal (inline)
+         0     0% 98.16%     6.50MB  1.04%  encoding/json/v2.Unmarshal
+         0     0% 98.16%     6.50MB  1.04%  encoding/json/v2.makeSliceArshaler.func3
+         0     0% 98.16%     6.50MB  1.04%  encoding/json/v2.unmarshalDecode
+         0     0% 98.16%   137.56MB 22.00%  github.com/yumestk/shionari/internal/library.(*Library).Profile
+         0     0% 98.16%   474.23MB 75.85%  github.com/yumestk/shionari/internal/library.BenchmarkPerformanceLibrary.func2
+         0     0% 98.16%   137.56MB 22.00%  github.com/yumestk/shionari/internal/library.BenchmarkPerformanceLibrary.func6

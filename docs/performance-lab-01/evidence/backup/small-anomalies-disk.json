@@ -1,0 +1,18 @@
+{
+  "fixture": "small-anomalies",
+  "exit": 1,
+  "samples": [
+    {
+      "elapsed_ms": 0,
+      "files": 49,
+      "logical_bytes": 10721452,
+      "reported_allocated_bytes": 10817536
+    },
+    {
+      "elapsed_ms": 290.7542499015108,
+      "files": 51,
+      "logical_bytes": 10721452,
+      "reported_allocated_bytes": 10817536
+    }
+  ]
+}

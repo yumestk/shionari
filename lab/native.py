@@ -133,7 +133,7 @@ def run(options):
         (data / ".perflab-empty").touch()
     meta = {"scenario": options.scenario, "started_epoch_ms": start, "window_ms_poll": elapsed, "pid": app.pid,
             "exit_code": app.returncode, "stopped_by_harness": forced, "completed": terminal, "fixture": fixture,
-            "all_scenarios_passed": terminal and not errors, "errors": errors, "show_fallback": fallback,
+            "all_scenarios_passed": terminal and not errors and bool(window), "errors": errors, "show_fallback": fallback,
             "webkit_lifetime": webkit_lifetime,
             "before_files": before_size, "after_files": size_state(data)}
     (output / "run.json").write_text(json.dumps(meta, indent=2)+"\n")

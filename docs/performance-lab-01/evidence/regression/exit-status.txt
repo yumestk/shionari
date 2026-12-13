@@ -1,0 +1,9 @@
+backup-rusage 0
+go-test 1
+go-race 1
+go-vet 0
+typescript 0
+windows-build 0
+windows-vet 0
+go-test-loopback 0
+go-race-loopback 0

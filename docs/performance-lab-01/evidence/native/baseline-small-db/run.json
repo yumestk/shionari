@@ -1,0 +1,49 @@
+{
+  "scenario": "full",
+  "started_epoch_ms": 1797095609375.457,
+  "window_ms_poll": 1469.796875,
+  "pid": 15102,
+  "exit_code": 0,
+  "stopped_by_harness": false,
+  "completed": true,
+  "fixture": {
+    "Works": 50,
+    "Records": 500,
+    "Mode": "db",
+    "Tier": "small",
+    "Seed": 260113,
+    "Schema": 8,
+    "Manual": 167,
+    "Sessions": 333,
+    "Spans": 666,
+    "DatabaseBytes": 348160,
+    "ImageBytes": 0,
+    "Images": {},
+    "TotalMs": 1553940000,
+    "Integrity": "ok",
+    "ForeignKeyViolations": 0
+  },
+  "all_scenarios_passed": true,
+  "errors": [],
+  "show_fallback": false,
+  "webkit_lifetime": {
+    "new_candidate_pids": [
+      15121,
+      15122,
+      15123
+    ],
+    "gone_on_exit": [
+      15121,
+      15122,
+      15123
+    ]
+  },
+  "before_files": {
+    "files_excluding_images": 2,
+    "bytes_excluding_images": 348453
+  },
+  "after_files": {
+    "files_excluding_images": 4,
+    "bytes_excluding_images": 348453
+  }
+}

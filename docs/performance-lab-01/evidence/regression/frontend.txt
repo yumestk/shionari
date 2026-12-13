@@ -1,0 +1,33 @@
+
+> shionari-frontend@0.0.0 test
+> node --test tests/*.test.ts
+
+✔ live visual parameters preserve the Phase 5 baseline and cap HD blur (1.086917ms)
+✔ flush batches a drag, serializes new changes behind an older IPC, and waits for the last write (2.269125ms)
+✔ a failed commit stays unsaved, can be retried, and reset writes the defaults (0.279833ms)
+✔ uses a valid HD background, otherwise falls back to the cover and then gradient (0.849083ms)
+✔ a superseded background read cannot publish or request its cover fallback (0.202584ms)
+✔ filters by progress or independent favorite, combines normalized title search (1.061208ms)
+✔ stable recent order uses exact string IDs and name order uses numeric collation (0.780208ms)
+✔ recent play uses settled history and stable ties for unplayed works (0.687792ms)
+✔ homepage uses played works first, fills with newest works, deduplicates IDs and caps at ten (0.130709ms)
+✔ out-of-order search and detail responses cannot replace the latest result (0.343208ms)
+✔ only a ready idle work can start, active and interrupted locks override path changes (0.360333ms)
+✔ cancel and Escape preserve the reservation, explicit confirmation keeps the reviewed snapshot (0.322458ms)
+✔ optional ratings preserve zero and require at most a tenth (0.444166ms)
+✔ civil precision and duration input preserve unknown values (0.085042ms)
+✔ rating order keeps zero ahead of unrated and ties stable (0.35375ms)
+✔ recent order honors manual dates and gives same-day automatic time priority (0.678375ms)
+✔ summary time omits seconds and keeps positive sub-minute values visible (0.3015ms)
+✔ recent play formats the local date across midnight, DST and the year boundary (19.318833ms)
+✔ heat levels are fixed at the specified millisecond boundaries (1.391458ms)
+✔ Monday-first calendar covers every day and positions each month from its actual dates (2.447333ms)
+✔ keyboard moves along columns and rows without entering year padding (0.539708ms)
+ℹ tests 21
+ℹ suites 0
+ℹ pass 21
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 107.954834

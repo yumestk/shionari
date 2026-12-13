@@ -1,0 +1,25 @@
+{
+  "fixture": "medium-db",
+  "exit": 0,
+  "samples": [
+    {
+      "elapsed_ms": 0,
+      "files": 4,
+      "logical_bytes": 2871597,
+      "reported_allocated_bytes": 2875392
+    },
+    {
+      "elapsed_ms": 258.2939160056412,
+      "files": 9,
+      "logical_bytes": 6368514,
+      "reported_allocated_bytes": 6385664
+    }
+  ],
+  "rusage": {
+    "cpu_user_s": 0.15895499999999999,
+    "cpu_system_s": 0.028522,
+    "peak_rss_bytes_darwin": 36569088,
+    "block_input_operations": 0,
+    "block_output_operations": 0
+  }
+}

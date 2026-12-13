@@ -1,0 +1,476 @@
+=== RUN   TestPerformanceQueryPlans
+=== RUN   TestPerformanceQueryPlans/list
+    performance_test.go:161: 4 0 SCAN works
+    performance_test.go:161: 6 0 SEARCH launch_configs USING INTEGER PRIMARY KEY (rowid=?) LEFT-JOIN
+    performance_test.go:161: 24 0 CORRELATED SCALAR SUBQUERY 2
+    performance_test.go:161: 32 24 SEARCH s USING INDEX play_sessions_history (work_id=?)
+    performance_test.go:161: 39 24 SEARCH p EXISTS USING COVERING INDEX sqlite_autoindex_play_spans_1 (session_id=?)
+    performance_test.go:161: 58 0 CORRELATED SCALAR SUBQUERY 3
+    performance_test.go:161: 63 58 SEARCH m USING COVERING INDEX manual_play_by_work (work_id=?)
+    performance_test.go:161: 85 0 USE TEMP B-TREE FOR ORDER BY
+=== RUN   TestPerformanceQueryPlans/profile_spans
+    performance_test.go:161: 6 0 SCAN p
+    performance_test.go:161: 8 0 SEARCH s USING INDEX sqlite_autoindex_play_sessions_1 (id=?)
+    performance_test.go:161: 15 0 SEARCH w USING INTEGER PRIMARY KEY (rowid=?)
+=== RUN   TestPerformanceQueryPlans/profile_manual
+    performance_test.go:161: 3 0 SCAN m
+    performance_test.go:161: 5 0 SEARCH w USING INTEGER PRIMARY KEY (rowid=?)
+=== RUN   TestPerformanceQueryPlans/profile_recent_auto
+    performance_test.go:161: 2 0 CO-ROUTINE recent
+    performance_test.go:161: 8 2 SCAN s
+    performance_test.go:161: 12 2 SEARCH p EXISTS USING COVERING INDEX sqlite_autoindex_play_spans_1 (session_id=?)
+    performance_test.go:161: 30 2 USE TEMP B-TREE FOR ORDER BY
+    performance_test.go:161: 48 0 SCAN r
+    performance_test.go:161: 51 0 SEARCH w USING INTEGER PRIMARY KEY (rowid=?)
+    performance_test.go:161: 54 0 SEARCH p USING INDEX sqlite_autoindex_play_spans_1 (session_id=?)
+    performance_test.go:161: 60 0 USE TEMP B-TREE FOR GROUP BY
+    performance_test.go:161: 109 0 USE TEMP B-TREE FOR ORDER BY
+=== RUN   TestPerformanceQueryPlans/profile_recent_manual
+    performance_test.go:161: 6 0 SCAN m USING INDEX manual_play_by_date
+    performance_test.go:161: 9 0 SEARCH w USING INTEGER PRIMARY KEY (rowid=?)
+--- PASS: TestPerformanceQueryPlans (0.00s)
+    --- PASS: TestPerformanceQueryPlans/list (0.00s)
+    --- PASS: TestPerformanceQueryPlans/profile_spans (0.00s)
+    --- PASS: TestPerformanceQueryPlans/profile_manual (0.00s)
+    --- PASS: TestPerformanceQueryPlans/profile_recent_auto (0.00s)
+    --- PASS: TestPerformanceQueryPlans/profile_recent_manual (0.00s)
+=== RUN   TestPerformanceQueryPlans
+=== RUN   TestPerformanceQueryPlans/list
+    performance_test.go:161: 4 0 SCAN works
+    performance_test.go:161: 6 0 SEARCH launch_configs USING INTEGER PRIMARY KEY (rowid=?) LEFT-JOIN
+    performance_test.go:161: 24 0 CORRELATED SCALAR SUBQUERY 2
+    performance_test.go:161: 32 24 SEARCH s USING INDEX play_sessions_history (work_id=?)
+    performance_test.go:161: 39 24 SEARCH p EXISTS USING COVERING INDEX sqlite_autoindex_play_spans_1 (session_id=?)
+    performance_test.go:161: 58 0 CORRELATED SCALAR SUBQUERY 3
+    performance_test.go:161: 63 58 SEARCH m USING COVERING INDEX manual_play_by_work (work_id=?)
+    performance_test.go:161: 85 0 USE TEMP B-TREE FOR ORDER BY
+=== RUN   TestPerformanceQueryPlans/profile_spans
+    performance_test.go:161: 6 0 SCAN p
+    performance_test.go:161: 8 0 SEARCH s USING INDEX sqlite_autoindex_play_sessions_1 (id=?)
+    performance_test.go:161: 15 0 SEARCH w USING INTEGER PRIMARY KEY (rowid=?)
+=== RUN   TestPerformanceQueryPlans/profile_manual
+    performance_test.go:161: 3 0 SCAN m
+    performance_test.go:161: 5 0 SEARCH w USING INTEGER PRIMARY KEY (rowid=?)
+=== RUN   TestPerformanceQueryPlans/profile_recent_auto
+    performance_test.go:161: 2 0 CO-ROUTINE recent
+    performance_test.go:161: 8 2 SCAN s
+    performance_test.go:161: 12 2 SEARCH p EXISTS USING COVERING INDEX sqlite_autoindex_play_spans_1 (session_id=?)
+    performance_test.go:161: 30 2 USE TEMP B-TREE FOR ORDER BY
+    performance_test.go:161: 48 0 SCAN r
+    performance_test.go:161: 51 0 SEARCH w USING INTEGER PRIMARY KEY (rowid=?)
+    performance_test.go:161: 54 0 SEARCH p USING INDEX sqlite_autoindex_play_spans_1 (session_id=?)
+    performance_test.go:161: 60 0 USE TEMP B-TREE FOR GROUP BY
+    performance_test.go:161: 109 0 USE TEMP B-TREE FOR ORDER BY
+=== RUN   TestPerformanceQueryPlans/profile_recent_manual
+    performance_test.go:161: 6 0 SCAN m USING INDEX manual_play_by_date
+    performance_test.go:161: 9 0 SEARCH w USING INTEGER PRIMARY KEY (rowid=?)
+--- PASS: TestPerformanceQueryPlans (0.00s)
+    --- PASS: TestPerformanceQueryPlans/list (0.00s)
+    --- PASS: TestPerformanceQueryPlans/profile_spans (0.00s)
+    --- PASS: TestPerformanceQueryPlans/profile_manual (0.00s)
+    --- PASS: TestPerformanceQueryPlans/profile_recent_auto (0.00s)
+    --- PASS: TestPerformanceQueryPlans/profile_recent_manual (0.00s)
+=== RUN   TestPerformanceQueryPlans
+=== RUN   TestPerformanceQueryPlans/list
+    performance_test.go:161: 4 0 SCAN works
+    performance_test.go:161: 6 0 SEARCH launch_configs USING INTEGER PRIMARY KEY (rowid=?) LEFT-JOIN
+    performance_test.go:161: 24 0 CORRELATED SCALAR SUBQUERY 2
+    performance_test.go:161: 32 24 SEARCH s USING INDEX play_sessions_history (work_id=?)
+    performance_test.go:161: 39 24 SEARCH p EXISTS USING COVERING INDEX sqlite_autoindex_play_spans_1 (session_id=?)
+    performance_test.go:161: 58 0 CORRELATED SCALAR SUBQUERY 3
+    performance_test.go:161: 63 58 SEARCH m USING COVERING INDEX manual_play_by_work (work_id=?)
+    performance_test.go:161: 85 0 USE TEMP B-TREE FOR ORDER BY
+=== RUN   TestPerformanceQueryPlans/profile_spans
+    performance_test.go:161: 6 0 SCAN p
+    performance_test.go:161: 8 0 SEARCH s USING INDEX sqlite_autoindex_play_sessions_1 (id=?)
+    performance_test.go:161: 15 0 SEARCH w USING INTEGER PRIMARY KEY (rowid=?)
+=== RUN   TestPerformanceQueryPlans/profile_manual
+    performance_test.go:161: 3 0 SCAN m
+    performance_test.go:161: 5 0 SEARCH w USING INTEGER PRIMARY KEY (rowid=?)
+=== RUN   TestPerformanceQueryPlans/profile_recent_auto
+    performance_test.go:161: 2 0 CO-ROUTINE recent
+    performance_test.go:161: 8 2 SCAN s
+    performance_test.go:161: 12 2 SEARCH p EXISTS USING COVERING INDEX sqlite_autoindex_play_spans_1 (session_id=?)
+    performance_test.go:161: 30 2 USE TEMP B-TREE FOR ORDER BY
+    performance_test.go:161: 48 0 SCAN r
+    performance_test.go:161: 51 0 SEARCH w USING INTEGER PRIMARY KEY (rowid=?)
+    performance_test.go:161: 54 0 SEARCH p USING INDEX sqlite_autoindex_play_spans_1 (session_id=?)
+    performance_test.go:161: 60 0 USE TEMP B-TREE FOR GROUP BY
+    performance_test.go:161: 109 0 USE TEMP B-TREE FOR ORDER BY
+=== RUN   TestPerformanceQueryPlans/profile_recent_manual
+    performance_test.go:161: 6 0 SCAN m USING INDEX manual_play_by_date
+    performance_test.go:161: 9 0 SEARCH w USING INTEGER PRIMARY KEY (rowid=?)
+--- PASS: TestPerformanceQueryPlans (0.00s)
+    --- PASS: TestPerformanceQueryPlans/list (0.00s)
+    --- PASS: TestPerformanceQueryPlans/profile_spans (0.00s)
+    --- PASS: TestPerformanceQueryPlans/profile_manual (0.00s)
+    --- PASS: TestPerformanceQueryPlans/profile_recent_auto (0.00s)
+    --- PASS: TestPerformanceQueryPlans/profile_recent_manual (0.00s)
+=== RUN   TestPerformanceQueryPlans
+=== RUN   TestPerformanceQueryPlans/list
+    performance_test.go:161: 4 0 SCAN works
+    performance_test.go:161: 6 0 SEARCH launch_configs USING INTEGER PRIMARY KEY (rowid=?) LEFT-JOIN
+    performance_test.go:161: 24 0 CORRELATED SCALAR SUBQUERY 2
+    performance_test.go:161: 32 24 SEARCH s USING INDEX play_sessions_history (work_id=?)
+    performance_test.go:161: 39 24 SEARCH p EXISTS USING COVERING INDEX sqlite_autoindex_play_spans_1 (session_id=?)
+    performance_test.go:161: 58 0 CORRELATED SCALAR SUBQUERY 3
+    performance_test.go:161: 63 58 SEARCH m USING COVERING INDEX manual_play_by_work (work_id=?)
+    performance_test.go:161: 85 0 USE TEMP B-TREE FOR ORDER BY
+=== RUN   TestPerformanceQueryPlans/profile_spans
+    performance_test.go:161: 6 0 SCAN p
+    performance_test.go:161: 8 0 SEARCH s USING INDEX sqlite_autoindex_play_sessions_1 (id=?)
+    performance_test.go:161: 15 0 SEARCH w USING INTEGER PRIMARY KEY (rowid=?)
+=== RUN   TestPerformanceQueryPlans/profile_manual
+    performance_test.go:161: 3 0 SCAN m
+    performance_test.go:161: 5 0 SEARCH w USING INTEGER PRIMARY KEY (rowid=?)
+=== RUN   TestPerformanceQueryPlans/profile_recent_auto
+    performance_test.go:161: 2 0 CO-ROUTINE recent
+    performance_test.go:161: 8 2 SCAN s
+    performance_test.go:161: 12 2 SEARCH p EXISTS USING COVERING INDEX sqlite_autoindex_play_spans_1 (session_id=?)
+    performance_test.go:161: 30 2 USE TEMP B-TREE FOR ORDER BY
+    performance_test.go:161: 48 0 SCAN r
+    performance_test.go:161: 51 0 SEARCH w USING INTEGER PRIMARY KEY (rowid=?)
+    performance_test.go:161: 54 0 SEARCH p USING INDEX sqlite_autoindex_play_spans_1 (session_id=?)
+    performance_test.go:161: 60 0 USE TEMP B-TREE FOR GROUP BY
+    performance_test.go:161: 109 0 USE TEMP B-TREE FOR ORDER BY
+=== RUN   TestPerformanceQueryPlans/profile_recent_manual
+    performance_test.go:161: 6 0 SCAN m USING INDEX manual_play_by_date
+    performance_test.go:161: 9 0 SEARCH w USING INTEGER PRIMARY KEY (rowid=?)
+--- PASS: TestPerformanceQueryPlans (0.00s)
+    --- PASS: TestPerformanceQueryPlans/list (0.00s)
+    --- PASS: TestPerformanceQueryPlans/profile_spans (0.00s)
+    --- PASS: TestPerformanceQueryPlans/profile_manual (0.00s)
+    --- PASS: TestPerformanceQueryPlans/profile_recent_auto (0.00s)
+    --- PASS: TestPerformanceQueryPlans/profile_recent_manual (0.00s)
+=== RUN   TestPerformanceQueryPlans
+=== RUN   TestPerformanceQueryPlans/list
+    performance_test.go:161: 4 0 SCAN works
+    performance_test.go:161: 6 0 SEARCH launch_configs USING INTEGER PRIMARY KEY (rowid=?) LEFT-JOIN
+    performance_test.go:161: 24 0 CORRELATED SCALAR SUBQUERY 2
+    performance_test.go:161: 32 24 SEARCH s USING INDEX play_sessions_history (work_id=?)
+    performance_test.go:161: 39 24 SEARCH p EXISTS USING COVERING INDEX sqlite_autoindex_play_spans_1 (session_id=?)
+    performance_test.go:161: 58 0 CORRELATED SCALAR SUBQUERY 3
+    performance_test.go:161: 63 58 SEARCH m USING COVERING INDEX manual_play_by_work (work_id=?)
+    performance_test.go:161: 85 0 USE TEMP B-TREE FOR ORDER BY
+=== RUN   TestPerformanceQueryPlans/profile_spans
+    performance_test.go:161: 6 0 SCAN p
+    performance_test.go:161: 8 0 SEARCH s USING INDEX sqlite_autoindex_play_sessions_1 (id=?)
+    performance_test.go:161: 15 0 SEARCH w USING INTEGER PRIMARY KEY (rowid=?)
+=== RUN   TestPerformanceQueryPlans/profile_manual
+    performance_test.go:161: 3 0 SCAN m
+    performance_test.go:161: 5 0 SEARCH w USING INTEGER PRIMARY KEY (rowid=?)
+=== RUN   TestPerformanceQueryPlans/profile_recent_auto
+    performance_test.go:161: 2 0 CO-ROUTINE recent
+    performance_test.go:161: 8 2 SCAN s
+    performance_test.go:161: 12 2 SEARCH p EXISTS USING COVERING INDEX sqlite_autoindex_play_spans_1 (session_id=?)
+    performance_test.go:161: 30 2 USE TEMP B-TREE FOR ORDER BY
+    performance_test.go:161: 48 0 SCAN r
+    performance_test.go:161: 51 0 SEARCH w USING INTEGER PRIMARY KEY (rowid=?)
+    performance_test.go:161: 54 0 SEARCH p USING INDEX sqlite_autoindex_play_spans_1 (session_id=?)
+    performance_test.go:161: 60 0 USE TEMP B-TREE FOR GROUP BY
+    performance_test.go:161: 109 0 USE TEMP B-TREE FOR ORDER BY
+=== RUN   TestPerformanceQueryPlans/profile_recent_manual
+    performance_test.go:161: 6 0 SCAN m USING INDEX manual_play_by_date
+    performance_test.go:161: 9 0 SEARCH w USING INTEGER PRIMARY KEY (rowid=?)
+--- PASS: TestPerformanceQueryPlans (0.00s)
+    --- PASS: TestPerformanceQueryPlans/list (0.00s)
+    --- PASS: TestPerformanceQueryPlans/profile_spans (0.00s)
+    --- PASS: TestPerformanceQueryPlans/profile_manual (0.00s)
+    --- PASS: TestPerformanceQueryPlans/profile_recent_auto (0.00s)
+    --- PASS: TestPerformanceQueryPlans/profile_recent_manual (0.00s)
+=== RUN   TestPerformanceQueryPlans
+=== RUN   TestPerformanceQueryPlans/list
+    performance_test.go:161: 4 0 SCAN works
+    performance_test.go:161: 6 0 SEARCH launch_configs USING INTEGER PRIMARY KEY (rowid=?) LEFT-JOIN
+    performance_test.go:161: 24 0 CORRELATED SCALAR SUBQUERY 2
+    performance_test.go:161: 32 24 SEARCH s USING INDEX play_sessions_history (work_id=?)
+    performance_test.go:161: 39 24 SEARCH p EXISTS USING COVERING INDEX sqlite_autoindex_play_spans_1 (session_id=?)
+    performance_test.go:161: 58 0 CORRELATED SCALAR SUBQUERY 3
+    performance_test.go:161: 63 58 SEARCH m USING COVERING INDEX manual_play_by_work (work_id=?)
+    performance_test.go:161: 85 0 USE TEMP B-TREE FOR ORDER BY
+=== RUN   TestPerformanceQueryPlans/profile_spans
+    performance_test.go:161: 6 0 SCAN p
+    performance_test.go:161: 8 0 SEARCH s USING INDEX sqlite_autoindex_play_sessions_1 (id=?)
+    performance_test.go:161: 15 0 SEARCH w USING INTEGER PRIMARY KEY (rowid=?)
+=== RUN   TestPerformanceQueryPlans/profile_manual
+    performance_test.go:161: 3 0 SCAN m
+    performance_test.go:161: 5 0 SEARCH w USING INTEGER PRIMARY KEY (rowid=?)
+=== RUN   TestPerformanceQueryPlans/profile_recent_auto
+    performance_test.go:161: 2 0 CO-ROUTINE recent
+    performance_test.go:161: 8 2 SCAN s
+    performance_test.go:161: 12 2 SEARCH p EXISTS USING COVERING INDEX sqlite_autoindex_play_spans_1 (session_id=?)
+    performance_test.go:161: 30 2 USE TEMP B-TREE FOR ORDER BY
+    performance_test.go:161: 48 0 SCAN r
+    performance_test.go:161: 51 0 SEARCH w USING INTEGER PRIMARY KEY (rowid=?)
+    performance_test.go:161: 54 0 SEARCH p USING INDEX sqlite_autoindex_play_spans_1 (session_id=?)
+    performance_test.go:161: 60 0 USE TEMP B-TREE FOR GROUP BY
+    performance_test.go:161: 109 0 USE TEMP B-TREE FOR ORDER BY
+=== RUN   TestPerformanceQueryPlans/profile_recent_manual
+    performance_test.go:161: 6 0 SCAN m USING INDEX manual_play_by_date
+    performance_test.go:161: 9 0 SEARCH w USING INTEGER PRIMARY KEY (rowid=?)
+--- PASS: TestPerformanceQueryPlans (0.00s)
+    --- PASS: TestPerformanceQueryPlans/list (0.00s)
+    --- PASS: TestPerformanceQueryPlans/profile_spans (0.00s)
+    --- PASS: TestPerformanceQueryPlans/profile_manual (0.00s)
+    --- PASS: TestPerformanceQueryPlans/profile_recent_auto (0.00s)
+    --- PASS: TestPerformanceQueryPlans/profile_recent_manual (0.00s)
+=== RUN   TestPerformanceQueryPlans
+=== RUN   TestPerformanceQueryPlans/list
+    performance_test.go:161: 4 0 SCAN works
+    performance_test.go:161: 6 0 SEARCH launch_configs USING INTEGER PRIMARY KEY (rowid=?) LEFT-JOIN
+    performance_test.go:161: 24 0 CORRELATED SCALAR SUBQUERY 2
+    performance_test.go:161: 32 24 SEARCH s USING INDEX play_sessions_history (work_id=?)
+    performance_test.go:161: 39 24 SEARCH p EXISTS USING COVERING INDEX sqlite_autoindex_play_spans_1 (session_id=?)
+    performance_test.go:161: 58 0 CORRELATED SCALAR SUBQUERY 3
+    performance_test.go:161: 63 58 SEARCH m USING COVERING INDEX manual_play_by_work (work_id=?)
+    performance_test.go:161: 85 0 USE TEMP B-TREE FOR ORDER BY
+=== RUN   TestPerformanceQueryPlans/profile_spans
+    performance_test.go:161: 6 0 SCAN p
+    performance_test.go:161: 8 0 SEARCH s USING INDEX sqlite_autoindex_play_sessions_1 (id=?)
+    performance_test.go:161: 15 0 SEARCH w USING INTEGER PRIMARY KEY (rowid=?)
+=== RUN   TestPerformanceQueryPlans/profile_manual
+    performance_test.go:161: 3 0 SCAN m
+    performance_test.go:161: 5 0 SEARCH w USING INTEGER PRIMARY KEY (rowid=?)
+=== RUN   TestPerformanceQueryPlans/profile_recent_auto
+    performance_test.go:161: 2 0 CO-ROUTINE recent
+    performance_test.go:161: 8 2 SCAN s
+    performance_test.go:161: 12 2 SEARCH p EXISTS USING COVERING INDEX sqlite_autoindex_play_spans_1 (session_id=?)
+    performance_test.go:161: 30 2 USE TEMP B-TREE FOR ORDER BY
+    performance_test.go:161: 48 0 SCAN r
+    performance_test.go:161: 51 0 SEARCH w USING INTEGER PRIMARY KEY (rowid=?)
+    performance_test.go:161: 54 0 SEARCH p USING INDEX sqlite_autoindex_play_spans_1 (session_id=?)
+    performance_test.go:161: 60 0 USE TEMP B-TREE FOR GROUP BY
+    performance_test.go:161: 109 0 USE TEMP B-TREE FOR ORDER BY
+=== RUN   TestPerformanceQueryPlans/profile_recent_manual
+    performance_test.go:161: 6 0 SCAN m USING INDEX manual_play_by_date
+    performance_test.go:161: 9 0 SEARCH w USING INTEGER PRIMARY KEY (rowid=?)
+--- PASS: TestPerformanceQueryPlans (0.00s)
+    --- PASS: TestPerformanceQueryPlans/list (0.00s)
+    --- PASS: TestPerformanceQueryPlans/profile_spans (0.00s)
+    --- PASS: TestPerformanceQueryPlans/profile_manual (0.00s)
+    --- PASS: TestPerformanceQueryPlans/profile_recent_auto (0.00s)
+    --- PASS: TestPerformanceQueryPlans/profile_recent_manual (0.00s)
+=== RUN   TestPerformanceQueryPlans
+=== RUN   TestPerformanceQueryPlans/list
+    performance_test.go:161: 4 0 SCAN works
+    performance_test.go:161: 6 0 SEARCH launch_configs USING INTEGER PRIMARY KEY (rowid=?) LEFT-JOIN
+    performance_test.go:161: 24 0 CORRELATED SCALAR SUBQUERY 2
+    performance_test.go:161: 32 24 SEARCH s USING INDEX play_sessions_history (work_id=?)
+    performance_test.go:161: 39 24 SEARCH p EXISTS USING COVERING INDEX sqlite_autoindex_play_spans_1 (session_id=?)
+    performance_test.go:161: 58 0 CORRELATED SCALAR SUBQUERY 3
+    performance_test.go:161: 63 58 SEARCH m USING COVERING INDEX manual_play_by_work (work_id=?)
+    performance_test.go:161: 85 0 USE TEMP B-TREE FOR ORDER BY
+=== RUN   TestPerformanceQueryPlans/profile_spans
+    performance_test.go:161: 6 0 SCAN p
+    performance_test.go:161: 8 0 SEARCH s USING INDEX sqlite_autoindex_play_sessions_1 (id=?)
+    performance_test.go:161: 15 0 SEARCH w USING INTEGER PRIMARY KEY (rowid=?)
+=== RUN   TestPerformanceQueryPlans/profile_manual
+    performance_test.go:161: 3 0 SCAN m
+    performance_test.go:161: 5 0 SEARCH w USING INTEGER PRIMARY KEY (rowid=?)
+=== RUN   TestPerformanceQueryPlans/profile_recent_auto
+    performance_test.go:161: 2 0 CO-ROUTINE recent
+    performance_test.go:161: 8 2 SCAN s
+    performance_test.go:161: 12 2 SEARCH p EXISTS USING COVERING INDEX sqlite_autoindex_play_spans_1 (session_id=?)
+    performance_test.go:161: 30 2 USE TEMP B-TREE FOR ORDER BY
+    performance_test.go:161: 48 0 SCAN r
+    performance_test.go:161: 51 0 SEARCH w USING INTEGER PRIMARY KEY (rowid=?)
+    performance_test.go:161: 54 0 SEARCH p USING INDEX sqlite_autoindex_play_spans_1 (session_id=?)
+    performance_test.go:161: 60 0 USE TEMP B-TREE FOR GROUP BY
+    performance_test.go:161: 109 0 USE TEMP B-TREE FOR ORDER BY
+=== RUN   TestPerformanceQueryPlans/profile_recent_manual
+    performance_test.go:161: 6 0 SCAN m USING INDEX manual_play_by_date
+    performance_test.go:161: 9 0 SEARCH w USING INTEGER PRIMARY KEY (rowid=?)
+--- PASS: TestPerformanceQueryPlans (0.00s)
+    --- PASS: TestPerformanceQueryPlans/list (0.00s)
+    --- PASS: TestPerformanceQueryPlans/profile_spans (0.00s)
+    --- PASS: TestPerformanceQueryPlans/profile_manual (0.00s)
+    --- PASS: TestPerformanceQueryPlans/profile_recent_auto (0.00s)
+    --- PASS: TestPerformanceQueryPlans/profile_recent_manual (0.00s)
+=== RUN   TestPerformanceQueryPlans
+=== RUN   TestPerformanceQueryPlans/list
+    performance_test.go:161: 4 0 SCAN works
+    performance_test.go:161: 6 0 SEARCH launch_configs USING INTEGER PRIMARY KEY (rowid=?) LEFT-JOIN
+    performance_test.go:161: 24 0 CORRELATED SCALAR SUBQUERY 2
+    performance_test.go:161: 32 24 SEARCH s USING INDEX play_sessions_history (work_id=?)
+    performance_test.go:161: 39 24 SEARCH p EXISTS USING COVERING INDEX sqlite_autoindex_play_spans_1 (session_id=?)
+    performance_test.go:161: 58 0 CORRELATED SCALAR SUBQUERY 3
+    performance_test.go:161: 63 58 SEARCH m USING COVERING INDEX manual_play_by_work (work_id=?)
+    performance_test.go:161: 85 0 USE TEMP B-TREE FOR ORDER BY
+=== RUN   TestPerformanceQueryPlans/profile_spans
+    performance_test.go:161: 6 0 SCAN p
+    performance_test.go:161: 8 0 SEARCH s USING INDEX sqlite_autoindex_play_sessions_1 (id=?)
+    performance_test.go:161: 15 0 SEARCH w USING INTEGER PRIMARY KEY (rowid=?)
+=== RUN   TestPerformanceQueryPlans/profile_manual
+    performance_test.go:161: 3 0 SCAN m
+    performance_test.go:161: 5 0 SEARCH w USING INTEGER PRIMARY KEY (rowid=?)
+=== RUN   TestPerformanceQueryPlans/profile_recent_auto
+    performance_test.go:161: 2 0 CO-ROUTINE recent
+    performance_test.go:161: 8 2 SCAN s
+    performance_test.go:161: 12 2 SEARCH p EXISTS USING COVERING INDEX sqlite_autoindex_play_spans_1 (session_id=?)
+    performance_test.go:161: 30 2 USE TEMP B-TREE FOR ORDER BY
+    performance_test.go:161: 48 0 SCAN r
+    performance_test.go:161: 51 0 SEARCH w USING INTEGER PRIMARY KEY (rowid=?)
+    performance_test.go:161: 54 0 SEARCH p USING INDEX sqlite_autoindex_play_spans_1 (session_id=?)
+    performance_test.go:161: 60 0 USE TEMP B-TREE FOR GROUP BY
+    performance_test.go:161: 109 0 USE TEMP B-TREE FOR ORDER BY
+=== RUN   TestPerformanceQueryPlans/profile_recent_manual
+    performance_test.go:161: 6 0 SCAN m USING INDEX manual_play_by_date
+    performance_test.go:161: 9 0 SEARCH w USING INTEGER PRIMARY KEY (rowid=?)
+--- PASS: TestPerformanceQueryPlans (0.00s)
+    --- PASS: TestPerformanceQueryPlans/list (0.00s)
+    --- PASS: TestPerformanceQueryPlans/profile_spans (0.00s)
+    --- PASS: TestPerformanceQueryPlans/profile_manual (0.00s)
+    --- PASS: TestPerformanceQueryPlans/profile_recent_auto (0.00s)
+    --- PASS: TestPerformanceQueryPlans/profile_recent_manual (0.00s)
+=== RUN   TestPerformanceQueryPlans
+=== RUN   TestPerformanceQueryPlans/list
+    performance_test.go:161: 4 0 SCAN works
+    performance_test.go:161: 6 0 SEARCH launch_configs USING INTEGER PRIMARY KEY (rowid=?) LEFT-JOIN
+    performance_test.go:161: 24 0 CORRELATED SCALAR SUBQUERY 2
+    performance_test.go:161: 32 24 SEARCH s USING INDEX play_sessions_history (work_id=?)
+    performance_test.go:161: 39 24 SEARCH p EXISTS USING COVERING INDEX sqlite_autoindex_play_spans_1 (session_id=?)
+    performance_test.go:161: 58 0 CORRELATED SCALAR SUBQUERY 3
+    performance_test.go:161: 63 58 SEARCH m USING COVERING INDEX manual_play_by_work (work_id=?)
+    performance_test.go:161: 85 0 USE TEMP B-TREE FOR ORDER BY
+=== RUN   TestPerformanceQueryPlans/profile_spans
+    performance_test.go:161: 6 0 SCAN p
+    performance_test.go:161: 8 0 SEARCH s USING INDEX sqlite_autoindex_play_sessions_1 (id=?)
+    performance_test.go:161: 15 0 SEARCH w USING INTEGER PRIMARY KEY (rowid=?)
+=== RUN   TestPerformanceQueryPlans/profile_manual
+    performance_test.go:161: 3 0 SCAN m
+    performance_test.go:161: 5 0 SEARCH w USING INTEGER PRIMARY KEY (rowid=?)
+=== RUN   TestPerformanceQueryPlans/profile_recent_auto
+    performance_test.go:161: 2 0 CO-ROUTINE recent
+    performance_test.go:161: 8 2 SCAN s
+    performance_test.go:161: 12 2 SEARCH p EXISTS USING COVERING INDEX sqlite_autoindex_play_spans_1 (session_id=?)
+    performance_test.go:161: 30 2 USE TEMP B-TREE FOR ORDER BY
+    performance_test.go:161: 48 0 SCAN r
+    performance_test.go:161: 51 0 SEARCH w USING INTEGER PRIMARY KEY (rowid=?)
+    performance_test.go:161: 54 0 SEARCH p USING INDEX sqlite_autoindex_play_spans_1 (session_id=?)
+    performance_test.go:161: 60 0 USE TEMP B-TREE FOR GROUP BY
+    performance_test.go:161: 109 0 USE TEMP B-TREE FOR ORDER BY
+=== RUN   TestPerformanceQueryPlans/profile_recent_manual
+    performance_test.go:161: 6 0 SCAN m USING INDEX manual_play_by_date
+    performance_test.go:161: 9 0 SEARCH w USING INTEGER PRIMARY KEY (rowid=?)
+--- PASS: TestPerformanceQueryPlans (0.00s)
+    --- PASS: TestPerformanceQueryPlans/list (0.00s)
+    --- PASS: TestPerformanceQueryPlans/profile_spans (0.00s)
+    --- PASS: TestPerformanceQueryPlans/profile_manual (0.00s)
+    --- PASS: TestPerformanceQueryPlans/profile_recent_auto (0.00s)
+    --- PASS: TestPerformanceQueryPlans/profile_recent_manual (0.00s)
+goos: darwin
+goarch: arm64
+pkg: github.com/yumestk/shionari/internal/library
+cpu: Apple M5
+BenchmarkPerformanceLibrary
+BenchmarkPerformanceLibrary/List
+BenchmarkPerformanceLibrary/List-10         	       1	 395146209 ns/op	37859136 B/op	  390235 allocs/op
+BenchmarkPerformanceLibrary/List-10         	       1	 170865250 ns/op	37835696 B/op	  390147 allocs/op
+BenchmarkPerformanceLibrary/List-10         	       1	 167106833 ns/op	37845776 B/op	  390155 allocs/op
+BenchmarkPerformanceLibrary/List-10         	       1	 170004833 ns/op	37851248 B/op	  390161 allocs/op
+BenchmarkPerformanceLibrary/List-10         	       1	 343139167 ns/op	37856232 B/op	  390166 allocs/op
+BenchmarkPerformanceLibrary/List-10         	       1	 186342375 ns/op	37856464 B/op	  390167 allocs/op
+BenchmarkPerformanceLibrary/List-10         	       1	 147978125 ns/op	37845872 B/op	  390155 allocs/op
+BenchmarkPerformanceLibrary/List-10         	       1	 151205250 ns/op	37840736 B/op	  390151 allocs/op
+BenchmarkPerformanceLibrary/List-10         	       1	 147272667 ns/op	37830064 B/op	  390139 allocs/op
+BenchmarkPerformanceLibrary/List-10         	       1	 171227292 ns/op	37840672 B/op	  390151 allocs/op
+BenchmarkPerformanceLibrary/ListJSON
+BenchmarkPerformanceLibrary/ListJSON-10     	       1	  23388584 ns/op	  23668834 payload-B	23674904 B/op	       2 allocs/op
+BenchmarkPerformanceLibrary/ListJSON-10     	       1	  23587959 ns/op	  23668834 payload-B	23676320 B/op	       4 allocs/op
+BenchmarkPerformanceLibrary/ListJSON-10     	       1	  23579458 ns/op	  23668834 payload-B	23676320 B/op	       4 allocs/op
+BenchmarkPerformanceLibrary/ListJSON-10     	       1	  23122292 ns/op	  23668834 payload-B	23676320 B/op	       4 allocs/op
+BenchmarkPerformanceLibrary/ListJSON-10     	       1	  22749000 ns/op	  23668834 payload-B	23676320 B/op	       4 allocs/op
+BenchmarkPerformanceLibrary/ListJSON-10     	       1	  23137834 ns/op	  23668834 payload-B	23676320 B/op	       4 allocs/op
+BenchmarkPerformanceLibrary/ListJSON-10     	       1	  23213458 ns/op	  23668834 payload-B	23676320 B/op	       4 allocs/op
+BenchmarkPerformanceLibrary/ListJSON-10     	       1	  23184333 ns/op	  23668834 payload-B	23676320 B/op	       4 allocs/op
+BenchmarkPerformanceLibrary/ListJSON-10     	       1	  22969333 ns/op	  23668834 payload-B	23676320 B/op	       4 allocs/op
+BenchmarkPerformanceLibrary/ListJSON-10     	       1	  22637000 ns/op	  23668834 payload-B	23676320 B/op	       4 allocs/op
+BenchmarkPerformanceLibrary/Detail
+BenchmarkPerformanceLibrary/Detail-10       	       1	  11998875 ns/op	   11536 B/op	     102 allocs/op
+BenchmarkPerformanceLibrary/Detail-10       	       1	  11844666 ns/op	   11536 B/op	     102 allocs/op
+BenchmarkPerformanceLibrary/Detail-10       	       1	  11802959 ns/op	   11536 B/op	     102 allocs/op
+BenchmarkPerformanceLibrary/Detail-10       	       1	  12008917 ns/op	   11536 B/op	     102 allocs/op
+BenchmarkPerformanceLibrary/Detail-10       	       1	  11759208 ns/op	   11536 B/op	     102 allocs/op
+BenchmarkPerformanceLibrary/Detail-10       	       1	  11868042 ns/op	   11536 B/op	     102 allocs/op
+BenchmarkPerformanceLibrary/Detail-10       	       1	  11747000 ns/op	   11536 B/op	     102 allocs/op
+BenchmarkPerformanceLibrary/Detail-10       	       1	  11587083 ns/op	   11536 B/op	     102 allocs/op
+BenchmarkPerformanceLibrary/Detail-10       	       1	  11628250 ns/op	   11536 B/op	     102 allocs/op
+BenchmarkPerformanceLibrary/Detail-10       	       1	  11569875 ns/op	   11536 B/op	     102 allocs/op
+BenchmarkPerformanceLibrary/HistoryDense
+BenchmarkPerformanceLibrary/HistoryDense-10 	       1	  42617167 ns/op	 6070976 B/op	  166823 allocs/op
+BenchmarkPerformanceLibrary/HistoryDense-10 	       1	  41941458 ns/op	 6070992 B/op	  166823 allocs/op
+BenchmarkPerformanceLibrary/HistoryDense-10 	       1	  41426917 ns/op	 6071248 B/op	  166823 allocs/op
+BenchmarkPerformanceLibrary/HistoryDense-10 	       1	  41711583 ns/op	 6070896 B/op	  166822 allocs/op
+BenchmarkPerformanceLibrary/HistoryDense-10 	       1	  41582084 ns/op	 6072304 B/op	  166825 allocs/op
+BenchmarkPerformanceLibrary/HistoryDense-10 	       1	  42066834 ns/op	 6071216 B/op	  166825 allocs/op
+BenchmarkPerformanceLibrary/HistoryDense-10 	       1	  41611042 ns/op	 6072464 B/op	  166827 allocs/op
+BenchmarkPerformanceLibrary/HistoryDense-10 	       1	  41598750 ns/op	 6071472 B/op	  166824 allocs/op
+BenchmarkPerformanceLibrary/HistoryDense-10 	       1	  42238042 ns/op	 6070608 B/op	  166823 allocs/op
+BenchmarkPerformanceLibrary/HistoryDense-10 	       1	  40873500 ns/op	 6071952 B/op	  166825 allocs/op
+BenchmarkPerformanceLibrary/Profile2026
+BenchmarkPerformanceLibrary/Profile2026-10  	       1	 364454666 ns/op	22812384 B/op	 1528863 allocs/op
+BenchmarkPerformanceLibrary/Profile2026-10  	       1	 639901708 ns/op	22809600 B/op	 1528858 allocs/op
+BenchmarkPerformanceLibrary/Profile2026-10  	       1	 399199667 ns/op	22810656 B/op	 1528864 allocs/op
+BenchmarkPerformanceLibrary/Profile2026-10  	       1	 484705625 ns/op	22810176 B/op	 1528863 allocs/op
+BenchmarkPerformanceLibrary/Profile2026-10  	       1	 353184792 ns/op	22810976 B/op	 1528864 allocs/op
+BenchmarkPerformanceLibrary/Profile2026-10  	       1	 326256833 ns/op	22809424 B/op	 1528856 allocs/op
+BenchmarkPerformanceLibrary/Profile2026-10  	       1	 327412917 ns/op	22810336 B/op	 1528861 allocs/op
+BenchmarkPerformanceLibrary/Profile2026-10  	       1	 318660334 ns/op	22812112 B/op	 1528861 allocs/op
+BenchmarkPerformanceLibrary/Profile2026-10  	       1	 314238417 ns/op	22812800 B/op	 1528864 allocs/op
+BenchmarkPerformanceLibrary/Profile2026-10  	       1	 355053625 ns/op	22810960 B/op	 1528860 allocs/op
+BenchmarkPerformanceLibrary/ProfileJSON2026
+BenchmarkPerformanceLibrary/ProfileJSON2026-10         	       1	      6334 ns/op	      1345 payload-B	    1568 B/op	       2 allocs/op
+BenchmarkPerformanceLibrary/ProfileJSON2026-10         	       1	      6084 ns/op	      1345 payload-B	    1568 B/op	       2 allocs/op
+BenchmarkPerformanceLibrary/ProfileJSON2026-10         	       1	      6083 ns/op	      1345 payload-B	    1568 B/op	       2 allocs/op
+BenchmarkPerformanceLibrary/ProfileJSON2026-10         	       1	      6541 ns/op	      1345 payload-B	    1568 B/op	       2 allocs/op
+BenchmarkPerformanceLibrary/ProfileJSON2026-10         	       1	      4083 ns/op	      1345 payload-B	    1568 B/op	       2 allocs/op
+BenchmarkPerformanceLibrary/ProfileJSON2026-10         	       1	      3750 ns/op	      1345 payload-B	    1568 B/op	       2 allocs/op
+BenchmarkPerformanceLibrary/ProfileJSON2026-10         	       1	      6542 ns/op	      1345 payload-B	    1568 B/op	       2 allocs/op
+BenchmarkPerformanceLibrary/ProfileJSON2026-10         	       1	      7167 ns/op	      1345 payload-B	    1568 B/op	       2 allocs/op
+BenchmarkPerformanceLibrary/ProfileJSON2026-10         	       1	      6000 ns/op	      1345 payload-B	    1568 B/op	       2 allocs/op
+BenchmarkPerformanceLibrary/ProfileJSON2026-10         	       1	      6166 ns/op	      1345 payload-B	    1568 B/op	       2 allocs/op
+BenchmarkPerformanceLibrary/Profile2024
+BenchmarkPerformanceLibrary/Profile2024-10             	       1	 333467792 ns/op	27637640 B/op	 1559533 allocs/op
+BenchmarkPerformanceLibrary/Profile2024-10             	       1	 346190084 ns/op	27637256 B/op	 1559533 allocs/op
+BenchmarkPerformanceLibrary/Profile2024-10             	       1	 334391833 ns/op	27636072 B/op	 1559529 allocs/op
+BenchmarkPerformanceLibrary/Profile2024-10             	       1	 347446667 ns/op	27636104 B/op	 1559529 allocs/op
+BenchmarkPerformanceLibrary/Profile2024-10             	       1	 360282291 ns/op	27636344 B/op	 1559531 allocs/op
+BenchmarkPerformanceLibrary/Profile2024-10             	       1	 341526000 ns/op	27636184 B/op	 1559530 allocs/op
+BenchmarkPerformanceLibrary/Profile2024-10             	       1	 343798500 ns/op	27636104 B/op	 1559529 allocs/op
+BenchmarkPerformanceLibrary/Profile2024-10             	       1	 319392042 ns/op	27637384 B/op	 1559534 allocs/op
+BenchmarkPerformanceLibrary/Profile2024-10             	       1	 318166209 ns/op	27636312 B/op	 1559531 allocs/op
+BenchmarkPerformanceLibrary/Profile2024-10             	       1	 401151291 ns/op	27636072 B/op	 1559529 allocs/op
+BenchmarkPerformanceLibrary/ProfileJSON2024
+BenchmarkPerformanceLibrary/ProfileJSON2024-10         	       1	   1908750 ns/op	   1287746 payload-B	 1294496 B/op	       2 allocs/op
+BenchmarkPerformanceLibrary/ProfileJSON2024-10         	       1	   1750000 ns/op	   1287746 payload-B	 1294496 B/op	       2 allocs/op
+BenchmarkPerformanceLibrary/ProfileJSON2024-10         	       1	   1753792 ns/op	   1287746 payload-B	 1294496 B/op	       2 allocs/op
+BenchmarkPerformanceLibrary/ProfileJSON2024-10         	       1	   1840375 ns/op	   1287746 payload-B	 1295912 B/op	       4 allocs/op
+BenchmarkPerformanceLibrary/ProfileJSON2024-10         	       1	   1898541 ns/op	   1287746 payload-B	 1294496 B/op	       2 allocs/op
+BenchmarkPerformanceLibrary/ProfileJSON2024-10         	       1	   1725667 ns/op	   1287746 payload-B	 1294496 B/op	       2 allocs/op
+BenchmarkPerformanceLibrary/ProfileJSON2024-10         	       1	   1772584 ns/op	   1287746 payload-B	 1294496 B/op	       2 allocs/op
+BenchmarkPerformanceLibrary/ProfileJSON2024-10         	       1	   1697666 ns/op	   1287746 payload-B	 1294496 B/op	       2 allocs/op
+BenchmarkPerformanceLibrary/ProfileJSON2024-10         	       1	   1893458 ns/op	   1287746 payload-B	 1294496 B/op	       2 allocs/op
+BenchmarkPerformanceLibrary/ProfileJSON2024-10         	       1	   1757791 ns/op	   1287746 payload-B	 1294496 B/op	       2 allocs/op
+BenchmarkPerformanceLibrary/ProfileSpansAndManual
+BenchmarkPerformanceLibrary/ProfileSpansAndManual-10   	       1	 261468875 ns/op	27627712 B/op	 1559328 allocs/op
+BenchmarkPerformanceLibrary/ProfileSpansAndManual-10   	       1	 269461708 ns/op	27627760 B/op	 1559328 allocs/op
+BenchmarkPerformanceLibrary/ProfileSpansAndManual-10   	       1	 323679708 ns/op	27627920 B/op	 1559329 allocs/op
+BenchmarkPerformanceLibrary/ProfileSpansAndManual-10   	       1	 253535542 ns/op	27627744 B/op	 1559328 allocs/op
+BenchmarkPerformanceLibrary/ProfileSpansAndManual-10   	       1	 257196375 ns/op	27627776 B/op	 1559328 allocs/op
+BenchmarkPerformanceLibrary/ProfileSpansAndManual-10   	       1	 285187000 ns/op	27628736 B/op	 1559333 allocs/op
+BenchmarkPerformanceLibrary/ProfileSpansAndManual-10   	       1	 296137208 ns/op	27628240 B/op	 1559329 allocs/op
+BenchmarkPerformanceLibrary/ProfileSpansAndManual-10   	       1	 274030833 ns/op	27629808 B/op	 1559333 allocs/op
+BenchmarkPerformanceLibrary/ProfileSpansAndManual-10   	       1	 318699667 ns/op	27627776 B/op	 1559328 allocs/op
+BenchmarkPerformanceLibrary/ProfileSpansAndManual-10   	       1	 339309875 ns/op	27627984 B/op	 1559330 allocs/op
+BenchmarkPerformanceLibrary/ProfileRecent
+BenchmarkPerformanceLibrary/ProfileRecent-10           	       1	 168661166 ns/op	    8920 B/op	     193 allocs/op
+BenchmarkPerformanceLibrary/ProfileRecent-10           	       1	  69215625 ns/op	    8456 B/op	     192 allocs/op
+BenchmarkPerformanceLibrary/ProfileRecent-10           	       1	  67318333 ns/op	    8440 B/op	     191 allocs/op
+BenchmarkPerformanceLibrary/ProfileRecent-10           	       1	  66639917 ns/op	    8664 B/op	     193 allocs/op
+BenchmarkPerformanceLibrary/ProfileRecent-10           	       1	  64476042 ns/op	    8600 B/op	     193 allocs/op
+BenchmarkPerformanceLibrary/ProfileRecent-10           	       1	  64971792 ns/op	    8776 B/op	     194 allocs/op
+BenchmarkPerformanceLibrary/ProfileRecent-10           	       1	  67031291 ns/op	    8536 B/op	     192 allocs/op
+BenchmarkPerformanceLibrary/ProfileRecent-10           	       1	  63199583 ns/op	    8440 B/op	     191 allocs/op
+BenchmarkPerformanceLibrary/ProfileRecent-10           	       1	  62901083 ns/op	    8536 B/op	     192 allocs/op
+BenchmarkPerformanceLibrary/ProfileRecent-10           	       1	  62882833 ns/op	    8648 B/op	     193 allocs/op
+PASS

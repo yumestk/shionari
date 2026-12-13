@@ -1,0 +1,24 @@
+{
+  "fixture": "large-db",
+  "exit": 1,
+  "samples": [
+    {
+      "elapsed_ms": 0,
+      "files": 4,
+      "logical_bytes": 19906867,
+      "reported_allocated_bytes": 19910656
+    },
+    {
+      "elapsed_ms": 1003.0387500301003,
+      "files": 7,
+      "logical_bytes": 60629669,
+      "reported_allocated_bytes": 60637184
+    },
+    {
+      "elapsed_ms": 1736.7165830219164,
+      "files": 9,
+      "logical_bytes": 44889463,
+      "reported_allocated_bytes": 44908544
+    }
+  ]
+}

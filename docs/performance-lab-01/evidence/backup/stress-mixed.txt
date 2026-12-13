@@ -1,0 +1,8 @@
+=== RUN   TestPerformanceBackup
+    performance_test.go:64: PERF phase=open elapsed_ms=0.498
+    performance_test.go:93: PERF phase=create elapsed_ms=722.895
+    performance_test.go:107: PERF rejected="所引用的图片数量超过备份上限。"
+--- PASS: TestPerformanceBackup (0.72s)
+PASS
+        0.73 real         0.47 user         0.13 sys
+time: sysctl kern.clockrate: Operation not permitted

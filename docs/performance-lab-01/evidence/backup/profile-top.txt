@@ -1,0 +1,53 @@
+File: backup-final.test
+Type: cpu
+Time: 2026-12-13 09:48:50 CST
+Duration: 13.81s, Total samples = 10.84s (78.49%)
+Showing nodes accounting for 10.49s, 96.77% of 10.84s total
+Dropped 203 nodes (cum <= 0.05s)
+Showing top 45 nodes out of 183
+      flat  flat%   sum%        cum   cum%
+     4.16s 38.38% 38.38%      4.16s 38.38%  syscall.rawsyscalln
+     1.61s 14.85% 53.23%      2.27s 20.94%  image/jpeg.(*decoder).decodeHuffman
+     0.78s  7.20% 60.42%      0.79s  7.29%  image/jpeg.(*decoder).receiveExtend
+     0.58s  5.35% 65.77%      1.09s 10.06%  image/jpeg.(*decoder).reconstructBlock
+     0.50s  4.61% 70.39%      0.58s  5.35%  compress/flate.(*decompressor).huffSym
+     0.47s  4.34% 74.72%      0.66s  6.09%  image/jpeg.(*decoder).ensureNBits
+     0.35s  3.23% 77.95%      0.35s  3.23%  runtime.pthread_cond_signal
+     0.31s  2.86% 80.81%      4.46s 41.14%  image/jpeg.(*decoder).processSOS
+     0.29s  2.68% 83.49%      0.32s  2.95%  image/jpeg.idctCols
+     0.27s  2.49% 85.98%      0.98s  9.04%  compress/flate.(*decompressor).huffmanBlock
+     0.18s  1.66% 87.64%      0.19s  1.75%  image/jpeg.(*decoder).readByteStuffedByte
+     0.17s  1.57% 89.21%      0.17s  1.57%  crypto/internal/fips140/sha256.blockSHA2
+     0.14s  1.29% 90.50%      0.16s  1.48%  image/jpeg.idctRows
+     0.14s  1.29% 91.79%      1.16s 10.70%  image/png.(*decoder).readImagePass
+     0.14s  1.29% 93.08%      0.14s  1.29%  runtime.pthread_cond_wait
+     0.07s  0.65% 93.73%      0.07s  0.65%  runtime.madvise
+     0.07s  0.65% 94.37%      0.07s  0.65%  runtime.usleep
+     0.06s  0.55% 94.93%      0.07s  0.65%  image/png.filterPaeth
+     0.06s  0.55% 95.48%      0.06s  0.55%  runtime.fcntl
+     0.05s  0.46% 95.94%      0.06s  0.55%  compress/flate.(*dictDecoder).tryWriteCopy (inline)
+     0.04s  0.37% 96.31%      0.10s  0.92%  bufio.(*Reader).ReadByte
+     0.03s  0.28% 96.59%      0.51s  4.70%  image/jpeg.idct
+     0.01s 0.092% 96.68%      0.18s  1.66%  bufio.(*Reader).Read
+     0.01s 0.092% 96.77%      0.19s  1.75%  runtime.findRunnable
+         0     0% 96.77%      1.35s 12.45%  archive/zip.(*Writer).Create
+         0     0% 96.77%      1.35s 12.45%  archive/zip.(*Writer).CreateHeader
+         0     0% 96.77%      1.35s 12.45%  archive/zip.(*Writer).prepare
+         0     0% 96.77%      0.24s  2.21%  archive/zip.(*checksumReader).Read
+         0     0% 96.77%      1.58s 14.58%  archive/zip.(*countWriter).Write (partial-inline)
+         0     0% 96.77%      0.27s  2.49%  archive/zip.(*fileWriter).Write
+         0     0% 96.77%      1.35s 12.45%  archive/zip.(*fileWriter).close
+         0     0% 96.77%      0.23s  2.12%  archive/zip.(*pooledFlateReader).Read
+         0     0% 96.77%      1.35s 12.45%  archive/zip.(*pooledFlateWriter).Close
+         0     0% 96.77%      0.25s  2.31%  archive/zip.(*pooledFlateWriter).Write
+         0     0% 96.77%      0.06s  0.55%  bufio.(*Reader).fill
+         0     0% 96.77%      1.56s 14.39%  bufio.(*Writer).Flush
+         0     0% 96.77%      1.57s 14.48%  bufio.(*Writer).Write
+         0     0% 96.77%      1.35s 12.45%  compress/flate.(*Writer).Close (inline)
+         0     0% 96.77%      0.25s  2.31%  compress/flate.(*Writer).Write (inline)
+         0     0% 96.77%      1.35s 12.45%  compress/flate.(*compressor).close
+         0     0% 96.77%      1.60s 14.76%  compress/flate.(*compressor).deflateFast
+         0     0% 96.77%      0.25s  2.31%  compress/flate.(*compressor).write
+         0     0% 96.77%      1.20s 11.07%  compress/flate.(*compressor).writeStoredBlock
+         0     0% 96.77%      1.16s 10.70%  compress/flate.(*decompressor).Read
+         0     0% 96.77%      0.17s  1.57%  compress/flate.(*decompressor).copyData

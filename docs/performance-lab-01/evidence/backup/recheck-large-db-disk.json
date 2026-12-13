@@ -1,0 +1,31 @@
+{
+  "fixture": "large-db",
+  "exit": 0,
+  "samples": [
+    {
+      "elapsed_ms": 0,
+      "files": 4,
+      "logical_bytes": 19906867,
+      "reported_allocated_bytes": 19910656
+    },
+    {
+      "elapsed_ms": 1014.395207981579,
+      "files": 7,
+      "logical_bytes": 60629669,
+      "reported_allocated_bytes": 60637184
+    },
+    {
+      "elapsed_ms": 1815.004082978703,
+      "files": 9,
+      "logical_bytes": 44889464,
+      "reported_allocated_bytes": 44908544
+    }
+  ],
+  "rusage": {
+    "cpu_user_s": 1.437591,
+    "cpu_system_s": 0.22999899999999998,
+    "peak_rss_bytes_darwin": 39534592,
+    "block_input_operations": 0,
+    "block_output_operations": 0
+  }
+}

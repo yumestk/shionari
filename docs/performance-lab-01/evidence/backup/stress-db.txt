@@ -1,0 +1,22 @@
+=== RUN   TestPerformanceBackup
+    performance_test.go:64: PERF phase=open elapsed_ms=0.388
+    performance_test.go:69: PERF phase=snapshot->write-archive elapsed_ms=674.506
+    performance_test.go:69: PERF phase=write-archive->publish-backup elapsed_ms=254.413
+    performance_test.go:93: PERF phase=create elapsed_ms=964.701
+    performance_test.go:69: PERF phase=extract->validate-schema elapsed_ms=102.828
+    performance_test.go:120: PERF phase=preview-extract-validate elapsed_ms=589.756
+    performance_test.go:132: PERF archive_bytes=6661681 expanded_payload_bytes=54231040 compression_ratio=0.122839
+    performance_test.go:69: PERF phase=rollback-snapshot->snapshot elapsed_ms=4.733
+    performance_test.go:69: PERF phase=snapshot->write-archive elapsed_ms=766.051
+    performance_test.go:69: PERF phase=write-archive->publish-backup elapsed_ms=346.963
+    performance_test.go:69: PERF phase=publish-backup->generation-installed elapsed_ms=11.859
+    performance_test.go:69: PERF phase=generation-installed->reopen elapsed_ms=3.748
+    performance_test.go:69: PERF phase=reopen->before-commit elapsed_ms=639.887
+    performance_test.go:69: PERF phase=before-commit->after-commit elapsed_ms=3.120
+    performance_test.go:141: PERF phase=restore elapsed_ms=2329.434
+    performance_test.go:165: PERF phase=reopen-and-reconcile elapsed_ms=943.763
+    performance_test.go:166: PERF restored_works=10000 restored_total_ms=316959360000 resources=0
+--- PASS: TestPerformanceBackup (4.83s)
+PASS
+        4.83 real         3.97 user         0.74 sys
+time: sysctl kern.clockrate: Operation not permitted

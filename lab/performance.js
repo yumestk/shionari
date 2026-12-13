@@ -9,7 +9,7 @@
     169949408: "GetProfile", 1440385242: "GetWork", 2110370980: "LaunchStatuses",
     4037645376: "SaveManualPlay", 2778383118: "DeleteManualPlay",
   };
-  let firstIPC, worksPayload;
+  let firstIPC, worksPayload, profilePayload;
   window.fetch = async (url, options) => {
     let method;
     if (String(url).endsWith("/wails/runtime") && typeof options?.body === "string") {
@@ -25,6 +25,7 @@
       try {
         const value = await json();
         if (method === "ListWorks" && !worksPayload && Array.isArray(value)) worksPayload = value;
+        if (method === "GetProfile" && config?.scenario === "mutations" && response.ok) profilePayload = value;
         return value;
       } finally {
         if (response.ok) firstIPC ??= epoch();
@@ -171,8 +172,10 @@
     config = await pending;
     const works = Number(config.works);
     const images = config.fixture !== "db" && works > 0;
-    if (images) await until(() => front()?.complete && front()?.naturalWidth, "startup valid background");
-    const background = images ? epoch() : null;
+    if (images && config.fixture !== "anomalies") {
+      await until(() => front()?.complete && front()?.naturalWidth, "startup valid background");
+    }
+    const background = front()?.naturalWidth ? epoch() : null;
     await until(() => firstIPC && (!works || !q(".home-facts")?.textContent.includes("读取中")), "first IPC and home facts");
     await emit({event: "startup", script_epoch_ms: script, dom_epoch_ms: homeDOM,
       raf2_epoch_ms: homeAfterFrames, first_ipc_epoch_ms: firstIPC, background_epoch_ms: background,
@@ -276,12 +279,26 @@
       await until(() => count() === 1, "dense work lookup");
       await action("detail-open", () => q(".card-open").click(), () => q(".detail-scene h1,.detail-scene h2"));
       await action("personal-tab", () => q("#work-tab-personal").click(), () => !q("#work-panel-personal").hidden);
-      await action("history-tab", () => q("#work-tab-history").click(), () => !q("#work-panel-history").hidden && q(".history-facts"));
+      await action("history-tab", () => q("#work-tab-history").click(), () => !q("#work-panel-history").hidden && q("#work-panel-history .history-facts"));
       await emit({event: "detail-history", count: q(".history-list")?.children.length ?? 0, ...info()});
       await screenshot("history");
       if (config.scenario === "mutations") {
         const size = q(".history-list")?.children.length ?? 0;
         const row = () => all(".archive-record").find(node => node.textContent.includes("2026年1月3日"));
+        const matchesLength = minutes => {
+          const stripped = row()?.textContent.replace(/\s/g, "") ?? "";
+          return stripped.includes(minutes+"分钟") || stripped.includes(minutes*60+"秒");
+        };
+        async function verifyProfile(label, minutes) {
+          profilePayload = undefined;
+          await action(label, () => nav("个人档案"), () => {
+            const day = profilePayload?.days?.find(value => value.date === "2026-01-03");
+            return q(".profile-calendar") && profilePayload?.year === 2026 &&
+              (day?.manualMs ?? 0) === minutes*60000;
+          });
+          nav("游戏库");
+          await until(() => q(".detail-scene") && !q(".library-view").hidden, "return to manual work");
+        }
         const dateInput = ".archive-dialog input[type=date]";
         const minutes = ".archive-dialog .archive-duration label:nth-child(2) input";
         press("#work-panel-history button", "补录游玩");
@@ -289,16 +306,19 @@
         setInput(dateInput, "2026-01-03");
         setInput(minutes, "17");
         await action("manual-create", () => q(".archive-dialog button[type=submit]").click(),
-          () => row()?.textContent.includes("17 分") && q(".history-list")?.children.length === size+1);
+          () => matchesLength(17) && q(".history-list")?.children.length === size+1);
+        await verifyProfile("manual-create-profile", 17);
         row().querySelector("button:first-child").click();
         await until(() => q(".archive-dialog[open]"), "manual edit form");
         setInput(minutes, "34");
         await action("manual-edit", () => q(".archive-dialog button[type=submit]").click(),
-          () => row()?.textContent.includes("34 分"));
+          () => matchesLength(34));
+        await verifyProfile("manual-edit-profile", 34);
         row().querySelector("button:last-child").click();
         await until(() => q(".archive-dialog[open]"), "manual delete confirmation");
         await action("manual-delete", () => q(".archive-dialog button[type=submit]").click(),
           () => !row() && (q(".history-list")?.children.length ?? 0) === size);
+        await verifyProfile("manual-delete-profile", 0);
       }
       await action("detail-back", () => q(".detail-top button").click(), () => count() === 1);
       await action("detail-clear-search", () => input(""), () => count() === works);

@@ -1,0 +1,30 @@
+{
+  "fixture": "small-mixed",
+  "exit": 1,
+  "samples": [
+    {
+      "elapsed_ms": 0,
+      "files": 52,
+      "logical_bytes": 15667284,
+      "reported_allocated_bytes": 15761408
+    },
+    {
+      "elapsed_ms": 1001.9313748925924,
+      "files": 102,
+      "logical_bytes": 46612516,
+      "reported_allocated_bytes": 46800896
+    },
+    {
+      "elapsed_ms": 2007.044665981084,
+      "files": 105,
+      "logical_bytes": 61906361,
+      "reported_allocated_bytes": 62103552
+    },
+    {
+      "elapsed_ms": 2350.4962909501046,
+      "files": 105,
+      "logical_bytes": 61906361,
+      "reported_allocated_bytes": 62103552
+    }
+  ]
+}

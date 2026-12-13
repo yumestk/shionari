@@ -1,0 +1,45 @@
+goos: darwin
+goarch: arm64
+pkg: github.com/yumestk/shionari/internal/library
+cpu: Apple M5
+BenchmarkPerformanceStatisticsSQL/profile_spans-10         	       1	 326258959 ns/op	10780560 B/op	  664241 allocs/op
+BenchmarkPerformanceStatisticsSQL/profile_spans-10         	       1	 172218875 ns/op	10751256 B/op	  663780 allocs/op
+BenchmarkPerformanceStatisticsSQL/profile_spans-10         	       1	 162302750 ns/op	10751112 B/op	  663778 allocs/op
+BenchmarkPerformanceStatisticsSQL/profile_spans-10         	       1	 153326958 ns/op	10751240 B/op	  663778 allocs/op
+BenchmarkPerformanceStatisticsSQL/profile_spans-10         	       1	 149307375 ns/op	10751128 B/op	  663777 allocs/op
+BenchmarkPerformanceStatisticsSQL/profile_spans-10         	       1	 149246333 ns/op	10751240 B/op	  663778 allocs/op
+BenchmarkPerformanceStatisticsSQL/profile_spans-10         	       1	 163153083 ns/op	10751096 B/op	  663777 allocs/op
+BenchmarkPerformanceStatisticsSQL/profile_spans-10         	       1	 161571708 ns/op	10751112 B/op	  663777 allocs/op
+BenchmarkPerformanceStatisticsSQL/profile_spans-10         	       1	 155401333 ns/op	10751272 B/op	  663779 allocs/op
+BenchmarkPerformanceStatisticsSQL/profile_spans-10         	       1	 157017667 ns/op	10751096 B/op	  663777 allocs/op
+BenchmarkPerformanceStatisticsSQL/profile_manual-10        	       1	  33433333 ns/op	 3522752 B/op	  199293 allocs/op
+BenchmarkPerformanceStatisticsSQL/profile_manual-10        	       1	  33931750 ns/op	 3522752 B/op	  199293 allocs/op
+BenchmarkPerformanceStatisticsSQL/profile_manual-10        	       1	  33880916 ns/op	 3522752 B/op	  199293 allocs/op
+BenchmarkPerformanceStatisticsSQL/profile_manual-10        	       1	  33067166 ns/op	 3522864 B/op	  199294 allocs/op
+BenchmarkPerformanceStatisticsSQL/profile_manual-10        	       1	  33257000 ns/op	 3522752 B/op	  199293 allocs/op
+BenchmarkPerformanceStatisticsSQL/profile_manual-10        	       1	  33106666 ns/op	 3522976 B/op	  199295 allocs/op
+BenchmarkPerformanceStatisticsSQL/profile_manual-10        	       1	  32805625 ns/op	 3522752 B/op	  199293 allocs/op
+BenchmarkPerformanceStatisticsSQL/profile_manual-10        	       1	  33057584 ns/op	 3522752 B/op	  199293 allocs/op
+BenchmarkPerformanceStatisticsSQL/profile_manual-10        	       1	  32492250 ns/op	 3522752 B/op	  199293 allocs/op
+BenchmarkPerformanceStatisticsSQL/profile_manual-10        	       1	  32724500 ns/op	 3522736 B/op	  199293 allocs/op
+BenchmarkPerformanceStatisticsSQL/profile_recent_auto-10   	       1	  53793917 ns/op	    1736 B/op	      61 allocs/op
+BenchmarkPerformanceStatisticsSQL/profile_recent_auto-10   	       1	  55400542 ns/op	    1736 B/op	      61 allocs/op
+BenchmarkPerformanceStatisticsSQL/profile_recent_auto-10   	       1	  55858917 ns/op	    1736 B/op	      61 allocs/op
+BenchmarkPerformanceStatisticsSQL/profile_recent_auto-10   	       1	  58466375 ns/op	    1736 B/op	      61 allocs/op
+BenchmarkPerformanceStatisticsSQL/profile_recent_auto-10   	       1	  57820167 ns/op	    1736 B/op	      61 allocs/op
+BenchmarkPerformanceStatisticsSQL/profile_recent_auto-10   	       1	  56316541 ns/op	    1736 B/op	      61 allocs/op
+BenchmarkPerformanceStatisticsSQL/profile_recent_auto-10   	       1	  56246000 ns/op	    1736 B/op	      61 allocs/op
+BenchmarkPerformanceStatisticsSQL/profile_recent_auto-10   	       1	  55146417 ns/op	    1736 B/op	      61 allocs/op
+BenchmarkPerformanceStatisticsSQL/profile_recent_auto-10   	       1	  53485042 ns/op	    1736 B/op	      61 allocs/op
+BenchmarkPerformanceStatisticsSQL/profile_recent_auto-10   	       1	  56804000 ns/op	    1736 B/op	      61 allocs/op
+BenchmarkPerformanceStatisticsSQL/profile_recent_manual-10 	       1	     97500 ns/op	    1688 B/op	      62 allocs/op
+BenchmarkPerformanceStatisticsSQL/profile_recent_manual-10 	       1	     39708 ns/op	    1688 B/op	      62 allocs/op
+BenchmarkPerformanceStatisticsSQL/profile_recent_manual-10 	       1	     29208 ns/op	    1688 B/op	      62 allocs/op
+BenchmarkPerformanceStatisticsSQL/profile_recent_manual-10 	       1	     47667 ns/op	    1688 B/op	      62 allocs/op
+BenchmarkPerformanceStatisticsSQL/profile_recent_manual-10 	       1	     27250 ns/op	    1688 B/op	      62 allocs/op
+BenchmarkPerformanceStatisticsSQL/profile_recent_manual-10 	       1	     33417 ns/op	    1688 B/op	      62 allocs/op
+BenchmarkPerformanceStatisticsSQL/profile_recent_manual-10 	       1	     28834 ns/op	    1688 B/op	      62 allocs/op
+BenchmarkPerformanceStatisticsSQL/profile_recent_manual-10 	       1	     27167 ns/op	    1688 B/op	      62 allocs/op
+BenchmarkPerformanceStatisticsSQL/profile_recent_manual-10 	       1	     27125 ns/op	    1688 B/op	      62 allocs/op
+BenchmarkPerformanceStatisticsSQL/profile_recent_manual-10 	       1	     26292 ns/op	    1688 B/op	      62 allocs/op
+PASS

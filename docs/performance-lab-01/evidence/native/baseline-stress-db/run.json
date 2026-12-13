@@ -1,0 +1,65 @@
+{
+  "scenario": "full",
+  "started_epoch_ms": 1797095678874.5852,
+  "window_ms_poll": 369.60791015625,
+  "pid": 18408,
+  "exit_code": 0,
+  "stopped_by_harness": false,
+  "completed": true,
+  "fixture": {
+    "Works": 10000,
+    "Records": 100000,
+    "Mode": "db",
+    "Tier": "stress",
+    "Seed": 260113,
+    "Schema": 8,
+    "Manual": 33333,
+    "Sessions": 66667,
+    "Spans": 133334,
+    "DatabaseBytes": 56438784,
+    "ImageBytes": 0,
+    "Images": {},
+    "TotalMs": 316959360000,
+    "Integrity": "ok",
+    "ForeignKeyViolations": 0
+  },
+  "all_scenarios_passed": false,
+  "errors": [
+    {
+      "event": "scenario-error",
+      "message": "Error: no animation frame within 5s, visibility=hidden",
+      "name": "library"
+    },
+    {
+      "event": "scenario-error",
+      "message": "Error: no animation frame within 5s, visibility=hidden",
+      "name": "detail"
+    },
+    {
+      "event": "scenario-error",
+      "message": "Error: no animation frame within 5s, visibility=hidden",
+      "name": "profile"
+    }
+  ],
+  "show_fallback": false,
+  "webkit_lifetime": {
+    "new_candidate_pids": [
+      18414,
+      18415,
+      18416
+    ],
+    "gone_on_exit": [
+      18414,
+      18415,
+      18416
+    ]
+  },
+  "before_files": {
+    "files_excluding_images": 2,
+    "bytes_excluding_images": 56439095
+  },
+  "after_files": {
+    "files_excluding_images": 4,
+    "bytes_excluding_images": 56439095
+  }
+}

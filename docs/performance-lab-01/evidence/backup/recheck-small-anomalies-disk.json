@@ -1,0 +1,25 @@
+{
+  "fixture": "small-anomalies",
+  "exit": 0,
+  "samples": [
+    {
+      "elapsed_ms": 0,
+      "files": 51,
+      "logical_bytes": 10721452,
+      "reported_allocated_bytes": 10817536
+    },
+    {
+      "elapsed_ms": 286.3325000507757,
+      "files": 51,
+      "logical_bytes": 10721452,
+      "reported_allocated_bytes": 10817536
+    }
+  ],
+  "rusage": {
+    "cpu_user_s": 0.224126,
+    "cpu_system_s": 0.015934,
+    "peak_rss_bytes_darwin": 31621120,
+    "block_input_operations": 0,
+    "block_output_operations": 0
+  }
+}

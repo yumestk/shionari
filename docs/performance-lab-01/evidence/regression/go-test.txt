@@ -1,0 +1,78 @@
+# github.com/yumestk/shionari.test
+ld: warning: object file (/private/var/folders/b6/25hq0x915j5cjc46w_0k7hf40000gn/T/go-link-3598640196/go.o) was built for newer 'macOS' version (13.0) than being linked (11.0)
+ld: warning: object file (/private/var/folders/b6/25hq0x915j5cjc46w_0k7hf40000gn/T/go-link-3598640196/000027.o) was built for newer 'macOS' version (26.0) than being linked (11.0)
+ld: warning: object file (/private/var/folders/b6/25hq0x915j5cjc46w_0k7hf40000gn/T/go-link-3598640196/000028.o) was built for newer 'macOS' version (26.0) than being linked (11.0)
+ld: warning: object file (/private/var/folders/b6/25hq0x915j5cjc46w_0k7hf40000gn/T/go-link-3598640196/000029.o) was built for newer 'macOS' version (26.0) than being linked (11.0)
+ld: warning: object file (/private/var/folders/b6/25hq0x915j5cjc46w_0k7hf40000gn/T/go-link-3598640196/000030.o) was built for newer 'macOS' version (26.0) than being linked (11.0)
+ld: warning: object file (/private/var/folders/b6/25hq0x915j5cjc46w_0k7hf40000gn/T/go-link-3598640196/000031.o) was built for newer 'macOS' version (26.0) than being linked (11.0)
+ld: warning: object file (/private/var/folders/b6/25hq0x915j5cjc46w_0k7hf40000gn/T/go-link-3598640196/000032.o) was built for newer 'macOS' version (26.0) than being linked (11.0)
+ld: warning: object file (/private/var/folders/b6/25hq0x915j5cjc46w_0k7hf40000gn/T/go-link-3598640196/000033.o) was built for newer 'macOS' version (26.0) than being linked (11.0)
+ld: warning: object file (/private/var/folders/b6/25hq0x915j5cjc46w_0k7hf40000gn/T/go-link-3598640196/000034.o) was built for newer 'macOS' version (26.0) than being linked (11.0)
+ld: warning: object file (/private/var/folders/b6/25hq0x915j5cjc46w_0k7hf40000gn/T/go-link-3598640196/000035.o) was built for newer 'macOS' version (26.0) than being linked (11.0)
+ld: warning: object file (/private/var/folders/b6/25hq0x915j5cjc46w_0k7hf40000gn/T/go-link-3598640196/000036.o) was built for newer 'macOS' version (26.0) than being linked (11.0)
+ld: warning: object file (/private/var/folders/b6/25hq0x915j5cjc46w_0k7hf40000gn/T/go-link-3598640196/000037.o) was built for newer 'macOS' version (26.0) than being linked (11.0)
+ld: warning: object file (/private/var/folders/b6/25hq0x915j5cjc46w_0k7hf40000gn/T/go-link-3598640196/000038.o) was built for newer 'macOS' version (26.0) than being linked (11.0)
+ld: warning: object file (/private/var/folders/b6/25hq0x915j5cjc46w_0k7hf40000gn/T/go-link-3598640196/000039.o) was built for newer 'macOS' version (26.0) than being linked (11.0)
+ld: warning: object file (/private/var/folders/b6/25hq0x915j5cjc46w_0k7hf40000gn/T/go-link-3598640196/000040.o) was built for newer 'macOS' version (26.0) than being linked (11.0)
+ld: warning: object file (/private/var/folders/b6/25hq0x915j5cjc46w_0k7hf40000gn/T/go-link-3598640196/000041.o) was built for newer 'macOS' version (26.0) than being linked (11.0)
+ld: warning: object file (/private/var/folders/b6/25hq0x915j5cjc46w_0k7hf40000gn/T/go-link-3598640196/000042.o) was built for newer 'macOS' version (26.0) than being linked (11.0)
+ld: warning: object file (/private/var/folders/b6/25hq0x915j5cjc46w_0k7hf40000gn/T/go-link-3598640196/000043.o) was built for newer 'macOS' version (26.0) than being linked (11.0)
+ld: warning: object file (/private/var/folders/b6/25hq0x915j5cjc46w_0k7hf40000gn/T/go-link-3598640196/000044.o) was built for newer 'macOS' version (26.0) than being linked (11.0)
+2026/12/13 09:46:56 show file picker: cannot show file dialog
+2026/12/13 09:46:56 show file picker: dialog error: cancelled by user
+--- FAIL: TestImportAndAssociation (0.00s)
+panic: httptest: failed to listen on a port: listen tcp6 [::1]:0: bind: operation not permitted [recovered, repanicked]
+
+goroutine 31 [running]:
+testing.tRunner.func1.2({0x104c49810, 0x40bb99fde2c0})
+	/opt/homebrew/Cellar/go/1.27.1/libexec/src/testing/testing.go:2123 +0x1a0
+testing.tRunner.func1()
+	/opt/homebrew/Cellar/go/1.27.1/libexec/src/testing/testing.go:2126 +0x2c8
+panic({0x104c49810?, 0x40bb99fde2c0?})
+	/opt/homebrew/Cellar/go/1.27.1/libexec/src/runtime/panic.go:859 +0x120
+net/http/httptest.newLocalListener()
+	/opt/homebrew/Cellar/go/1.27.1/libexec/src/net/http/httptest/server.go:226 +0xd4
+net/http/httptest.NewUnstartedServer(...)
+	/opt/homebrew/Cellar/go/1.27.1/libexec/src/net/http/httptest/server.go:284
+net/http/httptest.NewServer({0x104cbe760, 0x40bb9a194140})
+	/opt/homebrew/Cellar/go/1.27.1/libexec/src/net/http/httptest/server.go:267 +0x28
+github.com/yumestk/shionari.TestImportAndAssociation(0x40bb9a0fb448)
+	/private/tmp/shionari-performance-lab-01/imports_test.go:78 +0x29c
+testing.tRunner(0x40bb9a0fb448, 0x104cc41e8)
+	/opt/homebrew/Cellar/go/1.27.1/libexec/src/testing/testing.go:2193 +0xc4
+created by testing.(*T).Run in goroutine 1
+	/opt/homebrew/Cellar/go/1.27.1/libexec/src/testing/testing.go:2258 +0x3b8
+FAIL	github.com/yumestk/shionari	0.989s
+?   	github.com/yumestk/shionari/cmd/perflab	[no test files]
+ok  	github.com/yumestk/shionari/internal/backup	3.471s
+ok  	github.com/yumestk/shionari/internal/exe	3.096s
+ok  	github.com/yumestk/shionari/internal/launch	2.218s
+ok  	github.com/yumestk/shionari/internal/library	0.681s
+?   	github.com/yumestk/shionari/internal/perflab	[no test files]
+ok  	github.com/yumestk/shionari/internal/storage	2.794s
+--- FAIL: TestKanaSearchAndLookup (0.00s)
+panic: httptest: failed to listen on a port: listen tcp6 [::1]:0: bind: operation not permitted [recovered, repanicked]
+
+goroutine 4 [running]:
+testing.tRunner.func1.2({0x100efb838, 0x41b3728d4750})
+	/opt/homebrew/Cellar/go/1.27.1/libexec/src/testing/testing.go:2123 +0x1a0
+testing.tRunner.func1()
+	/opt/homebrew/Cellar/go/1.27.1/libexec/src/testing/testing.go:2126 +0x2c8
+panic({0x100efb838?, 0x41b3728d4750?})
+	/opt/homebrew/Cellar/go/1.27.1/libexec/src/runtime/panic.go:859 +0x120
+net/http/httptest.newLocalListener()
+	/opt/homebrew/Cellar/go/1.27.1/libexec/src/net/http/httptest/server.go:226 +0xd4
+net/http/httptest.NewUnstartedServer(...)
+	/opt/homebrew/Cellar/go/1.27.1/libexec/src/net/http/httptest/server.go:284
+net/http/httptest.NewServer({0x100f4f2e8, 0x41b3728bce40})
+	/opt/homebrew/Cellar/go/1.27.1/libexec/src/net/http/httptest/server.go:267 +0x28
+github.com/yumestk/shionari/internal/vndb.testClient(0x41b37295c488, 0x41b3728bce40)
+	/private/tmp/shionari-performance-lab-01/internal/vndb/client_test.go:19 +0x38
+github.com/yumestk/shionari/internal/vndb.TestKanaSearchAndLookup(0x41b37295c488)
+	/private/tmp/shionari-performance-lab-01/internal/vndb/client_test.go:38 +0xe0
+testing.tRunner(0x41b37295c488, 0x100f53868)
+	/opt/homebrew/Cellar/go/1.27.1/libexec/src/testing/testing.go:2193 +0xc4
+created by testing.(*T).Run in goroutine 1
+	/opt/homebrew/Cellar/go/1.27.1/libexec/src/testing/testing.go:2258 +0x3b8
+FAIL	github.com/yumestk/shionari/internal/vndb	2.244s
+FAIL

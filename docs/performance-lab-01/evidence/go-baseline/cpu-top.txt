@@ -1,0 +1,48 @@
+File: library.test
+Type: cpu
+Time: 2026-12-13 01:06:52 CST
+Duration: 4.66s, Total samples = 3.90s (83.69%)
+Showing nodes accounting for 3.65s, 93.59% of 3.90s total
+Dropped 49 nodes (cum <= 0.02s)
+Showing top 40 nodes out of 111
+      flat  flat%   sum%        cum   cum%
+         0     0%     0%      3.73s 95.64%  testing.(*B).run1.func1
+         0     0%     0%      3.73s 95.64%  testing.(*B).runN
+         0     0%     0%      3.71s 95.13%  modernc.org/sqlite.(*conn).step
+         0     0%     0%      3.71s 95.13%  modernc.org/sqlite/lib.Xsqlite3_step
+         0     0%     0%      3.71s 95.13%  modernc.org/sqlite/lib._sqlite3Step
+     0.01s  0.26%  0.26%      3.71s 95.13%  modernc.org/sqlite/lib._sqlite3VdbeExec
+     3.64s 93.33% 93.59%      3.64s 93.33%  syscall.rawsyscalln
+         0     0% 93.59%      3.64s 93.33%  syscall.syscalln
+         0     0% 93.59%      3.61s 92.56%  syscall.syscall6
+         0     0% 93.59%      3.17s 81.28%  golang.org/x/sys/unix.Pread (inline)
+         0     0% 93.59%      3.17s 81.28%  golang.org/x/sys/unix.pread
+         0     0% 93.59%      3.17s 81.28%  modernc.org/libc.Xpread
+         0     0% 93.59%      3.17s 81.28%  modernc.org/sqlite/lib._seekAndRead
+         0     0% 93.59%      3.17s 81.28%  modernc.org/sqlite/lib._sqlite3OsRead (inline)
+         0     0% 93.59%      3.17s 81.28%  modernc.org/sqlite/lib._unixRead
+         0     0% 93.59%      2.85s 73.08%  modernc.org/sqlite/lib._getAndInitPage
+         0     0% 93.59%      2.85s 73.08%  modernc.org/sqlite/lib._getPageNormal
+         0     0% 93.59%      2.85s 73.08%  modernc.org/sqlite/lib._readDbPage
+         0     0% 93.59%      2.85s 73.08%  modernc.org/sqlite/lib._sqlite3PagerGet (inline)
+         0     0% 93.59%      2.58s 66.15%  modernc.org/sqlite/lib._moveToChild
+         0     0% 93.59%         2s 51.28%  database/sql.(*DB).queryDC
+         0     0% 93.59%         2s 51.28%  database/sql.(*DB).queryDC.func1
+         0     0% 93.59%         2s 51.28%  database/sql.ctxDriverQuery
+         0     0% 93.59%         2s 51.28%  database/sql.withLock
+         0     0% 93.59%         2s 51.28%  modernc.org/sqlite.(*conn).QueryContext
+         0     0% 93.59%         2s 51.28%  modernc.org/sqlite.(*conn).query
+         0     0% 93.59%         2s 51.28%  modernc.org/sqlite.(*stmt).query
+         0     0% 93.59%      1.92s 49.23%  github.com/yumestk/shionari/internal/library.(*Library).List
+         0     0% 93.59%      1.92s 49.23%  github.com/yumestk/shionari/internal/library.BenchmarkPerformanceLibrary.func2
+         0     0% 93.59%      1.81s 46.41%  github.com/yumestk/shionari/internal/library.(*Library).Profile
+         0     0% 93.59%      1.81s 46.41%  github.com/yumestk/shionari/internal/library.BenchmarkPerformanceLibrary.func6
+         0     0% 93.59%      1.72s 44.10%  database/sql.(*Rows).Next
+         0     0% 93.59%      1.72s 44.10%  database/sql.(*Rows).Next.func1
+         0     0% 93.59%      1.72s 44.10%  database/sql.(*Rows).nextLocked
+         0     0% 93.59%      1.72s 44.10%  modernc.org/sqlite.(*rows).Next
+         0     0% 93.59%      1.59s 40.77%  modernc.org/sqlite/lib._sqlite3BtreeTableMoveto
+         0     0% 93.59%      1.56s 40.00%  database/sql.(*DB).QueryContext
+         0     0% 93.59%      1.56s 40.00%  database/sql.(*DB).QueryContext.func1
+         0     0% 93.59%      1.56s 40.00%  database/sql.(*DB).query
+         0     0% 93.59%      1.56s 40.00%  database/sql.(*DB).retry

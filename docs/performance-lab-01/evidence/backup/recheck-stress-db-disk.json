@@ -1,0 +1,43 @@
+{
+  "fixture": "stress-db",
+  "exit": 0,
+  "samples": [
+    {
+      "elapsed_ms": 0,
+      "files": 4,
+      "logical_bytes": 56439095,
+      "reported_allocated_bytes": 56442880
+    },
+    {
+      "elapsed_ms": 1012.1583750005811,
+      "files": 6,
+      "logical_bytes": 117331815,
+      "reported_allocated_bytes": 117338112
+    },
+    {
+      "elapsed_ms": 2015.4505830723792,
+      "files": 7,
+      "logical_bytes": 171562855,
+      "reported_allocated_bytes": 171569152
+    },
+    {
+      "elapsed_ms": 3020.809750072658,
+      "files": 7,
+      "logical_bytes": 123993495,
+      "reported_allocated_bytes": 124002304
+    },
+    {
+      "elapsed_ms": 3768.8935830956325,
+      "files": 9,
+      "logical_bytes": 123993848,
+      "reported_allocated_bytes": 124010496
+    }
+  ],
+  "rusage": {
+    "cpu_user_s": 3.113136,
+    "cpu_system_s": 0.573454,
+    "peak_rss_bytes_darwin": 40566784,
+    "block_input_operations": 0,
+    "block_output_operations": 0
+  }
+}

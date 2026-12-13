@@ -1,0 +1,25 @@
+{
+  "scenario": "startup",
+  "started_epoch_ms": 1797095727025.098,
+  "window_ms_poll": 923.080078125,
+  "pid": 21356,
+  "exit_code": 0,
+  "stopped_by_harness": false,
+  "completed": true,
+  "fixture": {},
+  "all_scenarios_passed": true,
+  "errors": [],
+  "show_fallback": false,
+  "webkit_lifetime": {
+    "new_candidate_pids": [],
+    "gone_on_exit": []
+  },
+  "before_files": {
+    "files_excluding_images": 0,
+    "bytes_excluding_images": 0
+  },
+  "after_files": {
+    "files_excluding_images": 4,
+    "bytes_excluding_images": 86016
+  }
+}

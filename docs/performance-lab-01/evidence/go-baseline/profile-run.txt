@@ -1,0 +1,7 @@
+goos: darwin
+goarch: arm64
+pkg: github.com/yumestk/shionari/internal/library
+cpu: Apple M5
+BenchmarkPerformanceLibrary/List-10         	      13	 170279603 ns/op
+BenchmarkPerformanceLibrary/Profile2024-10  	       5	 460948450 ns/op
+PASS

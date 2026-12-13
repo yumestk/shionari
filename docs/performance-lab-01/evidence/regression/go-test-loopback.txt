@@ -1,0 +1,29 @@
+# github.com/yumestk/shionari.test
+ld: warning: object file (/private/var/folders/b6/25hq0x915j5cjc46w_0k7hf40000gn/T/go-link-3605337055/go.o) was built for newer 'macOS' version (13.0) than being linked (11.0)
+ld: warning: object file (/private/var/folders/b6/25hq0x915j5cjc46w_0k7hf40000gn/T/go-link-3605337055/000027.o) was built for newer 'macOS' version (26.0) than being linked (11.0)
+ld: warning: object file (/private/var/folders/b6/25hq0x915j5cjc46w_0k7hf40000gn/T/go-link-3605337055/000028.o) was built for newer 'macOS' version (26.0) than being linked (11.0)
+ld: warning: object file (/private/var/folders/b6/25hq0x915j5cjc46w_0k7hf40000gn/T/go-link-3605337055/000029.o) was built for newer 'macOS' version (26.0) than being linked (11.0)
+ld: warning: object file (/private/var/folders/b6/25hq0x915j5cjc46w_0k7hf40000gn/T/go-link-3605337055/000030.o) was built for newer 'macOS' version (26.0) than being linked (11.0)
+ld: warning: object file (/private/var/folders/b6/25hq0x915j5cjc46w_0k7hf40000gn/T/go-link-3605337055/000031.o) was built for newer 'macOS' version (26.0) than being linked (11.0)
+ld: warning: object file (/private/var/folders/b6/25hq0x915j5cjc46w_0k7hf40000gn/T/go-link-3605337055/000032.o) was built for newer 'macOS' version (26.0) than being linked (11.0)
+ld: warning: object file (/private/var/folders/b6/25hq0x915j5cjc46w_0k7hf40000gn/T/go-link-3605337055/000033.o) was built for newer 'macOS' version (26.0) than being linked (11.0)
+ld: warning: object file (/private/var/folders/b6/25hq0x915j5cjc46w_0k7hf40000gn/T/go-link-3605337055/000034.o) was built for newer 'macOS' version (26.0) than being linked (11.0)
+ld: warning: object file (/private/var/folders/b6/25hq0x915j5cjc46w_0k7hf40000gn/T/go-link-3605337055/000035.o) was built for newer 'macOS' version (26.0) than being linked (11.0)
+ld: warning: object file (/private/var/folders/b6/25hq0x915j5cjc46w_0k7hf40000gn/T/go-link-3605337055/000036.o) was built for newer 'macOS' version (26.0) than being linked (11.0)
+ld: warning: object file (/private/var/folders/b6/25hq0x915j5cjc46w_0k7hf40000gn/T/go-link-3605337055/000037.o) was built for newer 'macOS' version (26.0) than being linked (11.0)
+ld: warning: object file (/private/var/folders/b6/25hq0x915j5cjc46w_0k7hf40000gn/T/go-link-3605337055/000038.o) was built for newer 'macOS' version (26.0) than being linked (11.0)
+ld: warning: object file (/private/var/folders/b6/25hq0x915j5cjc46w_0k7hf40000gn/T/go-link-3605337055/000039.o) was built for newer 'macOS' version (26.0) than being linked (11.0)
+ld: warning: object file (/private/var/folders/b6/25hq0x915j5cjc46w_0k7hf40000gn/T/go-link-3605337055/000040.o) was built for newer 'macOS' version (26.0) than being linked (11.0)
+ld: warning: object file (/private/var/folders/b6/25hq0x915j5cjc46w_0k7hf40000gn/T/go-link-3605337055/000041.o) was built for newer 'macOS' version (26.0) than being linked (11.0)
+ld: warning: object file (/private/var/folders/b6/25hq0x915j5cjc46w_0k7hf40000gn/T/go-link-3605337055/000042.o) was built for newer 'macOS' version (26.0) than being linked (11.0)
+ld: warning: object file (/private/var/folders/b6/25hq0x915j5cjc46w_0k7hf40000gn/T/go-link-3605337055/000043.o) was built for newer 'macOS' version (26.0) than being linked (11.0)
+ld: warning: object file (/private/var/folders/b6/25hq0x915j5cjc46w_0k7hf40000gn/T/go-link-3605337055/000044.o) was built for newer 'macOS' version (26.0) than being linked (11.0)
+ok  	github.com/yumestk/shionari	1.485s
+?   	github.com/yumestk/shionari/cmd/perflab	[no test files]
+ok  	github.com/yumestk/shionari/internal/backup	4.000s
+ok  	github.com/yumestk/shionari/internal/exe	2.139s
+ok  	github.com/yumestk/shionari/internal/launch	2.833s
+ok  	github.com/yumestk/shionari/internal/library	1.343s
+?   	github.com/yumestk/shionari/internal/perflab	[no test files]
+ok  	github.com/yumestk/shionari/internal/storage	2.969s
+ok  	github.com/yumestk/shionari/internal/vndb	2.734s

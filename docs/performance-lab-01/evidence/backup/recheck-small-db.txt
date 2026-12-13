@@ -1,0 +1,20 @@
+=== RUN   TestPerformanceBackup
+    performance_test.go:64: PERF phase=open elapsed_ms=4.294
+    performance_test.go:69: PERF phase=snapshot->write-archive elapsed_ms=5.411
+    performance_test.go:69: PERF phase=write-archive->publish-backup elapsed_ms=7.215
+    performance_test.go:93: PERF phase=create elapsed_ms=30.944
+    performance_test.go:69: PERF phase=extract->validate-schema elapsed_ms=4.926
+    performance_test.go:120: PERF phase=preview-extract-validate elapsed_ms=13.413
+    performance_test.go:132: PERF archive_bytes=45514 expanded_payload_bytes=344064 compression_ratio=0.132284
+    performance_test.go:69: PERF phase=rollback-snapshot->snapshot elapsed_ms=7.425
+    performance_test.go:69: PERF phase=snapshot->write-archive elapsed_ms=5.753
+    performance_test.go:69: PERF phase=write-archive->publish-backup elapsed_ms=6.040
+    performance_test.go:69: PERF phase=publish-backup->generation-installed elapsed_ms=15.241
+    performance_test.go:69: PERF phase=generation-installed->reopen elapsed_ms=3.886
+    performance_test.go:69: PERF phase=reopen->before-commit elapsed_ms=16.023
+    performance_test.go:69: PERF phase=before-commit->after-commit elapsed_ms=3.024
+    performance_test.go:141: PERF phase=restore elapsed_ms=61.437
+    performance_test.go:165: PERF phase=reopen-and-reconcile elapsed_ms=9.142
+    performance_test.go:166: PERF restored_works=50 restored_total_ms=1553940000 resources=0
+--- PASS: TestPerformanceBackup (0.12s)
+PASS
