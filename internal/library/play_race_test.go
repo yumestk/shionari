@@ -65,6 +65,7 @@ func TestSettlementAcrossConnections(t *testing.T) {
 			if err := writer.CheckpointPlay(ctx, point); err != nil {
 				t.Fatal(err)
 			}
+
 			point.UptimeMS = 8000
 			point.Credited, point.Confirmed, point.Revision = 7000, 8000, 1
 			at := int64(8100)
@@ -86,6 +87,11 @@ func TestSettlementAcrossConnections(t *testing.T) {
 				end, late = late, end
 				want = 7000
 			}
+			runs, err := first.Launches(ctx)
+			if err != nil || len(runs) != 1 {
+				t.Fatal(runs, err)
+			}
+			run = runs[0]
 			if err := first.ReleaseObservedLaunch(ctx, run, end); err != nil {
 				t.Fatal(err)
 			}

@@ -204,7 +204,14 @@ func TestProfileSettlementListenerFiresOnlyAfterCommit(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	owner := library.PlayOwner{ID: "owner", Token: "owner", ProcessIdentity: library.ProcessIdentity{PID: 1, Created: 1}}
+	owner := library.PlayOwner{ID: "0123456789abcdef0123456789abcdef", Token: "0123456789abcdef0123456789abcdef", ProcessIdentity: library.ProcessIdentity{PID: 1, Created: 1}}
+	if storage.Phase7 {
+		if _, err := db.Exec(`INSERT INTO v9_launches(work_id,token,phase,owner_pid,owner_created,root_pid,root_created,epoch,target_pid,target_created,target_image,target_scope)
+ VALUES(?,?,'running',1,1,2,2,1,2,2,'game.exe','test')`, work.ID, owner.Token); err != nil {
+			t.Fatal(err)
+		}
+		owner.Epoch = 1
+	}
 	seedProfileSession(t, db, work.ID, owner.ID, "", now, profileSpan{now, 3210})
 	calls := 0
 	lib.SetPlaySettlementListener(func() {

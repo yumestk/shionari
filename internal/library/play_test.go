@@ -80,6 +80,11 @@ func TestPlayCheckpointAndReleaseTransactions(t *testing.T) {
 	if _, err := db.Exec(`CREATE TRIGGER release_failure BEFORE DELETE ON ` + tablePrefix + `launches BEGIN SELECT RAISE(ABORT,'release failed'); END`); err != nil {
 		t.Fatal(err)
 	}
+	runs, err := lib.Launches(ctx)
+	if err != nil || len(runs) != 1 {
+		t.Fatal(runs, err)
+	}
+	run = runs[0]
 	point.Revision++
 	point.Credited = 6000
 	point.UptimeMS = 6000
@@ -126,7 +131,7 @@ func TestPlayCheckpointAndReleaseTransactions(t *testing.T) {
 		(record.LastPlayedAtUtcMs == nil || time.UnixMilli(*record.LastPlayedAtUtcMs).UTC().Year() != 2027) {
 		t.Fatalf("incorrect cross-year span or duplicate settlement: %+v %v", record, err)
 	}
-	if err := lib.ReleaseLaunch(ctx, fresh.Token); err != nil {
+	if err := lib.ReleaseObservedLaunch(ctx, fresh, library.PlaySettlement{Reason: library.PlayJobEmpty}); err != nil {
 		t.Fatal(err)
 	}
 	if err := lib.Delete(ctx, work.ID); err != nil {

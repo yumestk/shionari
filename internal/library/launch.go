@@ -27,6 +27,7 @@ type Launch struct {
 	Stopped        bool
 	Epoch, FloorMS int64
 	Target         PlayBinding
+	SessionID      string
 }
 
 type LaunchWork struct {
@@ -124,6 +125,17 @@ func (l *Library) BlockLaunch(ctx context.Context, token string) error {
 }
 
 func (l *Library) ReleaseLaunch(ctx context.Context, token string) error {
+	if strictTiming {
+		result, err := l.db.ExecContext(ctx, "DELETE FROM v9_launches WHERE token=? AND phase IN ('starting','assigned')", token)
+		if err != nil {
+			return err
+		}
+		n, err := result.RowsAffected()
+		if err == nil && n == 0 {
+			return ErrLaunchChanged
+		}
+		return err
+	}
 	tx, err := l.db.BeginTx(ctx, nil)
 	if err != nil {
 		return err
@@ -162,7 +174,7 @@ var ErrLaunchChanged = errors.New("launch reservation changed")
 var launchColumns = func() string {
 	const columns = "CAST(work_id AS TEXT), token, phase, owner_pid, owner_created, root_pid, root_created"
 	if strictTiming {
-		return columns + ", stopped, epoch, floor_ms, target_pid, target_created, target_image, target_scope"
+		return columns + ", stopped, epoch, floor_ms, target_pid, target_created, target_image, target_scope, COALESCE((SELECT id FROM v9_play_sessions WHERE launch_token=v9_launches.token AND closed_at_utc_ms IS NULL),'')"
 	}
 	return columns
 }()
@@ -171,7 +183,7 @@ func scanLaunch(row interface{ Scan(...any) error }) (Launch, error) {
 	var run Launch
 	fields := []any{&run.WorkID, &run.Token, &run.Phase, &run.Owner.PID, &run.Owner.Created, &run.Root.PID, &run.Root.Created}
 	if strictTiming {
-		fields = append(fields, &run.Stopped, &run.Epoch, &run.FloorMS, &run.Target.PID, &run.Target.Created, &run.Target.Image, &run.Target.Scope)
+		fields = append(fields, &run.Stopped, &run.Epoch, &run.FloorMS, &run.Target.PID, &run.Target.Created, &run.Target.Image, &run.Target.Scope, &run.SessionID)
 	}
 	err := row.Scan(fields...)
 	return run, err
@@ -223,13 +235,15 @@ func (l *Library) CheckAndReleaseLaunch(ctx context.Context, workID string, chec
 
 func endAndDeleteLaunch(ctx context.Context, tx *sql.Tx, run Launch, end PlaySettlement) (bool, error) {
 	if strictTiming {
-		var epoch int64
-		err := tx.QueryRowContext(ctx, "SELECT epoch FROM v9_launches WHERE token=?", run.Token).Scan(&epoch)
-		if errors.Is(err, sql.ErrNoRows) || err == nil && epoch != run.Epoch {
+		current, err := scanLaunch(tx.QueryRowContext(ctx, "SELECT "+launchColumns+" FROM v9_launches WHERE token=?", run.Token))
+		if errors.Is(err, sql.ErrNoRows) || err == nil && (current.Epoch != run.Epoch || current.SessionID != run.SessionID) {
 			return false, ErrLaunchChanged
 		}
 		if err != nil {
 			return false, err
+		}
+		if p := end.Point; p != nil && (p.ID != current.SessionID || p.Epoch != current.Epoch || p.Token != run.Token) {
+			return false, ErrLaunchChanged
 		}
 	}
 	settled, err := finishPlay(ctx, tx, run.Token, end)

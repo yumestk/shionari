@@ -202,3 +202,47 @@ func TestPhase7HandoffAndRetarget(t *testing.T) {
 		t.Fatal(h)
 	}
 }
+
+func TestPhase7StaleAuthorityCannotSettle(t *testing.T) {
+	ctx := t.Context()
+	l := testLedger(t)
+	r := l.bind(l.reserve("running"), 31)
+	ok, err := claim(ctx, l.a, r, "first", false, 1000)
+	if !ok || err != nil {
+		t.Fatal(ok, err)
+	}
+	point := checkpoint(r, "first", 1000)
+	bad := point
+	bad.Epoch++
+	if err := l.a.CheckpointPlay(ctx, bad); !errors.Is(err, library.ErrPlayChanged) {
+		t.Fatal("wrong epoch checkpoint", err)
+	}
+	if err := l.a.CloseOwnedPlay(ctx, bad.PlayOwner, library.PlayInterrupted, nil, nil); !errors.Is(err, library.ErrPlayChanged) {
+		t.Fatal("wrong epoch close", err)
+	}
+	l.check(l.a.CheckpointPlay(ctx, point))
+	old := l.read(r.Token)
+	ok, err = claim(ctx, l.b, old, "second", true, 20000)
+	if !ok || err != nil {
+		t.Fatal(ok, err)
+	}
+	current := l.read(r.Token)
+	if err := l.a.ReleaseLaunch(ctx, old.Token); !errors.Is(err, library.ErrLaunchChanged) {
+		t.Fatal("unguarded release", err)
+	}
+	for _, stale := range []struct {
+		run  library.Launch
+		tail *library.PlayCheckpoint
+	}{{old, nil}, {old, &point}, {current, &point}} {
+		err := l.a.ReleaseObservedLaunch(ctx, stale.run, library.PlaySettlement{Reason: library.PlayJobEmpty, Point: stale.tail})
+		if !errors.Is(err, library.ErrLaunchChanged) {
+			t.Fatal("stale settlement", err)
+		}
+	}
+	h, err := l.b.PlayHistory(ctx, r.WorkID)
+	l.check(err)
+	if h.Current == nil || h.Current.ID != "second" || h.SettledMs != 5000 {
+		t.Fatal(h)
+	}
+	l.check(l.b.ReleaseObservedLaunch(ctx, current, library.PlaySettlement{Reason: library.PlayJobEmpty}))
+}

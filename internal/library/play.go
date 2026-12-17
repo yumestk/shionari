@@ -83,6 +83,8 @@ func (l *Library) SyncPlay(ctx context.Context, run Launch, candidate PlayOwner,
 	}
 	defer tx.Rollback()
 	current, err := scanLaunch(tx.QueryRowContext(ctx, "SELECT "+launchColumns+" FROM "+tablePrefix+"launches WHERE work_id=?", run.WorkID))
+	// A claim always reads the current session and checks its owner below.
+	run.SessionID = current.SessionID
 	if errors.Is(err, sql.ErrNoRows) || (err == nil && current != run) {
 		return false, nil
 	}
@@ -189,6 +191,20 @@ func (l *Library) CloseOwnedPlay(ctx context.Context, owner PlayOwner, reason st
 		return err
 	}
 	defer tx.Rollback()
+	if strictTiming {
+		var epoch int64
+		err := tx.QueryRowContext(ctx, `SELECT l.epoch FROM v9_play_sessions s JOIN v9_launches l ON l.token=s.launch_token
+ WHERE s.id=? AND s.launch_token=? AND s.closed_at_utc_ms IS NULL`, owner.ID, owner.Token).Scan(&epoch)
+		if errors.Is(err, sql.ErrNoRows) {
+			return nil
+		}
+		if err != nil {
+			return err
+		}
+		if epoch != owner.Epoch {
+			return ErrPlayChanged
+		}
+	}
 	if point != nil && point.PlayOwner == owner {
 		if _, err := savePlay(ctx, tx, *point); err != nil {
 			return err
@@ -224,8 +240,10 @@ func finishPlay(ctx context.Context, tx *sql.Tx, token string, end PlaySettlemen
 		}
 	}
 	if end.Point != nil && end.Point.Token == token && end.Reason == PlayJobEmpty {
-		if _, err := savePlay(ctx, tx, *end.Point); err != nil {
+		if ok, err := savePlay(ctx, tx, *end.Point); err != nil {
 			return false, err
+		} else if strictTiming && !ok {
+			return false, ErrLaunchChanged
 		}
 	}
 	result, err := tx.ExecContext(ctx, `UPDATE `+tablePrefix+`play_sessions SET closed_at_utc_ms=max(COALESCE(?,last_confirmed_at_utc_ms),last_confirmed_at_utc_ms),end_reason=?
