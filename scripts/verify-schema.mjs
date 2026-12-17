@@ -42,6 +42,16 @@ for (const mode of ["lf", "crlf", "mixed"]) {
     });
     if (result.error) throw result.error;
     const pending = new Set(tests);
+    for (const history of ["v7-lf", "v7-crlf", "v8-lf", "v8-crlf"]) {
+      for (const step of ["import", "create", "rollback"]) {
+        pending.add(`TestHistoricalSchemaLineEndings/${history}/${step}`);
+      }
+    }
+    pending.add("TestLeaseAndRestoreCrashInSeparateProcesses/forced-exit-after-commit-from-v7");
+    for (const change of ["changed_check", "changed_index", "extra_trigger", "future_schema"]) {
+      pending.add(`TestRejectInvalidArchivesBeforeInstallation/${change}`);
+    }
+    pending.add("TestSchemaSQLLineEndings/literal");
     for (const line of result.stdout.trim().split("\n")) {
       if (!line) continue;
       const event = JSON.parse(line);
