@@ -127,3 +127,20 @@ for (const view of ["detail", "edit", "associate"]) {
     await expect(page.getByText("潮鳴り", { exact: true })).toHaveCount(0);
   });
 }
+
+test("a pending list cannot overwrite a newer work detail", async ({ page }) => {
+  await button(page, "个人档案").click();
+  await page.evaluate(() => { window.catalog.holdNextRead = true; return window.catalog.commit(); });
+  await page.waitForFunction(() => window.catalog.held);
+  await page.evaluate(() => {
+    window.catalog.works[0] = { ...window.catalog.works[0], title: "新标题" };
+  });
+  await button(page, "首页").click();
+  await page.getByRole("option", { name: "新标题" }).click();
+  await button(page, "查看作品详情").click();
+  const refreshed = page.getByRole("heading", { name: "新标题" });
+  await expect(button(page, "编辑作品")).toBeVisible();
+  await expect(refreshed).toBeVisible();
+  await page.evaluate(() => window.catalog.release());
+  await expect(refreshed).toBeVisible();
+});
