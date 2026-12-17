@@ -1,0 +1,5 @@
+{"step": "scene-final", "delay": 0, "manager": 26776, "game": 21936, "game_times": [134419927396549170, 134419927465552393], "game_ms": 6900, "ledger": [[26776, 1797519139915, 1797519146253, "job_empty", 6337]], "delta_ms": -563}
+{"step": "assistant-only", "delay": 6.5, "manager": 19172, "leaf": 29532, "root_exit": 134419927588314596, "active": true, "ledger": [[19172, 1797519151587, 1797519162433, null, 10845]]}
+{"step": "scene-final", "delay": 6.5, "manager": 19172, "game": 24072, "game_times": [134419927514324466, 134419927588314596], "game_ms": 7399, "ledger": [[19172, 1797519151587, 1797519165033, "job_empty", 13446]], "delta_ms": 6047}
+{"step": "assistant-only", "delay": 11.5, "manager": 36420, "leaf": 24660, "root_exit": 134419927779068433, "active": true, "ledger": [[36420, 1797519170697, 1797519186705, null, 16008]]}
+{"step": "scene-final", "delay": 11.5, "manager": 36420, "game": 3452, "game_times": [134419927705152481, 134419927779068433], "game_ms": 7392, "ledger": [[36420, 1797519170697, 1797519189306, "job_empty", 18608]], "delta_ms": 11216}

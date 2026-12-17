@@ -1,0 +1,4 @@
+duplicate ['overcount', 'normal settlement']
+drop ['normal settlement']
+restart ['unsettled or changed on restart']
+orphan ['normal settlement']

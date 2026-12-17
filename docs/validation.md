@@ -1,5 +1,17 @@
 # Windows 验收交接
 
+## Release Integration QA 02 · Windows x64 · 2026-12-17
+
+**不建议发布。** 验收基线 `a86af2b5a35b53c78a37477fff0c2550d1fe297b`，独立分支 `codex/windows-release-qa-1217`。开发端请先处理 W1，再确认 W2 和 W3 的计时边界。[判断及证据](qa/windows-release-1217/README.md) · [复现和复验方法](qa/windows-release-1217/reproduce.md)
+
+| 编号 | 交给 macOS 开发端的复现与验收条件 |
+| --- | --- |
+| W1 · 阻断 | LF 生成的历史 v7 和 v8 均可用 CRLF 构建打开，随后创建备份失败。当前库异源时，合法 ZIP 预检成功仍无法通过恢复前回退阶段。反向也复现。请运行 [schema_eol.py](qa/windows-release-1217/schema_eol.py)，并复核已生成的两类数据库及混合迁移库。避免放宽对真正异常 Schema 的拒绝。 |
+| W2 · 高 | 单实例正常关闭或强退后，重开时 x86 后代仍在，原具名 Job 无法打开，接下来 11 秒新增 0。历史检查点未重复。第二实例提前观察则可接续。[生产脚本](qa/windows-release-1217/native.py) |
+| W3 · 高 | 游戏本体 7,392 ms，助手继续 11.5 秒，生产版计入 18,608 ms。现设计统计整个 Job。请保留启动器先退的正例，用[助手反例](qa/windows-release-1217/scene.c)复核产品定义。 |
+
+同构建 v8 归档恢复、占用保护、回退、档案与卸载保留历史的受测路径通过。私有桌面未验证系统 IME、跨屏和前台体验。没有本轮授权的真实游戏样本。未经验证的场景不继承前次结论。未修改业务源码、开发端交接或 ADR。
+
 ## Phase 0.5 实机验收
 
 验收日期为 2026-11-29。目标机为 Windows 11 家庭中文版 x64，25H2，OS Build 26200.9974。系统级 EdgeUpdate 注册的 WebView2 Runtime 版本为 158.0.4370.45。Job Object 在普通用户 PowerShell 中完成复测。桌面交互使用普通用户会话。受限 PowerShell 的失败单独记录。交互返回值通过 Computer Use 可访问性树取得。

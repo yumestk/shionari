@@ -1,0 +1,21 @@
+{"step": "scene", "identity": [38148, 134419915369580213, 134419915437219304], "real_ms": 6764, "windows": [[["QA scene A"], 290, 1], [[], 2895, 1], [["QA scene B"], 4204, 1]], "exit": 0, "credit_at_exit": 5579}
+{"step": "scene-settled", "ledger": [[32224, 1797517937064, 1797517943294, "job_empty", 6230]], "over_ms": -534}
+{"step": "scene-tail", "identity": [21804, 134419915449337690, 134419915521889110], "real_ms": 7255, "windows": [[["QA scene A"], 248, 1], [[], 2849, 1], [["QA scene B"], 4062, 1], [[], 6759, 1]], "exit": 0, "credit_at_exit": 5028}
+{"step": "assistant-only", "pid": 36084, "job_member": true, "root_dead": true, "session": [[4136, 1797517945013, 1797517955242, null, 10228]], "running": true}
+{"step": "scene-tail-settled", "ledger": [[4136, 1797517945013, 1797517958492, "job_empty", 13478]], "over_ms": 6223}
+{"step": "normal-checkpoint", "root": [7484, 134419915604246050], "leaf": [23960, 134419915605442304], "arch": "386", "job_member": true, "session": [[14956, 1797517960533, 1797517966117, null, 5583]], "elapsed_ms": 5886}
+{"step": "normal-closed", "leaf_alive": false, "launches": 0, "ledger": [[14956, 1797517960533, 1797517966117, "job_empty", 5583]]}
+{"step": "normal-final", "ledger": [[14956, 1797517960533, 1797517966117, "job_empty", 5583]], "leaf_exit": 134419915662074498, "leaf_ms": 5663, "uncredited_ms": 80, "stable_restarts": 2}
+{"step": "crash-checkpoint", "root": [36788, 134419916465093690], "leaf": [10828, 134419916466284939], "arch": "386", "job_member": true, "session": [[15748, 1797518046625, 1797518052208, null, 5582]], "elapsed_ms": 5873}
+{"step": "crash-closed", "leaf_alive": true, "launches": 1, "ledger": [[15748, 1797518046625, 1797518052208, null, 5582]]}
+{"step": "crash-after-reopen", "job_error": 2, "production_pid": 35680, "leaf_still_alive": true, "elapsed_ms": 11004, "ledger": [[15748, 1797518046625, 1797518052208, "interrupted", 5582]]}
+{"step": "crash-confirmed", "ledger": [[15748, 1797518046625, 1797518052208, "interrupted", 5582]], "launches": 0}
+{"step": "crash-final", "ledger": [[15748, 1797518046625, 1797518052208, "interrupted", 5582]], "leaf_exit": 134419916662415533, "leaf_ms": 19613, "uncredited_ms": 14031, "stable_restarts": 2}
+{"step": "close-checkpoint", "root": [29764, 134419916701516228], "leaf": [30204, 134419916702704821], "arch": "386", "job_member": true, "session": [[27924, 1797518070269, 1797518075346, null, 5077]], "elapsed_ms": 5381}
+{"step": "close-closed", "leaf_alive": true, "launches": 1, "ledger": [[27924, 1797518070269, 1797518076899, "manager_closed", 6630]]}
+{"step": "close-after-reopen", "job_error": 2, "production_pid": 35908, "leaf_still_alive": true, "elapsed_ms": 11004, "ledger": [[27924, 1797518070269, 1797518076899, "manager_closed", 6630]]}
+{"step": "close-confirmed", "ledger": [[27924, 1797518070269, 1797518076899, "manager_closed", 6630]], "launches": 0}
+{"step": "close-final", "ledger": [[27924, 1797518070269, 1797518076899, "manager_closed", 6630]], "leaf_exit": 134419916892354857, "leaf_ms": 18965, "uncredited_ms": 12335, "stable_restarts": 2}
+{"step": "scene-tail", "identity": [32484, 134419916929632110, 134419917002429677], "real_ms": 7280, "windows": [[["QA scene A"], 249, 1], [[], 2852, 1], [["QA scene B"], 4065, 1], [[], 6775, 1]], "exit": 0, "credit_at_exit": 5206}
+{"step": "assistant-only", "pid": 34844, "job_member": true, "root_dead": true, "session": [[29736, 1797518093041, 1797518108647, null, 15606]], "running": true}
+{"step": "scene-tail-settled", "ledger": [[29736, 1797518093041, 1797518111246, "job_empty", 18205]], "over_ms": 10925}

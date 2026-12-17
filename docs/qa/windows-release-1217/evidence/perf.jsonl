@@ -1,0 +1,16 @@
+{"step": "host", "cpus": 16, "load": 25.5}
+{"step": "sample", "n": 50, "m": 500, "run": 1, "home_ms": 471, "grid_ms": 119, "sort_ms": 8, "profile_ms": 31, "loaded_images": 23, "counts": ["50 部", "0 部", "8 小时 20 分", "50 天"]}
+{"step": "sample", "n": 500, "m": 5000, "run": 1, "home_ms": 580, "grid_ms": 129, "sort_ms": 60, "profile_ms": 55, "loaded_images": 22, "counts": ["500 部", "0 部", "83 小时 20 分", "300 天"]}
+{"step": "sample", "n": 2000, "m": 50000, "run": 1, "home_ms": 688, "grid_ms": 373, "sort_ms": 196, "profile_ms": 121, "loaded_images": 21, "counts": ["2000 部", "0 部", "833 小时 20 分", "300 天"]}
+{"step": "sample", "n": 2000, "m": 50000, "run": 2, "home_ms": 570, "grid_ms": 444, "sort_ms": 200, "profile_ms": 125, "loaded_images": 32, "counts": ["2000 部", "0 部", "833 小时 20 分", "300 天"]}
+{"step": "sample", "n": 500, "m": 5000, "run": 2, "home_ms": 597, "grid_ms": 149, "sort_ms": 53, "profile_ms": 60, "loaded_images": 22, "counts": ["500 部", "0 部", "83 小时 20 分", "300 天"]}
+{"step": "sample", "n": 50, "m": 500, "run": 2, "home_ms": 571, "grid_ms": 34, "sort_ms": 17, "profile_ms": 42, "loaded_images": 5, "counts": ["50 部", "0 部", "8 小时 20 分", "50 天"]}
+{"step": "sample", "n": 50, "m": 500, "run": 3, "home_ms": 598, "grid_ms": 47, "sort_ms": 8, "profile_ms": 33, "loaded_images": 23, "counts": ["50 部", "0 部", "8 小时 20 分", "50 天"]}
+{"step": "sample", "n": 500, "m": 5000, "run": 3, "home_ms": 570, "grid_ms": 117, "sort_ms": 48, "profile_ms": 57, "loaded_images": 22, "counts": ["500 部", "0 部", "83 小时 20 分", "300 天"]}
+{"step": "sample", "n": 2000, "m": 50000, "run": 3, "home_ms": 669, "grid_ms": 355, "sort_ms": 212, "profile_ms": 117, "loaded_images": 21, "counts": ["2000 部", "0 部", "833 小时 20 分", "300 天"]}
+{"step": "sample", "n": 2000, "m": 50000, "run": 4, "home_ms": 659, "grid_ms": 356, "sort_ms": 197, "profile_ms": 114, "loaded_images": 22, "counts": ["2000 部", "0 部", "833 小时 20 分", "300 天"]}
+{"step": "sample", "n": 500, "m": 5000, "run": 4, "home_ms": 557, "grid_ms": 113, "sort_ms": 63, "profile_ms": 63, "loaded_images": 22, "counts": ["500 部", "0 部", "83 小时 20 分", "300 天"]}
+{"step": "sample", "n": 50, "m": 500, "run": 4, "home_ms": 570, "grid_ms": 43, "sort_ms": 9, "profile_ms": 37, "loaded_images": 23, "counts": ["50 部", "0 部", "8 小时 20 分", "50 天"]}
+{"step": "sample", "n": 50, "m": 500, "run": 5, "home_ms": 537, "grid_ms": 34, "sort_ms": 14, "profile_ms": 35, "loaded_images": 5, "counts": ["50 部", "0 部", "8 小时 20 分", "50 天"]}
+{"step": "sample", "n": 500, "m": 5000, "run": 5, "home_ms": 563, "grid_ms": 118, "sort_ms": 49, "profile_ms": 55, "loaded_images": 22, "counts": ["500 部", "0 部", "83 小时 20 分", "300 天"]}
+{"step": "sample", "n": 2000, "m": 50000, "run": 5, "home_ms": 667, "grid_ms": 364, "sort_ms": 198, "profile_ms": 128, "loaded_images": 21, "counts": ["2000 部", "0 部", "833 小时 20 分", "300 天"]}

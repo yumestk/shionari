@@ -1,0 +1,3 @@
+{"step": "schema", "mismatches": ["works", "launch_configs", "launches", "play_sessions", "play_spans", "appearance_preferences", "launches_require_play_settlement", "manual_play_records"], "after_CRLF_to_LF": 0, "objects": 16}
+{"step": "lf-db-crlf-zip", "preview_ok": true, "error": "恢复未提交，当前库仍保留。备份数据库的表、索引或约束与 Shionari 不一致。", "pointer": false, "works_unchanged": true}
+{"step": "crlf-db-lf-zip", "preview_ok": true, "error": "恢复未提交，当前库仍保留。备份数据库的表、索引或约束与 Shionari 不一致。", "pointer": false, "works_unchanged": true}

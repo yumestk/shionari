@@ -1,0 +1,7 @@
+{"step": "two", "owner": 28808, "observer": 35172, "leaf": 30744, "ledger": [[28808, 1797518472613, 1797518477942, null, 5328]], "home": "Shionari\n首页\n游戏库\n个人档案\n设置\n秋天\n◷ 累计游玩\n0 分钟\n最近游玩\n暂无记录\n查看作品详情\n\n游戏运行中\n\n无封面"}
+{"step": "handoff", "leaf": 30744, "ledger": [[28808, 1797518472613, 1797518478716, "manager_closed", 6102], [35172, 1797518479333, 1797518479333, null, 0]], "same_job": true}
+{"step": "busy", "result": "操作未完成\n\n仍有启动占位、活动游戏或待恢复会话。请关闭游戏并处理跟踪状态后重试。\n\n关闭提示", "alive": true}
+{"step": "finished", "leaf_ms": 12839, "ledger": [[28808, 1797518472613, 1797518478716, "manager_closed", 6102], [35172, 1797518479333, 1797518485183, "job_empty", 5850]], "credit": 11952, "delta": -887}
+{"step": "uninstalled", "ui": "Shionari\n首页\n游戏库\n个人档案\n设置\n\n‹ 返回游戏库\n编辑作品\n无封面\n秋天\n继续故事启动路径失效\n\nEXE 不存在或无法读取。请选择可访问的本地文件。\n\n未游玩\n收藏\n累计游玩 不足 1 分钟\n作品简介\n个人档案\n游玩记录\n\n暂无简介。\n\n", "ledger": [[28808, 1797518472613, 1797518478716, "manager_closed", 6102], [35172, 1797518479333, 1797518485183, "job_empty", 5850]]}
+{"step": "detached", "home": "Shionari\n首页\n游戏库\n个人档案\n设置\n秋天\n◷ 累计游玩\n不足 1 分钟\n最近游玩\n今天 22:41\n查看作品详情\n\n未配置启动路径\n\n无封面", "ledger": [[28808, 1797518472613, 1797518478716, "manager_closed", 6102], [35172, 1797518479333, 1797518485183, "job_empty", 5850]], "save_unchanged": true}
+{"step": "deleted", "works": 0, "spans": 0, "external_files_unchanged": true}

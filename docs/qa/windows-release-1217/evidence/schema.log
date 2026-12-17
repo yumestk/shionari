@@ -1,0 +1,5 @@
+HEAD a86af2b5a35b53c78a37477fff0c2550d1fe297b
+{"eol": "lf", "sql_sha256": "f327c1776696fe4682f8636a3ff25ba4c68e8cd7ac8f217d17ebf2b1e0e14809", "tests": {"TestRealPhase6BV7BackupMigration": "pass", "TestV8BackupRoundTripsAllPersonalData": "pass", "TestRejectInvalidArchivesBeforeInstallation": "pass", "TestLeaseAndRestoreCrashInSeparateProcesses": "pass"}, "failed_or_skipped": [], "exit": 0}
+personal_test.go:50: 备份数据库的表、索引或约束与 Shionari 不一致。
+store_test.go:629: child did not reach after-commit: "-" <nil>
+{"eol": "crlf", "sql_sha256": "05a28fb7a1c53ea5b134f2ee29dbc14359bef3180ac18bb57524560e1270409e", "tests": {"TestRealPhase6BV7BackupMigration": "fail", "TestV8BackupRoundTripsAllPersonalData": "pass", "TestRejectInvalidArchivesBeforeInstallation": "pass", "TestLeaseAndRestoreCrashInSeparateProcesses": "fail"}, "failed_or_skipped": ["TestRealPhase6BV7BackupMigration", "TestLeaseAndRestoreCrashInSeparateProcesses/forced-exit-after-commit-from-v7", "TestLeaseAndRestoreCrashInSeparateProcesses"], "exit": 1}

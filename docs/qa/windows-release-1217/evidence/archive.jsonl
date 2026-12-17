@@ -1,0 +1,16 @@
+{"step": "profile", "sql": [[["青色档案", 83, "2024-02", 144000000, "completed"]], [["2026-03-10", 7200000], ["2026-03-10", 3600000]], [["ok"]], []], "ui": ["1 部", "1 部", "43 小时 0 分", "1 天"], "scale": 1.25}
+{"step": "cancel", "key": "创建备份", "focus": "创建备份"}
+{"step": "cancel", "key": "从备份恢复", "focus": "从备份恢复"}
+{"step": "zip", "digest": "c7c7c227cb39d491532ee1b14ffdae05f8d2b6f204500584e14ba553ec49e2a5", "entries": ["database/shionari.sqlite", "covers/97ad072de4f4d6fe859bfa6b2ee48c25-b0a8b99f0500d8455cde53e4b1b37d9f7f90518d2c0c8aeaf42a0abef65b5b12.png", "manifest.json"], "rows": [["青色档案", 83, "2024-02", 144000000]]}
+{"step": "system-confirm", "title": "确认另存为"}
+{"step": "controls", "tags": [[4326558, 0, "是(&Y)"], [1641850, 0, "否(&N)"]]}
+{"step": "no-share", "result": "操作未完成\n\n无法创建备份。Access is denied.\n\n关闭提示", "preserved": true}
+{"step": "system-confirm", "title": "确认另存为"}
+{"step": "controls", "tags": [[2428764, 0, "是(&Y)"], [2494296, 0, "否(&N)"]]}
+{"step": "zip", "digest": "88f1a7135bfd911140ce15b2032cd84dc90e2a4559951c9abaf3d6de6b31edb2", "entries": ["database/shionari.sqlite", "covers/97ad072de4f4d6fe859bfa6b2ee48c25-b0a8b99f0500d8455cde53e4b1b37d9f7f90518d2c0c8aeaf42a0abef65b5b12.png", "manifest.json"], "rows": [["青色档案", 83, "2024-02", 144000000]]}
+{"step": "bad-zip", "result": "操作未完成\n\n备份未通过预检。ZIP 文件大小超出范围。\n\n关闭提示"}
+{"step": "second-process", "result": "操作未完成\n\n数据目录正在被另一 Shionari 实例使用，请关闭其他实例后重试。\n\n关闭提示"}
+{"step": "zip", "digest": "72d3da470094cd60a2883ce64453272bb0bbbeb0793c5e53022879b51239b70d", "entries": ["database/shionari.sqlite", "covers/97ad072de4f4d6fe859bfa6b2ee48c25-b0a8b99f0500d8455cde53e4b1b37d9f7f90518d2c0c8aeaf42a0abef65b5b12.png", "manifest.json"], "rows": [["青色档案", 83, "2024-02", 144000000], ["回退哨兵", null, null, null]]}
+{"step": "restored", "restart": 1, "sql": [[["青色档案", 83, "2024-02", 144000000, "completed"]], [["2026-03-10", 7200000], ["2026-03-10", 3600000]], [["ok"]], []], "cover": "b0a8b99f0500d8455cde53e4b1b37d9f7f90518d2c0c8aeaf42a0abef65b5b12"}
+{"step": "restored", "restart": 2, "sql": [[["青色档案", 83, "2024-02", 144000000, "completed"]], [["2026-03-10", 7200000], ["2026-03-10", 3600000]], [["ok"]], []], "cover": "b0a8b99f0500d8455cde53e4b1b37d9f7f90518d2c0c8aeaf42a0abef65b5b12"}
+{"step": "rollback-restored", "sql": [[["青色档案", 83, "2024-02", 144000000, "completed"], ["回退哨兵", null, null, null, "unplayed"]], [["2026-03-10", 7200000], ["2026-03-10", 3600000]], [["ok"]], []]}

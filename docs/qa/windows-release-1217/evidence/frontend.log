@@ -1,0 +1,33 @@
+
+> shionari-frontend@0.0.0 test
+> node --test tests/*.test.ts
+
+✔ live visual parameters preserve the Phase 5 baseline and cap HD blur (4.3498ms)
+✔ flush batches a drag, serializes new changes behind an older IPC, and waits for the last write (5.2221ms)
+✔ a failed commit stays unsaved, can be retried, and reset writes the defaults (0.5896ms)
+✔ uses a valid HD background, otherwise falls back to the cover and then gradient (3.2426ms)
+✔ a superseded background read cannot publish or request its cover fallback (0.2766ms)
+✔ filters by progress or independent favorite, combines normalized title search (3.2572ms)
+✔ stable recent order uses exact string IDs and name order uses numeric collation (1.0839ms)
+✔ recent play uses settled history and stable ties for unplayed works (0.8309ms)
+✔ homepage uses played works first, fills with newest works, deduplicates IDs and caps at ten (0.2935ms)
+✔ out-of-order search and detail responses cannot replace the latest result (0.871ms)
+✔ only a ready idle work can start, active and interrupted locks override path changes (1.7676ms)
+✔ cancel and Escape preserve the reservation, explicit confirmation keeps the reviewed snapshot (3.1053ms)
+✔ optional ratings preserve zero and require at most a tenth (0.8243ms)
+✔ civil precision and duration input preserve unknown values (0.282ms)
+✔ rating order keeps zero ahead of unrated and ties stable (1.0305ms)
+✔ recent order honors manual dates and gives same-day automatic time priority (1.012ms)
+✔ summary time omits seconds and keeps positive sub-minute values visible (0.7897ms)
+✔ recent play formats the local date across midnight, DST and the year boundary (64.8989ms)
+✔ heat levels are fixed at the specified millisecond boundaries (2.135ms)
+✔ Monday-first calendar covers every day and positions each month from its actual dates (4.9765ms)
+✔ keyboard moves along columns and rows without entering year padding (0.6017ms)
+ℹ tests 21
+ℹ suites 0
+ℹ pass 21
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 706.3701

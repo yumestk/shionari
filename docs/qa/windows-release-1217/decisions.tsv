@@ -1,0 +1,15 @@
+ts	phase	decision	why	evidence	result
+2026-12-17T22:18:00+08:00	base	固定独立验收分支	排除主线漂移	a86af2b5a35b53c78a37477fff0c2550d1fe297b	基线已核对
+2026-12-17T22:26:40+08:00	build	排除直接嵌入 XML 的替代构建	Windows 拒绝三段版本号	Wails v3.1.0 internal/commands/syso.go	按 GenerateSyso 生成后可启动
+2026-12-17T22:28:20+08:00	control	仅在临时 Wails 副本启用观测	默认加载器清空环境参数	Wails v3.1.0 internal/webview2/webviewloader/env_create.go	生产版独立复核数据库及重启
+2026-12-17T22:31:23+08:00	restore	只替换临时副本中八份 SQL 的换行符	排除 ZIP 本身损坏	evidence/legacy.jsonl	同一输入仅 LF 通过
+2026-12-17T22:32:44+08:00	process	比较同一游戏有无助手	分开观察 Job 和游戏本身	evidence/life.jsonl	助手退出前持续计时
+2026-12-17T22:34:57+08:00	recovery	去掉外部 Job 观察句柄再重开	观察者本身可能延长具名对象寿命	evidence/life.jsonl	正常关窗与强退均丢失名称
+2026-12-17T22:36:00+08:00	scale	用标题顺序与总时长核对导航	避免将空列表和错误页计入性能	evidence/perf.jsonl	三档各五次
+2026-12-17T22:37:55+08:00	backup	在系统另存为确认之后再占用旧 ZIP	区分系统对话框和应用提交	evidence/archive.jsonl	占用拒绝且原哈希保留
+2026-12-17T22:40:48+08:00	restore	分别用与构建匹配的 ZIP 替换异源库	检查回退阶段是否独立受阻	evidence/cross.jsonl	双向拒绝提交
+2026-12-17T22:41:30+08:00	process	双实例保留句柄后退出计时所有者	排除所有重开都不能接续的推断	evidence/multi.jsonl	计时接续且不重叠
+2026-12-17T22:44:41+08:00	production	用系统 UI Automation 直接启动合成树	排除 WebView2 观测参数改变生命周期	evidence/native.jsonl	单实例重开后仍不续计
+2026-12-17T22:51:28+08:00	layout	限制为私有桌面的 WebView2 输入	没有系统输入法及前台授权	evidence/layout.jsonl	系统 IME 未验证
+2026-12-17T22:52:54+08:00	control	刻意破坏四类记录	排除判据始终通过	evidence/oracle.log	四类均报警
+2026-12-17T22:53:17+08:00	production	更换助手延迟并复核生产 EXE	区分退出采样误差与持续多计	evidence/scene.jsonl	多计随延迟增加
