@@ -1,0 +1,13 @@
+ts	phase	decision	why	evidence	result
+2026-12-17T23:35:47+08:00	plan	按窗口、归属、资格分组，保留反例	全 Job 正常结算不足以证明游玩时间正确	plan.md	使用私有桌面和合成程序
+2026-12-17T23:38:31+08:00	window	用实际 WM_CLOSE 比较退出与隐藏	区分窗口和服务寿命	evidence/pilot.jsonl#L1-L2	隐藏跨过检查点
+2026-12-17T23:39:46+08:00	job	只改变跨崩溃 Job 查询句柄的存续	观察程序本身可能改变结果	evidence/pilot.jsonl#L3-L4	重开错误 2 对 0
+2026-12-17T23:41:38+08:00	pin	测试已指定实例的新会话	缺少名称时仍有进程证据	evidence/pilot.jsonl#L5	新段 5202 ms，保留占位
+2026-12-17T23:44:18+08:00	relay	在新进程出生前终止宿主	检验凭证能否继承	evidence/pilot.jsonl#L6-L7	旧实例凭证失效
+2026-12-17T23:46:39+08:00	harness	显式检查建表就绪	读取早于迁移完成	reproduce.md#异常与复核边界	消除 no such table 的工具错误
+2026-12-17T23:47:08+08:00	roles	保留尾段损失并拆分观察顺序	第二目标 7470 ms 只留下 5203 ms	reproduce.md#异常与复核边界	拒绝无协调的分离写入
+2026-12-17T23:49:46+08:00	order	固定结算先后且不放宽预算	检验是否只是随机调度	evidence/order-pilot.jsonl#L2-L3	7154 与 5206 ms
+2026-12-17T23:54:09+08:00	review	增加同路径外部实例和离线变异检查	排除同路径认领与无效验证	evidence/replay.jsonl#L7	拒绝同路径外部实例
+2026-12-17T23:55:41+08:00	direct	加入首次检查点前崩溃与二次恢复	现有根身份可能足够	evidence/replay.jsonl#L2	0、5203、5202 ms
+2026-12-17T23:58:09+08:00	replay	从空输出目录构建并重跑完整矩阵	排除单次实验偶然成功	evidence/replay.jsonl	完整重放成功，保留抢先结算的负例
+2026-12-17T23:59:44+08:00	audit	对入库证据重新计算并变异	检查补记、重复和区间错位	../../../spikes/windows-lifecycle/verify.py	三项变异均被拒绝

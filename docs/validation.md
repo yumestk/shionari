@@ -1,5 +1,13 @@
 # Windows 验收交接
 
+## W2 / W3 专项研究 · Windows x64 · 2026-12-17
+
+承接 `4de09eb`，独立研究分支 `codex/windows-lifecycle-research-w2-w3`。仅研究，没有修复生产版或调整 ADR。W1 仍由 macOS 开发端处理。[判断与待决](qa/windows-lifecycle/README.md) · [平台与源码边界](qa/windows-lifecycle/mechanisms.md) · [复核步骤](qa/windows-lifecycle/reproduce.md) · [原始证据](qa/windows-lifecycle/evidence/replay.jsonl)
+
+- W2 建议区分关窗隐藏与明确退出。已确认直启根或已登记子进程在原 Job 缺名时可从新采样点续计。缺名不能自动清占位。崩溃后才出生的后代需要额外成员证据。第二实例可接手，须明确显式退出作用域。
+- W3 建议独立判断启动占位和计时资格。相同进程与窗口序列可分别表示游戏转助手、启动器转游戏。无可信角色时需要产品决定确认方式。保留原 Job 的零成员判断和唯一写权，避免其他观察者先关闭会话丢掉尾段。
+- 交接复核可从仓库根目录运行 `python3 -B spikes/windows-lifecycle/verify.py`。合成实验仍需正式产品与授权样本验收，不能作为发布放行依据。
+
 ## Release Integration QA 02 · Windows x64 · 2026-12-17
 
 **不建议发布。** 验收基线 `a86af2b5a35b53c78a37477fff0c2550d1fe297b`，独立分支 `codex/windows-release-qa-1217`。开发端请先处理 W1，再确认 W2 和 W3 的计时边界。[判断及证据](qa/windows-release-1217/README.md) · [复现和复验方法](qa/windows-release-1217/reproduce.md)
