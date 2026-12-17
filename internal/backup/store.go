@@ -99,8 +99,7 @@ func ActiveDirectory(ctx context.Context, root string) (string, error) {
 	}
 	dir := filepath.Join(root, generations, name)
 	for _, path := range []string{filepath.Dir(dir), dir} {
-		info, err := os.Lstat(path)
-		if err != nil || !info.IsDir() {
+		if err := plainDirectory(path); err != nil {
 			return "", errors.New("活动库目录缺失或不可用。请检查回退备份。")
 		}
 	}
@@ -217,12 +216,8 @@ func (s Store) folder(name string) (string, error) {
 	if err := os.Mkdir(path, 0700); err != nil && !errors.Is(err, os.ErrExist) {
 		return "", err
 	}
-	info, err := os.Lstat(path)
-	if err != nil {
+	if err := plainDirectory(path); err != nil {
 		return "", err
-	}
-	if !info.IsDir() {
-		return "", errors.New("备份工作目录无效。")
 	}
 	if err := syncDir(s.Root); err != nil {
 		return "", err
@@ -275,6 +270,11 @@ func (s Store) snapshot(ctx context.Context, guard *sql.Tx, dst Destination, ove
 }
 
 func (s Store) snapshotVersion(ctx context.Context, guard *sql.Tx, dst Destination, overwrite bool, version int) (Result, error) {
+	source := filepath.Join(s.Active, DatabaseName)
+	original, err := databaseFiles(source, false)
+	if err != nil {
+		return Result{}, err
+	}
 	if err := dst.verify(overwrite); err != nil {
 		return Result{}, err
 	}
@@ -294,12 +294,21 @@ func (s Store) snapshotVersion(ctx context.Context, guard *sql.Tx, dst Destinati
 	if err := s.point("snapshot"); err != nil {
 		return Result{}, err
 	}
-	src, err := storage.OpenReadOnly(filepath.Join(s.Active, DatabaseName))
+	if err := recheckDatabase(source, original); err != nil {
+		return Result{}, err
+	}
+	if _, err := databaseFiles(snapshot, true); err != nil {
+		return Result{}, err
+	}
+	src, err := storage.OpenReadOnly(source)
 	if err != nil {
 		return Result{}, err
 	}
 	_, err = src.ExecContext(ctx, "VACUUM INTO ?", snapshot)
 	if err := errors.Join(err, src.Close()); err != nil {
+		return Result{}, err
+	}
+	if _, err := databaseFiles(snapshot, false); err != nil {
 		return Result{}, err
 	}
 	if version < oldestSchema {
@@ -333,6 +342,12 @@ func (s Store) snapshotVersion(ctx context.Context, guard *sql.Tx, dst Destinati
 		return Result{}, err
 	}
 	if err := dst.verify(overwrite); err != nil {
+		return Result{}, err
+	}
+	if _, err := privateFile(tmp); err != nil {
+		return Result{}, err
+	}
+	if err := recheckDatabase(source, original); err != nil {
 		return Result{}, err
 	}
 	if err := syncDir(filepath.Dir(dst.Path)); err != nil {
@@ -467,6 +482,9 @@ func (s Store) Preview(ctx context.Context, path string) (*Stage, error) {
 // payload independently. Neither the original ZIP nor its manifest is written.
 func (stage *Stage) migrate(ctx context.Context) error {
 	path := filepath.Join(stage.dir, DatabaseName)
+	if _, err := databaseFiles(path, false); err != nil {
+		return err
+	}
 	if err := storage.MigrateSnapshot(ctx, path); err != nil {
 		return err
 	}
@@ -489,6 +507,9 @@ func (stage *Stage) migrate(ctx context.Context) error {
 }
 
 func (stage *Stage) validate(ctx context.Context) error {
+	if _, err := databaseFiles(filepath.Join(stage.dir, DatabaseName), false); err != nil {
+		return err
+	}
 	items, err := os.ReadDir(stage.dir)
 	if err != nil || len(items) != 2 || items[0].Name() != "covers" || !items[0].IsDir() || items[1].Name() != DatabaseName {
 		return errors.New("恢复暂存目录结构发生变化，请重新选择。")

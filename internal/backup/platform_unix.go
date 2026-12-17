@@ -5,6 +5,7 @@ package backup
 import (
 	"errors"
 	"os"
+	"syscall"
 
 	"golang.org/x/sys/unix"
 )
@@ -38,4 +39,18 @@ func move(source, destination string, replace bool) error {
 		return os.Rename(source, destination)
 	}
 	return moveNew(source, destination)
+}
+
+func reparsePoint(os.FileInfo) bool { return false }
+
+// Closing another descriptor for a live SQLite file can release POSIX record locks.
+func privateFile(path string) (os.FileInfo, error) {
+	info, err := os.Lstat(path)
+	if err != nil {
+		return nil, err
+	}
+	if !info.Mode().IsRegular() || info.Sys().(*syscall.Stat_t).Nlink != 1 {
+		return nil, errLibraryAlias
+	}
+	return info, nil
 }

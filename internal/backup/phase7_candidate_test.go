@@ -291,3 +291,69 @@ func TestPhase7RejectTransientAuthority(t *testing.T) {
 		t.Fatal("expected transient authority rejection", err)
 	}
 }
+
+func TestPhase7UpgradeRejectsAliases(t *testing.T) {
+	for _, at := range []string{"initial", "exclusive", "exclusive-db", "snapshot", "before-upgrade", "copy"} {
+		t.Run(at, func(t *testing.T) {
+			run := func(t *testing.T, link func(string, string) error) {
+				a, b := historicalStore(t, "v8-lf"), historicalStore(t, "v8-lf")
+				owner, err := OpenLease(a.Root)
+				phase7OK(t, err)
+				defer owner.Close()
+				old := legacyConnection(t, a)
+				phase7Value(t, old, "PRAGMA user_version", int64(8))
+				phase7Exec(t, old, "UPDATE works SET title='owner' WHERE id=1")
+				lease, err := OpenLease(b.Root)
+				phase7OK(t, err)
+				defer lease.Close()
+				path := filepath.Join(b.Root, DatabaseName)
+				hit := false
+				b.fault = func(point string) error {
+					if point != at && !(point == "exclusive" && at == "exclusive-db") {
+						return nil
+					}
+					hit = true
+					if at == "initial" || at == "exclusive-db" {
+						phase7OK(t, os.Rename(path, path+".original"))
+						return link(filepath.Join(a.Root, DatabaseName), path)
+					}
+					return link(filepath.Join(a.Root, DatabaseName), path+"-journal")
+				}
+				if at == "copy" {
+					data, err := os.ReadFile(filepath.Join(a.Root, DatabaseName))
+					phase7OK(t, err)
+					phase7OK(t, os.WriteFile(path, data, 0600))
+				}
+				if at == "initial" {
+					phase7OK(t, b.point("initial"))
+				}
+				db, err := b.OpenLibrary(t.Context(), lease)
+				if db != nil {
+					defer db.Close()
+				}
+				phase7Value(t, old, "PRAGMA user_version", int64(8))
+				phase7Value(t, old, "SELECT title FROM works WHERE id=1", "owner")
+				if at == "copy" {
+					phase7OK(t, err)
+					phase7Value(t, db, "PRAGMA user_version", int64(9))
+					phase7Value(t, db, "SELECT title FROM v9_works WHERE id=1", "owner")
+					rollbackArchive(t, b, 8)
+					return
+				}
+				if !hit || db != nil || !errors.Is(err, errLibraryAlias) {
+					t.Fatal("expected alias refusal", hit, db, err)
+				}
+				if at != "before-upgrade" {
+					if entries, _ := os.ReadDir(filepath.Join(b.Root, rollbacksDir)); len(entries) > 0 {
+						t.Fatal("published rollback from alias")
+					}
+				}
+			}
+			if at == "copy" {
+				run(t, nil)
+			} else {
+				testAliases(t, run)
+			}
+		})
+	}
+}
