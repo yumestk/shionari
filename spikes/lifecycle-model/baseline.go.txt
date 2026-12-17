@@ -1,0 +1,85 @@
+// Virtual test file in internal/launch. Only existing test doubles replace the OS and clock.
+package launch
+
+import (
+	"github.com/yumestk/shionari/internal/library"
+	"github.com/yumestk/shionari/internal/storage"
+	"os"
+	"path/filepath"
+	"testing"
+)
+
+func TestLifecycleControl(t *testing.T) {
+	raw, err := os.ReadFile(os.Getenv("LAB_FIXTURE"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, tc := range []struct {
+		name       string
+		helper     int
+		otherFirst bool
+		want       int64
+	}{
+		{"writer-first", 0, false, 7000},
+		{"observer-first", 0, true, 5000},
+		{"helper-only-tail", 11, false, 18000},
+	} {
+		dir := t.TempDir()
+		path := filepath.Join(dir, "qa.sqlite")
+		if err := os.WriteFile(path, raw, 0600); err != nil {
+			t.Fatal(err)
+		}
+		a, b := openTestLibrary(t, dir), openTestLibrary(t, dir)
+		clock, j := newManualPlayClock(), &fakeJob{count: 2}
+		x, y := gamePlatform(31, j), gamePlatform(32, j)
+		y.live = func(id library.ProcessIdentity) identityState {
+			if id == x.owner || id == y.owner {
+				return alive
+			}
+			return gone
+		}
+		writer, observer := playTestService(t, a, x, clock), playTestService(t, b, y, clock)
+		w := createTestWork(t, a, "game")
+		startPlayFixture(t, writer, w.ID)
+		requireState(t, writer, w.ID, Running)
+		requireState(t, observer, w.ID, Running)
+		clock.advance(t, 7, writer, observer)
+		if cur := playHistory(t, b, w.ID).Current; cur == nil || cur.CreditedMs != 5000 {
+			t.Fatal("checkpoint", cur)
+		}
+		j.update(1, nil)
+		clock.advance(t, tc.helper, writer, observer)
+		j.update(0, nil)
+		first, second := writer, observer
+		if tc.otherFirst {
+			first, second = observer, writer
+		}
+		requireState(t, first, w.ID, Idle)
+		requireState(t, second, w.ID, Idle)
+		h := playHistory(t, b, w.ID)
+		if h.Current != nil || len(h.History) != 1 || *h.History[0].EndReason != "job_empty" || h.SettledMs != tc.want {
+			t.Fatalf("%s %+v", tc.name, h)
+		}
+		t.Logf("%s sampled_game_ms=7000 helper_ms=%d settled_ms=%d", tc.name, tc.helper*1000, h.SettledMs)
+	}
+	path := filepath.Join(t.TempDir(), "probe.sqlite")
+	if err := os.WriteFile(path, raw, 0600); err != nil {
+		t.Fatal(err)
+	}
+	db, err := storage.Open(t.Context(), path)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer db.Close()
+	if err := storage.MatchesSchema(t.Context(), db, 8); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := db.Exec("CREATE TABLE extra_probe (id INTEGER) STRICT"); err != nil {
+		t.Fatal(err)
+	}
+	if err := storage.MatchesSchema(t.Context(), db, 8); err == nil {
+		t.Fatal("unversioned extension accepted")
+	} else {
+		t.Log("v8 extra table rejected:", err)
+	}
+}

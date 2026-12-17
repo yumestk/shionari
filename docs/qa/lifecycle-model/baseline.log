@@ -1,0 +1,10 @@
+Complete replay consistent. Rejected backfill, duplicate credit and wrong target interval.
+QA offline scene deltas_ms [-563, 6047, 11216] observer_loss_ms 2345
+=== RUN   TestLifecycleControl
+    lifecycle_control_test.go:63: writer-first sampled_game_ms=7000 helper_ms=0 settled_ms=7000
+    lifecycle_control_test.go:63: observer-first sampled_game_ms=7000 helper_ms=0 settled_ms=5000
+    lifecycle_control_test.go:63: helper-only-tail sampled_game_ms=7000 helper_ms=11000 settled_ms=18000
+    lifecycle_control_test.go:83: v8 extra table rejected: 备份数据库的表、索引或约束与 Shionari 不一致。
+--- PASS: TestLifecycleControl (0.02s)
+PASS
+ok  	github.com/yumestk/shionari/internal/launch	1.639s

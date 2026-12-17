@@ -1,0 +1,5 @@
+ts	phase	decision	why	evidence	result
+2026-12-17T16:24:27Z	frame	以 W1 为基线，另读指定 QA 提交	归属代码相同，Schema 校验有差异	plan.md	VERIFIED
+2026-12-17T16:25:43Z	control	固定 Windows 对照，保留外部校验的三项变异	由原始 FILETIME 和账本复算助手误差	baseline.log	VERIFIED
+2026-12-17T16:25:43Z	control	否决任意观察者直接结算等价于写者结算	同一 W1 服务在 7 秒观测后只改变顺序就少记 2 秒	baseline.log	NOT VERIFIED
+2026-12-17T16:25:43Z	control	排除在 v8 上偷偷加表	正式 MatchesSchema 拒绝额外对象	baseline.log	VERIFIED
