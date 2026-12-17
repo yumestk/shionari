@@ -9,6 +9,7 @@ import (
 	"time"
 
 	"github.com/yumestk/shionari/internal/library"
+	"github.com/yumestk/shionari/internal/storage"
 )
 
 const (
@@ -169,13 +170,16 @@ func (timer *playTimer) canEndAt(now playSample) bool {
 	return timer.claimed && !timer.broken && now.valid && now.utc >= timer.last.utc
 }
 
-func (s *Service) playEnd(token, reason string, now playSample) library.PlaySettlement {
+func (s *Service) playEnd(run library.Launch, reason string, now playSample) library.PlaySettlement {
 	end := library.PlaySettlement{Reason: reason}
 	if reason == library.PlayJobEmpty {
 		if s.os != nil {
 			end.OwnerGone = s.ownerGone
 		}
-		if timer := s.timers[token]; timer != nil {
+		// Another instance may have stopped or replaced our session before
+		// the Job emptied. Only its current writer may supply an extra tail.
+		timer := s.timers[run.Token]
+		if timer != nil && (!storage.Phase7 || !run.Stopped && timer.owner.ID == run.SessionID && timer.owner.Epoch == run.Epoch) {
 			if timer.canEndAt(now) {
 				end.At = &now.utc
 			}
@@ -237,7 +241,7 @@ func (s *Service) closePlay(ctx context.Context) error {
 		seen[run.Token] = true
 		observed, target, now := s.sampleTarget(run)
 		if observed.state == Idle {
-			err := s.lib.ReleaseObservedLaunch(ctx, run, s.playEnd(run.Token, library.PlayJobEmpty, now))
+			err := s.lib.ReleaseObservedLaunch(ctx, run, s.playEnd(run, library.PlayJobEmpty, now))
 			if !errors.Is(err, library.ErrLaunchChanged) {
 				result = errors.Join(result, err)
 			}

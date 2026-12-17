@@ -64,7 +64,7 @@ func TestCandidateDirectEntryAndStop(t *testing.T) {
 	if h := playHistory(t, lib, w.ID); h.Current == nil || h.Current.CreditedMs != 5000 || soleRun(t, lib).FloorMS != 5000 {
 		t.Fatal(h)
 	}
-	if err := lib.StopAllPlay(t.Context()); err != nil {
+	if err := lib.StopAllPlay(t.Context(), &library.StopRequest{}); err != nil {
 		t.Fatal(err)
 	}
 	clock.advance(t, 6, s)
@@ -265,5 +265,25 @@ func TestCandidateSampleDuringClaimAndRetarget(t *testing.T) {
 	s.Close()
 	if h := playHistory(t, lib, w.ID); len(h.History) != 2 || h.SettledMs != 7000 {
 		t.Fatal("unexpected target tail", h)
+	}
+}
+
+func TestStopBeforeEmptyDoesNotStrandLaunch(t *testing.T) {
+	dir := t.TempDir()
+	lib := openTestLibrary(t, dir)
+	clock := newManualPlayClock()
+	j := &fakeJob{count: 1}
+	s := playTestService(t, lib, gamePlatform(31, j), clock)
+	w := createTestWork(t, lib, "game")
+	startPlayFixture(t, s, w.ID)
+	requireState(t, s, w.ID, Running)
+	clock.advance(t, 7, s)
+	if err := openTestLibrary(t, dir).StopAllPlay(t.Context(), &library.StopRequest{}); err != nil {
+		t.Fatal(err)
+	}
+	j.update(0, nil)
+	requireState(t, s, w.ID, Idle)
+	if h := playHistory(t, lib, w.ID); h.Current != nil || h.SettledMs != 5000 || len(h.History) != 1 {
+		t.Fatal(h)
 	}
 }

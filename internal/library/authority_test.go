@@ -81,6 +81,7 @@ func checkpoint(run library.Launch, id string, at int64) library.PlayCheckpoint 
 func TestPhase7StopAllStages(t *testing.T) {
 	l := testLedger(t)
 	ctx := t.Context()
+	var request library.StopRequest
 	pending := l.reserve("starting")
 	assigned := l.reserve("assigned")
 	active := l.bind(l.reserve("running"), 3)
@@ -92,7 +93,7 @@ func TestPhase7StopAllStages(t *testing.T) {
 	l.check(l.a.CheckpointPlay(ctx, point))
 	_, err = l.db.Exec("CREATE TRIGGER stop_fault BEFORE UPDATE OF stopped ON v9_launches BEGIN SELECT RAISE(ABORT, 'stop failed'); END")
 	l.check(err)
-	if l.b.StopAllPlay(ctx) == nil {
+	if l.b.StopAllPlay(ctx, &request) == nil {
 		t.Fatal("ignored stop fault")
 	}
 	h, err := l.a.PlayHistory(ctx, active.WorkID)
@@ -102,8 +103,8 @@ func TestPhase7StopAllStages(t *testing.T) {
 	}
 	_, err = l.db.Exec("DROP TRIGGER stop_fault")
 	l.check(err)
-	l.check(l.b.StopAllPlay(ctx))
-	l.check(l.b.StopAllPlay(ctx))
+	l.check(l.b.StopAllPlay(ctx, &request))
+	l.check(l.b.StopAllPlay(ctx, &request))
 	l.check(l.a.PrepareLaunch(ctx, pending.Token, library.ProcessIdentity{PID: 7, Created: 77}))
 	l.check(l.a.ActivateLaunch(ctx, pending.Token))
 	l.check(l.a.ActivateLaunch(ctx, assigned.Token))
@@ -130,6 +131,11 @@ func TestPhase7StopAllStages(t *testing.T) {
 	next := l.bind(l.reserve("running"), 4)
 	if ok, err := claim(ctx, l.b, next, "later", false, 20000); !ok || err != nil {
 		t.Fatal("new launch inherited stop", ok, err)
+	}
+	// Replay a committed request after its acknowledgement was lost.
+	l.check(l.b.StopAllPlay(ctx, &request))
+	if got := l.read(next.Token); got.Stopped || got.SessionID != "later" {
+		t.Fatal("replayed stop affected a later launch", got)
 	}
 }
 

@@ -69,6 +69,7 @@ type Service struct {
 	// Close waits for already accepted launches. They do not inherit IPC cancellation.
 	life            sync.RWMutex
 	closing, sealed bool
+	stopRequest     library.StopRequest
 	mu              sync.Mutex
 	jobs            map[string]job
 	view            map[string]observation
@@ -157,7 +158,7 @@ func (s *Service) StopAndQuit(ctx context.Context) error {
 	if s.closing {
 		return ErrClosing
 	}
-	if err := s.lib.StopAllPlay(ctx); err != nil {
+	if err := s.lib.StopAllPlay(ctx, &s.stopRequest); err != nil {
 		return err
 	}
 	s.sealed = true
@@ -345,7 +346,7 @@ func (s *Service) observe(ctx context.Context, run library.Launch) observation {
 		}
 		return result
 	}
-	if err := s.lib.ReleaseObservedLaunch(ctx, run, s.playEnd(run.Token, library.PlayJobEmpty, now)); err != nil {
+	if err := s.lib.ReleaseObservedLaunch(ctx, run, s.playEnd(run, library.PlayJobEmpty, now)); err != nil {
 		if errors.Is(err, library.ErrLaunchChanged) {
 			return interrupted("启动占位已经变化。请重新检查。")
 		}

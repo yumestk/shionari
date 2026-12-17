@@ -24,9 +24,9 @@ const (
 func interrupted(detail string) observation { return observation{state: Interrupted, detail: detail} }
 
 func recoveryKey(run library.Launch) string {
-	return fmt.Sprintf("%x", sha256.Sum256(fmt.Appendf(nil, "%s:%s:%s:%d:%d:%d:%d:%d:%t:%d:%d:%q:%q",
+	return fmt.Sprintf("%x", sha256.Sum256(fmt.Appendf(nil, "%s:%s:%s:%d:%d:%d:%d:%d:%t:%d:%d:%q:%q:%q",
 		run.WorkID, run.Token, run.Phase, run.Owner.PID, run.Owner.Created, run.Root.PID, run.Root.Created,
-		run.Epoch, run.Stopped, run.Target.PID, run.Target.Created, run.Target.Image, run.Target.Scope)))
+		run.Epoch, run.Stopped, run.Target.PID, run.Target.Created, run.Target.Image, run.Target.Scope, run.SessionID)))
 }
 
 // checkLaunch performs read-only OS observations. The caller holds s.mu.
@@ -127,7 +127,7 @@ func (s *Service) Recover(ctx context.Context, workID, expected string, confirme
 		token = run.Token
 		if result.state == Idle {
 			reason = ReleaseJobEmpty
-			return s.playEnd(token, reason, s.samplePlay(token)), nil
+			return s.playEnd(run, reason, s.samplePlay(token)), nil
 		}
 		if result.recoveryKey == "" {
 			if result.detail == "" {
@@ -139,7 +139,7 @@ func (s *Service) Recover(ctx context.Context, workID, expected string, confirme
 			return library.PlaySettlement{}, ErrRecoveryRestart
 		}
 		reason = ReleaseUserConfirmed
-		return s.playEnd(token, reason, playSample{}), nil
+		return s.playEnd(run, reason, playSample{}), nil
 	})
 	if err == nil {
 		s.closeJob(token)

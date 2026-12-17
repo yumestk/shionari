@@ -46,10 +46,14 @@ func (l *Library) BindPlayTarget(ctx context.Context, run Launch, target PlayBin
 	return l.commitPlayChange(tx, settled)
 }
 
+// StopRequest belongs to a single quit operation, serialized by the caller.
+// Keep its original scope when the result of a commit is uncertain.
+type StopRequest struct{ tokens []string }
+
 // StopAllPlay orders an explicit quit against every reservation in this library.
 // Unacknowledged samples are discarded. No process or launch is released.
-func (l *Library) StopAllPlay(ctx context.Context) error {
-	if !strictTiming {
+func (l *Library) StopAllPlay(ctx context.Context, request *StopRequest) error {
+	if !strictTiming || request == nil {
 		return ErrPlayChanged
 	}
 	tx, err := l.db.BeginTx(ctx, nil)
@@ -57,17 +61,36 @@ func (l *Library) StopAllPlay(ctx context.Context) error {
 		return err
 	}
 	defer tx.Rollback()
-	result, err := tx.ExecContext(ctx, `UPDATE v9_play_sessions SET closed_at_utc_ms=last_confirmed_at_utc_ms,end_reason='manager_closed'
- WHERE closed_at_utc_ms IS NULL`)
-	if err != nil {
-		return err
+	tokens := request.tokens
+	if tokens == nil {
+		rows, err := tx.QueryContext(ctx, "SELECT token FROM v9_launches WHERE stopped=0")
+		if err != nil {
+			return err
+		}
+		defer rows.Close()
+		tokens = []string{}
+		for rows.Next() {
+			var token string
+			if err := rows.Scan(&token); err != nil {
+				return err
+			}
+			tokens = append(tokens, token)
+		}
+		if err := rows.Err(); err != nil {
+			return err
+		}
 	}
-	n, err := result.RowsAffected()
-	if err != nil {
-		return err
+	settled := false
+	for _, token := range tokens {
+		changed, err := finishPlay(ctx, tx, token, PlaySettlement{Reason: PlayManagerClosed})
+		if err != nil {
+			return err
+		}
+		settled = settled || changed
+		if _, err := tx.ExecContext(ctx, `UPDATE v9_launches SET stopped=1,epoch=epoch+1 WHERE token=? AND stopped=0`, token); err != nil {
+			return err
+		}
 	}
-	if _, err := tx.ExecContext(ctx, `UPDATE v9_launches SET stopped=1,epoch=epoch+1 WHERE stopped=0`); err != nil {
-		return err
-	}
-	return l.commitPlayChange(tx, n > 0)
+	request.tokens = tokens
+	return l.commitPlayChange(tx, settled)
 }
