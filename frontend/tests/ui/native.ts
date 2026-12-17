@@ -9,10 +9,11 @@ function request<T>(value: T | Promise<T>) {
 const preferences = { blur: 50, brightness: 70, motion: "off" };
 const saved = Promise.withResolvers<void>();
 const stale = Promise.withResolvers<void>();
-const listeners = new Map<string, Set<() => void>>();
+const appearanceSave = Promise.withResolvers<void>();
+const listeners = new Map<string, Set<(event: { data: string }) => void>>();
 
 export const Events = {
-  On(name: string, notify: () => void) {
+  On(name: string, notify: (event: { data: string }) => void) {
     const callbacks = listeners.get(name) ?? new Set();
     listeners.set(name, callbacks);
     callbacks.add(notify);
@@ -27,6 +28,11 @@ async function deliver(resolve: () => void) {
 }
 
 const catalog = {
+  emit: (name: string, data: string) => listeners.get(name)?.forEach(notify => notify({ data })),
+  savedAppearance: () => appearanceSave.resolve(),
+  replies: [] as [string, boolean][],
+  quits: 0,
+  failSave: false,
   works: [work],
   launches: [] as Reply<"LaunchStatuses">,
   saving: false,
@@ -42,6 +48,16 @@ declare global {
 window.catalog = catalog;
 
 export const App = {
+  GetAppDetails: () => request<Reply<"GetAppDetails">>({ dataDir: "synthetic", version: "qa", trayEnabled: true }),
+  SaveAppearance: () => request(catalog.failSave ? Promise.reject(Error("save failed")) : appearanceSave.promise),
+  FinishWindowSave(ticket: string, saved: boolean) {
+    catalog.replies.push([ticket, saved]);
+    return request(undefined);
+  },
+  RequestStopAndQuit() {
+    catalog.quits++;
+    return request(undefined);
+  },
   GetAppearance: () => request<Reply<"GetAppearance">>({ preferences, defaults: preferences }),
   LaunchStatuses: () => request(catalog.launches),
   GetWork: (id: string) => request(catalog.works.find(item => item.id === id) ?? Promise.reject(Error("missing"))),
@@ -66,7 +82,7 @@ export const App = {
     await saved.promise;
     const added = { ...work, ...input, id: "2", createdAtUtcMs: 20 };
     catalog.works.push(added);
-    listeners.get("profile:changed")?.forEach(notify => notify());
+    catalog.emit("profile:changed", "");
     return { work: added, duplicates: [], coverWarning: "" };
   },
 };

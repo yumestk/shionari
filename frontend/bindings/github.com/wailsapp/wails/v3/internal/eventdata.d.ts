@@ -12,6 +12,8 @@ declare module "@wailsio/runtime" {
             "import:exe-drop": string[] | null;
             "launch:changed": boolean;
             "profile:changed": boolean;
+            "window:error": string;
+            "window:flush": string;
         }
     }
 }

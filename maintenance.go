@@ -13,6 +13,7 @@ import (
 
 	"github.com/wailsapp/wails/v3/pkg/application"
 	"github.com/yumestk/shionari/internal/backup"
+	"github.com/yumestk/shionari/internal/windowlife"
 )
 
 type BackupChoice struct {
@@ -61,9 +62,20 @@ func (app *App) backupRequest() (func(), error) {
 	if !app.backupFlow.TryLock() {
 		return nil, appError{Code: "MAINTENANCE", Message: "已有备份或恢复操作在进行。"}
 	}
+	if app.desktop != nil && !app.desktop.SetMaintenance(windowlife.Busy) {
+		app.backupFlow.Unlock()
+		return nil, app.maintenanceAccessError()
+	}
 	app.backupBusy.Store(true)
 	return func() {
 		app.backupBusy.Store(false)
+		if app.desktop != nil {
+			next := windowlife.Ready
+			if app.restartNeeded.Load() {
+				next = windowlife.RestartRequired
+			}
+			app.desktop.SetMaintenance(next)
+		}
 		app.backupFlow.Unlock()
 	}, nil
 }

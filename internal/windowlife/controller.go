@@ -22,6 +22,7 @@ const (
 	Ready Maintenance = iota
 	Busy
 	RestartRequired
+	busyAfterRestore
 )
 
 var ErrMaintenance = errors.New("window action blocked by maintenance")
@@ -50,14 +51,22 @@ func New(service Service, window Window) *Controller {
 	return &Controller{service: service, window: window}
 }
 
-func (c *Controller) SetMaintenance(m Maintenance) {
-	if c.maintenance == RestartRequired || c.state == stopped {
-		return
+func (c *Controller) SetMaintenance(m Maintenance) bool {
+	if c.state == stopped {
+		return false
+	}
+	if c.maintenance == RestartRequired || c.maintenance == busyAfterRestore {
+		if m == Busy {
+			m = busyAfterRestore
+		} else {
+			m = RestartRequired
+		}
 	}
 	c.maintenance = m
 	if m != Ready {
 		c.restore()
 	}
+	return true
 }
 
 func (c *Controller) RequestClose() error {
@@ -70,7 +79,7 @@ func (c *Controller) RequestQuit() error {
 
 func (c *Controller) request(intent state) error {
 	switch c.maintenance {
-	case Busy:
+	case Busy, busyAfterRestore:
 		return ErrMaintenance
 	case RestartRequired:
 		c.quit()

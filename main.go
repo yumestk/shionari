@@ -6,6 +6,7 @@ import (
 	"log"
 	"os"
 	"path/filepath"
+	"runtime"
 	"strings"
 
 	"github.com/wailsapp/wails/v3/pkg/application"
@@ -15,6 +16,7 @@ import (
 	"github.com/yumestk/shionari/internal/library"
 	"github.com/yumestk/shionari/internal/storage"
 	"github.com/yumestk/shionari/internal/vndb"
+	"github.com/yumestk/shionari/internal/windowlife/desktop"
 )
 
 //go:embed all:frontend/dist
@@ -24,6 +26,8 @@ func init() {
 	application.RegisterEvent[bool]("launch:changed")
 	application.RegisterEvent[bool]("profile:changed")
 	application.RegisterEvent[bool]("appearance:flush")
+	application.RegisterEvent[string]("window:flush")
+	application.RegisterEvent[string]("window:error")
 	application.RegisterEvent[[]string]("import:exe-drop")
 }
 
@@ -41,6 +45,13 @@ func run() error {
 		return err
 	}
 	service.dataDir = dataDir
+	if storage.Phase7 && runtime.GOOS == "windows" && err == nil {
+		service.desktop, err = desktop.Open(dataDir)
+		if err != nil || service.desktop == nil {
+			return err
+		}
+		defer service.desktop.Close()
+	}
 	if err == nil {
 		err = os.MkdirAll(dataDir, 0700)
 	}
@@ -78,7 +89,7 @@ func run() error {
 		log.Printf("open Shionari data: %v", err)
 	}
 
-	app := application.New(application.Options{
+	options := application.Options{
 		Name:       "Shionari",
 		ShouldQuit: service.canCloseAppearance,
 		Assets: application.AssetOptions{
@@ -89,7 +100,11 @@ func run() error {
 		Mac: application.MacOptions{
 			ApplicationShouldTerminateAfterLastWindowClosed: true,
 		},
-	})
+	}
+	if service.desktop != nil {
+		service.desktop.Configure(&options)
+	}
+	app := application.New(options)
 	service.window = app.Window.NewWithOptions(application.WebviewWindowOptions{
 		Title:            "Shionari（潮鳴り）",
 		Width:            860,
@@ -98,11 +113,6 @@ func run() error {
 		EnableFileDrop:   true,
 		BackgroundType:   application.BackgroundTypeSolid,
 		BackgroundColour: application.NewRGB(16, 28, 44), // Match the CSS page background.
-	})
-	service.window.RegisterHook(events.Common.WindowClosing, func(event *application.WindowEvent) {
-		if !service.canCloseAppearance() {
-			event.Cancel()
-		}
 	})
 	service.window.OnWindowEvent(events.Common.WindowFilesDropped, func(event *application.WindowEvent) {
 		drop := event.Context().DropTargetDetails()
@@ -116,6 +126,15 @@ func run() error {
 			service.window.EmitEvent("launch:changed", true)
 		})
 		defer service.runner.Close()
+	}
+	if service.desktop != nil {
+		service.desktop.Start(app, service.window, service.runner, service.appearanceCloseArmed.Load)
+	} else {
+		service.window.RegisterHook(events.Common.WindowClosing, func(event *application.WindowEvent) {
+			if !service.canCloseAppearance() {
+				event.Cancel()
+			}
+		})
 	}
 	defer func() {
 		if err := service.clearRestore(); err != nil {

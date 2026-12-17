@@ -206,6 +206,10 @@ func TestMaintenanceInvalidatesSave(t *testing.T) {
 	ok(t, d.CheckHidden())
 	d.want(t, "show")
 	d.SetMaintenance(windowlife.RestartRequired)
+	d.SetMaintenance(windowlife.Busy)
+	if !errors.Is(d.RequestQuit(), windowlife.ErrMaintenance) {
+		t.Fatal("quit before cleanup finished")
+	}
 	d.SetMaintenance(windowlife.Ready)
 	ok(t, d.RequestQuit())
 	d.want(t, "quit")

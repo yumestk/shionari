@@ -66,6 +66,10 @@ export function FinishAppearanceClose(): $CancellablePromise<void> {
     return $Call.ByID(67306756);
 }
 
+export function FinishWindowSave(ticket: string, saved: boolean): $CancellablePromise<void> {
+    return $Call.ByID(791331475, ticket, saved);
+}
+
 export function GetAppDetails(): $CancellablePromise<$models.AppDetails> {
     return $Call.ByID(140050248);
 }
@@ -132,6 +136,10 @@ export function RemoveBackground(id: string): $CancellablePromise<library$0.Work
 
 export function RemoveCover(id: string): $CancellablePromise<library$0.WorkSummary> {
     return $Call.ByID(528557408, id);
+}
+
+export function RequestStopAndQuit(): $CancellablePromise<void> {
+    return $Call.ByID(1275095324);
 }
 
 export function RestoreBackup(token: string): $CancellablePromise<backup$0.RestoreResult> {

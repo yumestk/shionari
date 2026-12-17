@@ -161,3 +161,42 @@ test("a stopped reservation stays locked without promising a checkpoint", async 
   await expect(page.getByText("等待首次检查点")).toHaveCount(0);
   await expect(button(page, "继续故事 潮鳴り")).toBeDisabled();
 });
+
+test("window save tickets survive a superseded X and a failed quit", async ({ page }) => {
+  await page.evaluate(() => window.catalog.commit());
+  await button(page, "设置").click();
+  const slider = page.getByRole("slider", { name: "背景模糊程度" });
+  await slider.press("ArrowRight");
+  await page.evaluate(() => {
+    window.catalog.emit("window:flush", "9007199254740992");
+    window.catalog.emit("window:flush", "9007199254740993");
+    window.catalog.emit("window:flush", "9007199254740992");
+  });
+  await expect(slider).toBeDisabled();
+  await page.evaluate(() => window.catalog.savedAppearance());
+  await expect.poll(() => page.evaluate(() => window.catalog.replies)).toEqual([["9007199254740993", true]]);
+  await expect(slider).toBeEnabled();
+  await page.evaluate(() => window.catalog.emit("window:error", "停止计时失败，请重试。"));
+  await expect(page.getByRole("alert")).toHaveText("停止计时失败，请重试。");
+  await button(page, "知道了").click();
+  await button(page, "退出并停止本库当前计时").click();
+  await expect.poll(() => page.evaluate(() => window.catalog.quits)).toBe(1);
+});
+
+test("failed appearance save reports failure and allows a new ticket", async ({ page }) => {
+  await page.evaluate(() => window.catalog.commit());
+  await button(page, "设置").click();
+  const slider = page.getByRole("slider", { name: "背景模糊程度" });
+  await page.evaluate(() => { window.catalog.failSave = true; });
+  await slider.press("ArrowRight");
+  await page.evaluate(() => window.catalog.emit("window:flush", "1"));
+  await expect.poll(() => page.evaluate(() => window.catalog.replies)).toEqual([["1", false]]);
+  await expect(slider).toBeEnabled();
+  await page.evaluate(() => {
+    window.catalog.failSave = false;
+    window.catalog.savedAppearance();
+    window.catalog.emit("window:flush", "2");
+  });
+  await expect.poll(() => page.evaluate(() => window.catalog.replies)).toEqual([["1", false], ["2", true]]);
+  await expect(slider).toBeEnabled();
+});

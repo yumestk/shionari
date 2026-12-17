@@ -15,6 +15,7 @@ import * as library$0 from "./internal/library/models.js";
 import * as storage$0 from "./internal/storage/models.js";
 
 export interface AppDetails {
+    "trayEnabled"?: boolean;
     "version": string;
     "dataDir": string;
     "startupIssue"?: string;

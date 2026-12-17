@@ -30,6 +30,7 @@ type AppearanceInput struct {
 }
 
 type AppDetails struct {
+	TrayEnabled  bool   `json:"trayEnabled,omitempty"`
 	Version      string `json:"version"`
 	DataDir      string `json:"dataDir"`
 	StartupIssue string `json:"startupIssue,omitempty"`
@@ -87,7 +88,25 @@ func (app *App) canCloseAppearance() bool {
 	return false
 }
 
+func (app *App) FinishWindowSave(ticket string, saved bool) {
+	if app.desktop != nil {
+		app.desktop.Finish(ticket, saved)
+	}
+}
+
+func (app *App) RequestStopAndQuit() {
+	if app.desktop != nil && app.runner != nil {
+		app.desktop.RequestQuit()
+	}
+}
+
 func (app *App) FinishAppearanceClose() {
+	if app.desktop != nil {
+		if app.restartNeeded.Load() && !app.backupBusy.Load() {
+			app.desktop.RequestQuit()
+		}
+		return
+	}
 	if app.window != nil && !app.backupBusy.Load() {
 		app.appearanceCloseAllowed.Store(true)
 		app.window.Close()
@@ -95,7 +114,7 @@ func (app *App) FinishAppearanceClose() {
 }
 
 func (app *App) GetAppDetails() AppDetails {
-	return AppDetails{Version: strings.TrimSpace(version), DataDir: app.dataDir, StartupIssue: app.startupIssue}
+	return AppDetails{TrayEnabled: app.desktop != nil && app.runner != nil, Version: strings.TrimSpace(version), DataDir: app.dataDir, StartupIssue: app.startupIssue}
 }
 
 func (app *App) OpenDataDirectory() error {

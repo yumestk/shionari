@@ -28,3 +28,13 @@ export const LaunchChanged = "launch:changed";
  */
 export const ProfileChanged = "profile:changed";
 
+/**
+ * Name of the custom event "window:error".
+ */
+export const WindowError = "window:error";
+
+/**
+ * Name of the custom event "window:flush".
+ */
+export const WindowFlush = "window:flush";
+

@@ -32,6 +32,7 @@ export function useAppearance() {
   const [status, setStatus] = useState<AppearanceStatus>();
   const [closing, setClosing] = useState(false);
   const [closeFailed, setCloseFailed] = useState(false);
+  const [windowError, setWindowError] = useState("");
   const closingNow = useRef(false);
   const current = useRef<Appearance>();
   const [writes] = useState(() => new AppearanceWrites((next) => Native.SaveAppearance(next), setStatus));
@@ -60,8 +61,32 @@ export function useAppearance() {
         setCloseFailed(true);
       });
     });
+    let latest = 0n;
+    const offError = Events.On("window:error", ({ data }) => setWindowError(data));
+    const offTicket = Events.On("window:flush", ({ data: ticket }) => {
+      const id = BigInt(ticket);
+      if (id <= latest) return;
+      latest = id;
+      closingNow.current = true;
+      setClosing(true);
+      setWindowError("");
+      let timer: ReturnType<typeof setTimeout>;
+      const timeout = new Promise<boolean>(resolve => {
+        timer = setTimeout(() => resolve(false), 8000);
+      });
+      void Promise.race([writes.flush(), timeout]).then(async saved => {
+        if (id === latest) await Native.FinishWindowSave(ticket, saved);
+      }).catch(() => {
+        if (id === latest) setWindowError("无法确认窗口操作，请重试。");
+      }).finally(() => {
+        clearTimeout(timer);
+        if (id !== latest) return;
+        closingNow.current = false;
+        setClosing(false);
+      });
+    });
     load();
-    return off;
+    return () => { off(); offError(); offTicket(); };
   }, [writes]);
 
   function change(patch: Partial<Appearance>) {
@@ -74,7 +99,8 @@ export function useAppearance() {
 
   return {
     value, defaults, closing, loadError, load, change, status, closeFailed,
-    retry: () => { void writes.flush(); },
+    windowError, dismissWindowError: () => setWindowError(""),
+    retry: async () => { if (await writes.flush()) setWindowError(""); },
     flush: () => writes.flush(),
     discardAndClose: () => { void Native.FinishAppearanceClose(); },
   };
@@ -113,6 +139,11 @@ export function Settings({ appearance }: { appearance: ReturnType<typeof useAppe
       </nav>
       <section className="settings-panel" aria-labelledby="settings-section-title">
         <h2 id="settings-section-title">{sections.find(({ key }) => key === section)?.label}</h2>
+        {details?.trayEnabled && <section className="settings-block" aria-label="游戏计时">
+          <p className="settings-muted">跟踪游戏时，关闭窗口会隐藏到托盘。单击托盘图标或再次启动可显示窗口。</p>
+          <button type="button" disabled={appearance.closing}
+            onClick={() => void run(Native.RequestStopAndQuit)}>退出并停止本库当前计时</button>
+        </section>}
         {section === "appearance" && <>
           <p className="settings-muted">调整背景与动效。</p>
           <figure className="settings-preview">

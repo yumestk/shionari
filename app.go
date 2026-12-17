@@ -18,9 +18,11 @@ import (
 	"github.com/yumestk/shionari/internal/launch"
 	"github.com/yumestk/shionari/internal/library"
 	"github.com/yumestk/shionari/internal/vndb"
+	"github.com/yumestk/shionari/internal/windowlife/desktop"
 )
 
 type App struct {
+	desktop                desktop.Host
 	dataAccess             sync.RWMutex
 	maintaining            atomic.Bool
 	restartNeeded          atomic.Bool
