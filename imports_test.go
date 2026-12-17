@@ -175,6 +175,9 @@ func TestImportAndAssociation(t *testing.T) {
 	if files, err := os.ReadDir(filepath.Join(dataDir, "covers")); err != nil || len(files) != 1 {
 		t.Fatalf("cover commit left files: %v, %v", files, err)
 	}
+	if _, err := db.Exec("DROP TRIGGER fail_vndb_cover_commit; DROP TABLE fail_vndb_cover"); err != nil {
+		t.Fatal(err)
+	}
 	if err := db.Close(); err != nil {
 		t.Fatal(err)
 	}

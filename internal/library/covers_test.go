@@ -27,7 +27,11 @@ func TestManagedCoverLifecycleAndRollback(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	t.Cleanup(func() { db.Close() })
+	t.Cleanup(func() {
+		if db != nil {
+			db.Close()
+		}
+	})
 	catalog := library.New(db, data)
 	work, err := catalog.Create(ctx, library.WorkInput{Title: "潮鳴り"})
 	if err != nil {
@@ -108,7 +112,7 @@ func TestManagedCoverLifecycleAndRollback(t *testing.T) {
 	if entries, err := os.ReadDir(coverDir); err != nil || len(entries) != 1 {
 		t.Fatalf("failed cover left managed files: %v, %v", entries, err)
 	}
-	if _, err := db.Exec("DROP TRIGGER fail_cover_commit"); err != nil {
+	if _, err := db.Exec("DROP TRIGGER fail_cover_commit; DROP TABLE failed_cover_commit"); err != nil {
 		t.Fatal(err)
 	}
 

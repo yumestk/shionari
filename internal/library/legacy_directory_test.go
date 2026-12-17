@@ -10,8 +10,8 @@ import (
 	"path/filepath"
 	"testing"
 
+	"github.com/yumestk/shionari/internal/backup"
 	"github.com/yumestk/shionari/internal/library"
-	"github.com/yumestk/shionari/internal/storage"
 )
 
 func TestHistoricalDirectoryAcrossRestart(t *testing.T) {
@@ -44,7 +44,13 @@ func TestHistoricalDirectoryAcrossRestart(t *testing.T) {
 
 func checkHistoricalDirectory(t *testing.T, dir, version string) {
 	ctx := t.Context()
-	db, err := storage.Open(ctx, filepath.Join(dir, "shionari.sqlite"))
+	lease, err := backup.OpenLease(dir)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer lease.Close()
+	store := backup.Store{Root: dir, Active: dir, Version: "phase7-test"}
+	db, err := store.OpenLibrary(ctx, lease)
 	if err != nil {
 		t.Fatal(err)
 	}

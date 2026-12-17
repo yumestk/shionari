@@ -59,7 +59,7 @@ func run() error {
 	}
 	if err == nil {
 		service.backups = backup.Store{Root: dataDir, Active: active, Version: strings.TrimSpace(version)}
-		db, openErr := storage.Open(ctx, filepath.Join(active, backup.DatabaseName))
+		db, openErr := service.backups.OpenLibrary(ctx, service.backupLease)
 		err = openErr
 		if err == nil {
 			defer db.Close()
