@@ -10,6 +10,7 @@ import (
 	"time"
 
 	"github.com/yumestk/shionari/internal/library"
+	"github.com/yumestk/shionari/internal/storage"
 )
 
 const (
@@ -72,7 +73,8 @@ type Service struct {
 	jobs            map[string]job
 	view            map[string]observation
 	clock           playClock
-	latestClock     playSample
+	latestClock     map[string]playSample
+	inspect         bindingProbe
 	confirmedTarget func(library.Launch) playTarget
 	timers          map[string]*playTimer
 }
@@ -80,7 +82,7 @@ type Service struct {
 type observation struct {
 	state, detail        string
 	recoveryKey          string
-	restart              bool
+	restart, missingJob  bool
 	playClockUnavailable bool
 }
 
@@ -88,6 +90,9 @@ func New(lib *library.Library, notify func()) *Service {
 	os := nativePlatform()
 	if os == nil {
 		return newService(lib, nil, notify)
+	}
+	if storage.Phase7 {
+		return startService(lib, os, notify, nativePlayClock, inspectProcess)
 	}
 	return newServiceWithClock(lib, os, notify, nativePlayClock)
 }
@@ -97,9 +102,13 @@ func newService(lib *library.Library, os platform, notify func()) *Service {
 }
 
 func newServiceWithClock(lib *library.Library, os platform, notify func(), clock playClock) *Service {
+	return startService(lib, os, notify, clock, nil)
+}
+
+func startService(lib *library.Library, os platform, notify func(), clock playClock, inspect bindingProbe) *Service {
 	ctx, cancel := context.WithCancel(context.Background())
-	s := &Service{lib: lib, os: os, notify: notify, cancel: cancel, done: make(chan struct{}),
-		jobs: make(map[string]job), clock: clock, timers: make(map[string]*playTimer)}
+	s := &Service{lib: lib, os: os, inspect: inspect, notify: notify, cancel: cancel, done: make(chan struct{}),
+		jobs: make(map[string]job), clock: clock, latestClock: make(map[string]playSample), timers: make(map[string]*playTimer)}
 	go s.watch(ctx)
 	return s
 }
@@ -198,6 +207,9 @@ func (s *Service) Start(ctx context.Context, workID string) error {
 	}
 
 	s.mu.Lock()
+	if s.inspect != nil {
+		handle = entryJob{job: handle, path: path}
+	}
 	s.jobs[run.Token] = handle
 	err = s.lib.ActivateLaunch(ctx, run.Token)
 	if err != nil {
@@ -298,6 +310,11 @@ func (s *Service) refresh(ctx context.Context) (map[string]observation, error) {
 			delete(s.timers, token)
 		}
 	}
+	for token := range s.latestClock {
+		if !seen[token] {
+			delete(s.latestClock, token)
+		}
+	}
 	changed := !maps.Equal(s.view, next)
 	s.view = next
 	s.mu.Unlock()
@@ -308,8 +325,19 @@ func (s *Service) refresh(ctx context.Context) (map[string]observation, error) {
 }
 
 func (s *Service) observe(ctx context.Context, run library.Launch) observation {
-	result, target := s.checkPlay(run)
-	now := s.samplePlay()
+	result, target, now := s.sampleTarget(run)
+	if s.inspect != nil && result.state == Running && !run.Stopped && run.Target.PID == 0 {
+		if err := s.bindEntry(ctx, run); err != nil {
+			logPlayError(err)
+			result.detail = "暂时无法保存计时目标，已暂停计时。"
+		}
+	}
+	if s.inspect != nil && target.token != "" && (!now.valid || now.uptime.Milliseconds() < run.FloorMS) {
+		result.detail = "无法核验当前时钟，已暂停计时。"
+		if now.valid {
+			target = playTarget{}
+		}
+	}
 	result.playClockUnavailable = result.state == Running && s.clock != nil && !now.valid
 	if result.state != Idle {
 		if run.Phase == "running" || s.timers[run.Token] != nil {
@@ -329,6 +357,7 @@ func (s *Service) observe(ctx context.Context, run library.Launch) observation {
 }
 
 func (s *Service) closeJob(token string) {
+	delete(s.latestClock, token)
 	if handle := s.jobs[token]; handle != nil {
 		handle.close()
 		delete(s.jobs, token)

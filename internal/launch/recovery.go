@@ -24,8 +24,9 @@ const (
 func interrupted(detail string) observation { return observation{state: Interrupted, detail: detail} }
 
 func recoveryKey(run library.Launch) string {
-	return fmt.Sprintf("%x", sha256.Sum256(fmt.Appendf(nil, "%s:%s:%s:%d:%d:%d:%d",
-		run.WorkID, run.Token, run.Phase, run.Owner.PID, run.Owner.Created, run.Root.PID, run.Root.Created)))
+	return fmt.Sprintf("%x", sha256.Sum256(fmt.Appendf(nil, "%s:%s:%s:%d:%d:%d:%d:%d:%t:%d:%d:%q:%q",
+		run.WorkID, run.Token, run.Phase, run.Owner.PID, run.Owner.Created, run.Root.PID, run.Root.Created,
+		run.Epoch, run.Stopped, run.Target.PID, run.Target.Created, run.Target.Image, run.Target.Scope)))
 }
 
 // checkLaunch performs read-only OS observations. The caller holds s.mu.
@@ -72,9 +73,24 @@ func (s *Service) checkLaunch(run library.Launch) (observation, job) {
 		return observation{state: Interrupted, recoveryKey: recoveryKey(run), restart: true,
 			detail: "初始进程身份未写入，可能有 Job 外的挂起进程。请先重启 Windows，再确认游戏与启动器已退出。"}, nil
 	}
+	known := run.Target.ProcessIdentity
+	if known.PID == 0 && s.confirmedTarget != nil {
+		target := s.confirmedTarget(run)
+		if target.token == run.Token && target.role == gameRole {
+			known = target.process
+		}
+	}
+	if known.PID != 0 && known != run.Root {
+		switch s.os.liveness(known) {
+		case alive:
+			return observation{state: Interrupted, missingJob: missing, detail: "已登记的计时目标仍在运行，暂时不能解除占位。"}, nil
+		case unknown:
+			return interrupted("无法确认计时目标是否已退出，暂时不能解除占位。"), nil
+		}
+	}
 	switch s.os.liveness(run.Root) {
 	case alive:
-		return interrupted("已知初始进程仍存活，暂时不能解除占位。请先退出游戏与启动器，必要时重启 Windows。"), nil
+		return observation{state: Interrupted, missingJob: missing && run.Target.ProcessIdentity == run.Root, detail: "已知初始进程仍存活，暂时不能解除占位。请先退出游戏与启动器，必要时重启 Windows。"}, nil
 	case unknown:
 		return interrupted("无法确认已知初始进程的身份或是否已经退出。请在原 Windows 账号下重新检查。"), nil
 	}
@@ -111,7 +127,7 @@ func (s *Service) Recover(ctx context.Context, workID, expected string, confirme
 		token = run.Token
 		if result.state == Idle {
 			reason = ReleaseJobEmpty
-			return s.playEnd(token, reason, s.samplePlay()), nil
+			return s.playEnd(token, reason, s.samplePlay(token)), nil
 		}
 		if result.recoveryKey == "" {
 			if result.detail == "" {

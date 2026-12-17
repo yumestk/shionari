@@ -44,6 +44,7 @@ func (timer *playTimer) checkpoint() *library.PlayCheckpoint {
 	return &library.PlayCheckpoint{
 		PlayOwner: timer.owner, Revision: timer.revision, Sequence: timer.sequence,
 		Start: timer.start, Credited: timer.elapsed.Milliseconds(), Confirmed: timer.last.utc,
+		UptimeMS: timer.last.uptime.Milliseconds(),
 	}
 }
 
@@ -113,9 +114,13 @@ func (s *Service) observePlay(ctx context.Context, run library.Launch, target pl
 		return nil
 	}
 	if timer != nil && (timer.broken || timer.target != target || !now.valid || now.utc < timer.last.utc) {
-		if err := s.lib.CloseOwnedPlay(ctx, timer.owner, library.PlayInterrupted, nil, timer.checkpoint()); err != nil {
+		point := timer.checkpoint()
+		if err := s.lib.CloseOwnedPlay(ctx, timer.owner, library.PlayInterrupted, nil, point); err != nil {
 			timer.broken = true
 			return err
+		}
+		if point != nil && run.Epoch > 0 && run.Epoch == timer.owner.Epoch {
+			run.FloorMS = point.UptimeMS
 		}
 		delete(s.timers, run.Token)
 		timer = nil
@@ -133,7 +138,7 @@ func (s *Service) observePlay(ctx context.Context, run library.Launch, target pl
 		rand.Read(id[:])
 		timer = &playTimer{
 			target: target,
-			owner:  library.PlayOwner{ID: hex.EncodeToString(id[:]), Token: run.Token, ProcessIdentity: owner},
+			owner:  library.PlayOwner{ID: hex.EncodeToString(id[:]), Token: run.Token, Epoch: run.Epoch, ProcessIdentity: owner},
 		}
 		s.timers[run.Token] = timer
 	}
@@ -142,11 +147,12 @@ func (s *Service) observePlay(ctx context.Context, run library.Launch, target pl
 		ok, err := s.lib.SyncPlay(ctx, run, timer.owner, func() (int64, bool) {
 			// The old owner's final checkpoint may have happened after our
 			// first observation. Take a new baseline under the write lock.
-			if _, current := s.checkPlay(run); current != target {
+			_, current, sample := s.sampleTarget(run)
+			if current != target {
 				return 0, false
 			}
-			fresh = s.samplePlay()
-			return fresh.utc, fresh.valid
+			fresh = sample
+			return fresh.utc, fresh.valid && fresh.uptime.Milliseconds() >= run.FloorMS
 		}, s.ownerGone)
 		if err == nil && ok {
 			timer.claimed = true
@@ -179,7 +185,22 @@ func (s *Service) playEnd(token, reason string, now playSample) library.PlaySett
 	return end
 }
 
-func (s *Service) samplePlay() playSample {
+func (s *Service) sampleTarget(run library.Launch) (observation, playTarget, playSample) {
+	status, target := s.checkPlay(run)
+	now := s.samplePlay(run.Token)
+	if target.token != "" && target.role == gameRole {
+		after, current := s.checkPlay(run)
+		if current != target {
+			if after.state == Running && after.detail == "" {
+				after.detail = "计时目标已变化，正在重新确认。"
+			}
+			return after, playTarget{}, now
+		}
+	}
+	return status, target, now
+}
+
+func (s *Service) samplePlay(token string) playSample {
 	if s.clock == nil {
 		return playSample{}
 	}
@@ -187,10 +208,16 @@ func (s *Service) samplePlay() playSample {
 	if !now.valid {
 		return playSample{}
 	}
-	if now.uptime < s.latestClock.uptime || now.awake < s.latestClock.awake {
+	last := s.latestClock[token]
+	if now.uptime < last.uptime || now.awake < last.awake {
 		return playSample{stale: true}
 	}
-	s.latestClock = now
+	elapsed, awake := now.uptime-last.uptime, now.awake-last.awake
+	wall := time.Duration(now.utc-last.utc) * time.Millisecond
+	if last.valid && elapsed > playMaximumGap && elapsed-max(awake, wall) > playMaximumGap {
+		return playSample{}
+	}
+	s.latestClock[token] = now
 	return now
 }
 
@@ -208,8 +235,7 @@ func (s *Service) closePlay(ctx context.Context) error {
 			continue
 		}
 		seen[run.Token] = true
-		observed, target := s.checkPlay(run)
-		now := s.samplePlay()
+		observed, target, now := s.sampleTarget(run)
 		if observed.state == Idle {
 			err := s.lib.ReleaseObservedLaunch(ctx, run, s.playEnd(run.Token, library.PlayJobEmpty, now))
 			if !errors.Is(err, library.ErrLaunchChanged) {

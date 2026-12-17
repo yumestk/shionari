@@ -71,6 +71,22 @@ func startPlayFixture(t *testing.T, s *Service, id string) {
 	if err := s.Start(context.Background(), id); err != nil {
 		t.Fatal(err)
 	}
+	if storage.Phase7 && s.inspect == nil {
+		runs, err := s.lib.Launches(t.Context())
+		if err != nil {
+			t.Fatal(err)
+		}
+		for i, run := range runs {
+			if run.WorkID == id {
+				target := library.PlayBinding{ProcessIdentity: library.ProcessIdentity{PID: uint32(i + 1), Created: 77}, Image: "fixture.exe", Scope: "test"}
+				if err := s.lib.BindPlayTarget(t.Context(), run, target); err != nil {
+					t.Fatal(err)
+				}
+				return
+			}
+		}
+		t.Fatal("fixture reservation not found")
+	}
 }
 
 func TestPlayClockAndJobLifetime(t *testing.T) {
@@ -278,7 +294,7 @@ func TestPlayCheckpointWriteFailureDiscardsUnconfirmedTime(t *testing.T) {
 	startPlayFixture(t, s, work.ID)
 	requireState(t, s, work.ID, Running)
 	clock.advance(t, 5, s)
-	if _, err := db.Exec(`CREATE TRIGGER checkpoint_failure BEFORE UPDATE ON play_spans BEGIN SELECT RAISE(ABORT,'fixture error'); END`); err != nil {
+	if _, err := db.Exec(`CREATE TRIGGER checkpoint_failure BEFORE UPDATE ON ` + storage.TablePrefix + `play_spans BEGIN SELECT RAISE(ABORT,'fixture error'); END`); err != nil {
 		t.Fatal(err)
 	}
 	clock.advance(t, 5, s)

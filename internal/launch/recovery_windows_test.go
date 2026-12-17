@@ -13,6 +13,7 @@ import (
 	"time"
 
 	"github.com/yumestk/shionari/internal/library"
+	"github.com/yumestk/shionari/internal/storage"
 	"golang.org/x/sys/windows"
 )
 
@@ -244,6 +245,32 @@ func TestNativePlayCheckpoint(t *testing.T) {
 	root := runs[0].Root
 	child := trackRecoveryFixture(t, dir, path, int(root.PID))
 	waitUntil(t, "fixture root exits", func() bool { return (windowsPlatform{}).liveness(root) == gone })
+	if storage.Phase7 {
+		if record := playHistory(t, lib, work.ID); record.Current != nil || len(record.History) != 0 {
+			t.Fatal("unconfirmed child inherited time", record)
+		}
+		pid, err := windows.GetProcessId(child)
+		if err != nil {
+			t.Fatal(err)
+		}
+		id, err := processIdentity(child, pid)
+		if err != nil {
+			t.Fatal(err)
+		}
+		target, ok := inspectProcess(id, false)
+		if !ok || !strings.EqualFold(target.Image, path) {
+			t.Fatal("failed to verify fixture identity and scope")
+		}
+		s.mu.Lock()
+		member, err := s.jobs[runs[0].Token].member(id)
+		s.mu.Unlock()
+		if err != nil || !member {
+			t.Fatal("fixture is not a live member", err)
+		}
+		if err := lib.BindPlayTarget(ctx, runs[0], target); err != nil {
+			t.Fatal(err)
+		}
+	}
 	waitUntil(t, "native play checkpoint", func() bool {
 		record := playHistory(t, lib, work.ID)
 		return record.Current != nil && record.Current.CreditedMs >= 4500

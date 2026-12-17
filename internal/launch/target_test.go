@@ -180,3 +180,88 @@ func TestStaleClockCannotMaskLostTarget(t *testing.T) {
 		t.Fatalf("recovery reused old baseline: %+v", h)
 	}
 }
+
+func TestKnownChildPreventsRelease(t *testing.T) {
+	for _, mode := range []string{"missing", "empty", "unknown", "gone"} {
+		t.Run(mode, func(t *testing.T) {
+			lib := openTestLibrary(t, t.TempDir())
+			w := createTestWork(t, lib, "game")
+			storedLaunch(t, lib, w.ID, "running")
+			j := &fakeJob{}
+			child := library.ProcessIdentity{PID: 313, Created: 42}
+			os := gamePlatform(31, j)
+			if mode != "empty" {
+				os.recover = func(string) (job, error) { return nil, errJobMissing }
+			}
+			os.live = func(id library.ProcessIdentity) identityState {
+				if id == child && mode == "unknown" {
+					return unknown
+				}
+				if id == child && mode != "gone" {
+					return alive
+				}
+				return gone
+			}
+			s := playTestService(t, lib, os, newManualPlayClock())
+			s.confirmedTarget = func(run library.Launch) playTarget {
+				return playTarget{token: run.Token, role: gameRole, process: child}
+			}
+			status := testStatus(t, s, w.ID)
+			var reason string
+			var err error
+			if status.RecoveryKey != "" {
+				reason, err = s.Recover(t.Context(), w.ID, status.RecoveryKey, true, false)
+			}
+			runs, readErr := lib.Launches(t.Context())
+			if readErr != nil {
+				t.Fatal(readErr)
+			}
+			t.Logf("status=%s offered=%v reason=%v err=%v reservations=%d", status.State, status.RecoveryKey != "", reason, err, len(runs))
+			if mode != "gone" && len(runs) != 1 {
+				t.Fatal("released without proof that known child is gone")
+			}
+			if mode == "gone" && len(runs) != 0 {
+				t.Fatal("failed control")
+			}
+		})
+	}
+}
+func TestSampleDuringTargetExit(t *testing.T) {
+	for _, mode := range []string{"alive", "gone", "gone_on_poll"} {
+		t.Run(mode, func(t *testing.T) {
+			lib := openTestLibrary(t, t.TempDir())
+			c := newManualPlayClock()
+			child := library.ProcessIdentity{PID: 313, Created: 42}
+			j := &fakeJob{count: 2, liveMember: child}
+			s := playTestService(t, lib, gamePlatform(31, j), c)
+			w := createTestWork(t, lib, "game")
+			startPlayFixture(t, s, w.ID)
+			s.confirmedTarget = func(run library.Launch) playTarget {
+				return playTarget{token: run.Token, role: gameRole, process: child}
+			}
+			requireState(t, s, w.ID, Running)
+			c.advance(t, 5, s)
+			s.clock = func() playSample {
+				if mode != "alive" {
+					j.liveMember = library.ProcessIdentity{}
+					j.update(1, nil)
+				}
+				c.tick(1500*time.Millisecond, 1500*time.Millisecond, 1500*time.Millisecond)
+				return c.point
+			}
+			if mode == "gone_on_poll" {
+				requireState(t, s, w.ID, Running)
+				s.clock = func() playSample { return c.point }
+			}
+			s.Close()
+			h := playHistory(t, lib, w.ID)
+			t.Logf("settled=%d, reason=%s", h.SettledMs, *h.History[0].EndReason)
+			if mode != "alive" && h.SettledMs != 5000 {
+				t.Fatal("credited after target exit")
+			}
+			if mode == "alive" && h.SettledMs != 6500 {
+				t.Fatal("failed control")
+			}
+		})
+	}
+}

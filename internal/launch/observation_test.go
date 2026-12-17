@@ -131,3 +131,28 @@ func TestRollbackPastCheckpoint(t *testing.T) {
 		t.Fatalf("rollback crossed a checkpoint: %+v", h)
 	}
 }
+
+func TestClockDiscontinuityDoesNotBlockOtherLaunches(t *testing.T) {
+	lib := openTestLibrary(t, t.TempDir())
+	c := newManualPlayClock()
+	j := &fakeJob{count: 1}
+	s := playTestService(t, lib, gamePlatform(31, j), c)
+	w := createTestWork(t, lib, "game")
+	startPlayFixture(t, s, w.ID)
+	requireState(t, s, w.ID, Running)
+	c.advance(t, 5, s)
+	c.tick(time.Second, time.Hour, time.Second)
+	requireState(t, s, w.ID, Running)
+	c.tick(time.Second, 2*time.Second-time.Hour, time.Second)
+	requireState(t, s, w.ID, Running)
+	other := createTestWork(t, lib, "second")
+	startPlayFixture(t, s, other.ID)
+	requireState(t, s, other.ID, Running)
+	c.advance(t, 6, s)
+	s.Close()
+	h, k := playHistory(t, lib, w.ID), playHistory(t, lib, other.ID)
+	t.Logf("settled=%d other=%d", h.SettledMs, k.SettledMs)
+	if k.SettledMs != 6000 {
+		t.Fatal("one incoherent sample suppresses new launches")
+	}
+}
