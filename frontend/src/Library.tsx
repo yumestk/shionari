@@ -378,7 +378,7 @@ export function Library({ visible, request, onImportSaved }: {
 
       {visible && view.kind === "detail" && selected && (
         <WorkDetail key={selected.id} work={selected} busy={busy} headingRef={heading} saved={put}
-          running={launchStates[selected.id]?.state === "running"}
+          running={launchStates[selected.id]?.state === "running" && !launchStates[selected.id].detail}
           clockUnavailable={launchStates[selected.id]?.playClockUnavailable === true}
           back={backToGrid} edit={() => show({ kind: "edit", original: selected })} favorite={() => toggleFavorite(selected)}>
           <LaunchControl state={launchStates[selected.id]} title={selected.title} start={() => start(selected)}

@@ -124,8 +124,9 @@ export function Home({ openLibrary, importRevision }: {
             <button className="quiet-button" type="button" onClick={() => void refreshLaunches()}>重新检查</button>}
         </div>
         <p className="home-status" role="status">
-          {!launchError && !presentation.canStart && (state?.playClockUnavailable && state.state === "running"
-            ? "游戏运行中。计时不可用，当前无法记录游玩时长。" : presentation.label)}
+          {!launchError && !presentation.canStart && (state?.state === "running"
+            ? state.detail || (state.playClockUnavailable ? "游戏运行中。计时不可用，当前无法记录游玩时长。" : presentation.label)
+            : presentation.label)}
         </p>
         <p className="home-status" role="alert">{loadError || launchError || (failure?.id === selected.id ? failure.message : "")}</p>
       </> : loadError ? <>

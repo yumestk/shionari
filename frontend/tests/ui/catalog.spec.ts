@@ -144,3 +144,20 @@ test("a pending list cannot overwrite a newer work detail", async ({ page }) => 
   await page.evaluate(() => window.catalog.release());
   await expect(refreshed).toBeVisible();
 });
+
+test("a stopped reservation stays locked without promising a checkpoint", async ({ page }) => {
+  await page.evaluate(() => {
+    window.catalog.launches = [{
+      workId: "1", state: "running", installation: "ready", detail: "本次启动已停止计时。", recoveryKey: "",
+      recoveryRequiresRestart: false, lastPlayedAtUtcMs: null, playClockUnavailable: false,
+    }];
+  });
+  await button(page, "首页").click();
+  await expect(page.getByText("本次启动已停止计时。", { exact: true })).toBeVisible();
+  await button(page, "查看作品详情").click();
+  await expect(page.getByText("本次启动已停止计时。", { exact: true })).toBeVisible();
+  await page.getByRole("tab", { name: "游玩记录" }).click();
+  await expect(page.getByRole("tabpanel", { name: "游玩记录" }).getByText("累计游玩", { exact: true })).toBeVisible();
+  await expect(page.getByText("等待首次检查点")).toHaveCount(0);
+  await expect(button(page, "继续故事 潮鳴り")).toBeDisabled();
+});

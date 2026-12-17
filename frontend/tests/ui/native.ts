@@ -28,6 +28,7 @@ async function deliver(resolve: () => void) {
 
 const catalog = {
   works: [work],
+  launches: [] as Reply<"LaunchStatuses">,
   saving: false,
   holdNextRead: false,
   held: false,
@@ -42,7 +43,7 @@ window.catalog = catalog;
 
 export const App = {
   GetAppearance: () => request<Reply<"GetAppearance">>({ preferences, defaults: preferences }),
-  LaunchStatuses: () => request<Reply<"LaunchStatuses">>([]),
+  LaunchStatuses: () => request(catalog.launches),
   GetWork: (id: string) => request(catalog.works.find(item => item.id === id) ?? Promise.reject(Error("missing"))),
   GetPlayHistory: () => request<Reply<"GetPlayHistory">>({
     totalMs: 0, manualMs: 0, settledMs: 0, historicalMs: null, history: [], manual: [],

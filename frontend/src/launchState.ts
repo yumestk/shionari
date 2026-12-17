@@ -5,7 +5,7 @@ export function launchPresentation(status?: Status) {
   if (!status) return unavailable("正在读取运行状态");
   switch (status.state) {
     case "starting": return unavailable("启动中", true);
-    case "running": return unavailable("游戏运行中", true);
+    case "running": return unavailable(status.detail ? "仍有启动任务" : "游戏运行中", true);
     case "interrupted": return unavailable("跟踪中断", true);
     case "idle": break;
     default: return unavailable("运行状态未知", true);
