@@ -11,6 +11,7 @@ type Host interface {
 	Start(*application.App, *application.WebviewWindow, *launch.Service, func() bool)
 	SetMaintenance(windowlife.Maintenance) bool
 	Finish(string, bool)
+	SkipSave(string)
 	RequestQuit()
 	Close()
 }

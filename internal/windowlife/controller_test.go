@@ -245,3 +245,37 @@ func TestRestartDoesNotUseClosedLibrary(t *testing.T) {
 	ok(t, d.RequestQuit())
 	d.want(t, "quit")
 }
+
+func TestSkipFailedSavePreservesIntent(t *testing.T) {
+	d := newDesktop()
+	fail := func(request func() error) windowlife.Ticket {
+		t.Helper()
+		ok(t, request())
+		id := d.tickets[len(d.tickets)-1]
+		saveErr := errors.New("failed")
+		if !errors.Is(d.Finish(id, saveErr), saveErr) {
+			t.Fatal("save did not fail")
+		}
+		return id
+	}
+	stale := fail(d.RequestQuit)
+	current := fail(d.RequestClose)
+	ok(t, d.SkipSave(stale))
+	ok(t, d.SkipSave(current))
+	ok(t, d.SkipSave(current))
+	d.want(t, "flush", "flush", "read", "hide")
+	d.Wake()
+	pending := fail(d.RequestQuit)
+	d.SetMaintenance(windowlife.Busy)
+	d.SetMaintenance(windowlife.Ready)
+	ok(t, d.SkipSave(pending))
+	d.want(t, "show", "flush")
+	d.stopErr = errors.New("stop failed")
+	if !errors.Is(d.SkipSave(fail(d.RequestQuit)), d.stopErr) {
+		t.Fatal("stop failure ignored")
+	}
+	d.want(t, "flush", "stop")
+	d.stopErr = nil
+	ok(t, d.SkipSave(fail(d.RequestQuit)))
+	d.want(t, "flush", "stop", "quit")
+}

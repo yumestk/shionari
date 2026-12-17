@@ -32,6 +32,7 @@ export function useAppearance() {
   const [status, setStatus] = useState<AppearanceStatus>();
   const [closing, setClosing] = useState(false);
   const [closeFailed, setCloseFailed] = useState(false);
+  const [failedTicket, setFailedTicket] = useState<string>();
   const [windowError, setWindowError] = useState("");
   const closingNow = useRef(false);
   const current = useRef<Appearance>();
@@ -67,6 +68,7 @@ export function useAppearance() {
       const id = BigInt(ticket);
       if (id <= latest) return;
       latest = id;
+      setFailedTicket(undefined);
       closingNow.current = true;
       setClosing(true);
       setWindowError("");
@@ -75,7 +77,9 @@ export function useAppearance() {
         timer = setTimeout(() => resolve(false), 8000);
       });
       void Promise.race([writes.flush(), timeout]).then(async saved => {
-        if (id === latest) await Native.FinishWindowSave(ticket, saved);
+        if (id !== latest) return;
+        await Native.FinishWindowSave(ticket, saved);
+        if (id === latest && !saved) setFailedTicket(ticket);
       }).catch(() => {
         if (id === latest) setWindowError("无法确认窗口操作，请重试。");
       }).finally(() => {
@@ -94,13 +98,26 @@ export function useAppearance() {
     const next = { ...current.current, ...patch };
     current.current = next;
     setValue(next);
+    setFailedTicket(undefined);
     writes.change(next);
   }
 
   return {
     value, defaults, closing, loadError, load, change, status, closeFailed,
     windowError, dismissWindowError: () => setWindowError(""),
-    retry: async () => { if (await writes.flush()) setWindowError(""); },
+    failedTicket,
+    skipSave: () => {
+      if (!failedTicket) return;
+      setWindowError("");
+      setFailedTicket(undefined);
+      void Native.SkipWindowSave(failedTicket).catch(() => setWindowError("无法继续，请重新尝试窗口操作。"));
+    },
+    retry: async () => {
+      if (await writes.flush()) {
+        setWindowError("");
+        setFailedTicket(undefined);
+      }
+    },
     flush: () => writes.flush(),
     discardAndClose: () => { void Native.FinishAppearanceClose(); },
   };

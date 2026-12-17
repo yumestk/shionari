@@ -50,14 +50,15 @@ function Shionari() {
       {page === "profile" && <Profile openWork={(id) => openLibrary({ kind: "detail", id })} />}
       {page === "settings" && <Settings appearance={appearance} />}
     </main>
-    {appearance.windowError && !failure && <aside className="appearance-feedback" aria-label="窗口操作">
+    {appearance.windowError && !failure && !appearance.failedTicket && <aside className="appearance-feedback" aria-label="窗口操作">
       <p role="alert">{appearance.windowError}</p>
       <button type="button" onClick={appearance.dismissWindowError}>知道了</button>
     </aside>}
-    {(failure || appearance.closeFailed) && <aside className="appearance-feedback" aria-label="设置保存">
-      <p role="alert">{failure || "无法完成关闭，请重试。"}</p>
+    {(failure || appearance.closeFailed || appearance.failedTicket) && <aside className="appearance-feedback" aria-label="设置保存">
+      <p role="alert">{appearance.windowError || failure || "无法完成关闭，请重试。"}</p>
       <div className="row">
         <button type="button" onClick={appearance.retry}>重试保存</button>
+        {appearance.failedTicket && <button type="button" onClick={appearance.skipSave}>跳过本次保存并继续</button>}
         {appearance.closeFailed && <button type="button" onClick={appearance.discardAndClose}>放弃未保存更改并退出</button>}
       </div>
     </aside>}

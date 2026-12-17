@@ -31,6 +31,7 @@ const catalog = {
   emit: (name: string, data: string) => listeners.get(name)?.forEach(notify => notify({ data })),
   savedAppearance: () => appearanceSave.resolve(),
   replies: [] as [string, boolean][],
+  skipped: [] as string[],
   quits: 0,
   failSave: false,
   works: [work],
@@ -52,6 +53,10 @@ export const App = {
   SaveAppearance: () => request(catalog.failSave ? Promise.reject(Error("save failed")) : appearanceSave.promise),
   FinishWindowSave(ticket: string, saved: boolean) {
     catalog.replies.push([ticket, saved]);
+    return request(undefined);
+  },
+  SkipWindowSave(ticket: string) {
+    catalog.skipped.push(ticket);
     return request(undefined);
   },
   RequestStopAndQuit() {

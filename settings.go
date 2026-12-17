@@ -94,6 +94,12 @@ func (app *App) FinishWindowSave(ticket string, saved bool) {
 	}
 }
 
+func (app *App) SkipWindowSave(ticket string) {
+	if app.desktop != nil {
+		app.desktop.SkipSave(ticket)
+	}
+}
+
 func (app *App) RequestStopAndQuit() {
 	if app.desktop != nil && app.runner != nil {
 		app.desktop.RequestQuit()

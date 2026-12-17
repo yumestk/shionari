@@ -200,3 +200,18 @@ test("failed appearance save reports failure and allows a new ticket", async ({ 
   await expect.poll(() => page.evaluate(() => window.catalog.replies)).toEqual([["1", false], ["2", true]]);
   await expect(slider).toBeEnabled();
 });
+
+test("a permanent appearance error offers a single skip for this window request", async ({ page }) => {
+  await page.evaluate(() => window.catalog.commit());
+  await button(page, "设置").click();
+  await page.evaluate(() => { window.catalog.failSave = true; });
+  await page.getByRole("slider", { name: "背景模糊程度" }).press("ArrowRight");
+  await page.evaluate(() => window.catalog.emit("window:flush", "45"));
+  const skip = button(page, "跳过本次保存并继续");
+  await expect(skip).toBeVisible();
+  await skip.click();
+  await expect.poll(() => page.evaluate(() => window.catalog.skipped)).toEqual(["45"]);
+  await expect(skip).toHaveCount(0);
+  await page.evaluate(() => window.catalog.emit("window:error", "未能停止计时。"));
+  await expect(page.getByRole("alert")).toContainText("未能停止计时。");
+});

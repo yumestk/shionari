@@ -40,11 +40,12 @@ const (
 // Controller belongs to one event loop. Queue callbacks, including Finish,
 // on that loop. Window and Service must not call back synchronously.
 type Controller struct {
-	service     Service
-	window      Window
-	state       state
-	ticket      Ticket
-	maintenance Maintenance
+	service      Service
+	window       Window
+	state        state
+	failedIntent state
+	ticket       Ticket
+	maintenance  Maintenance
 }
 
 func New(service Service, window Window) *Controller {
@@ -98,6 +99,7 @@ func (c *Controller) request(intent state) error {
 			return nil
 		}
 	}
+	c.failedIntent = visible
 	c.ticket++
 	c.state = intent
 	if err := c.window.FlushAppearance(c.ticket); err != nil {
@@ -114,8 +116,24 @@ func (c *Controller) Finish(ticket Ticket, saveErr error) error {
 	intent := c.state
 	c.state = visible
 	if saveErr != nil {
+		c.failedIntent = intent
 		return saveErr
 	}
+	return c.proceed(intent)
+}
+
+// SkipSave requires a fresh user action for the same failed ticket.
+// It cannot turn an ordinary close into a library-wide stop.
+func (c *Controller) SkipSave(ticket Ticket) error {
+	if ticket != c.ticket || c.state != visible || c.maintenance != Ready || c.failedIntent == visible {
+		return nil
+	}
+	intent := c.failedIntent
+	c.failedIntent = visible
+	return c.proceed(intent)
+}
+
+func (c *Controller) proceed(intent state) error {
 	if intent == savingQuit {
 		return c.stop()
 	}
@@ -151,6 +169,7 @@ func (c *Controller) checkTasks() error {
 }
 
 func (c *Controller) Wake() {
+	c.failedIntent = visible
 	if c.state == stopped {
 		return
 	}
@@ -161,6 +180,7 @@ func (c *Controller) Wake() {
 }
 
 func (c *Controller) restore() {
+	c.failedIntent = visible
 	if c.state == hidden {
 		c.window.Show()
 	}

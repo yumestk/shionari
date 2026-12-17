@@ -170,6 +170,10 @@ export function SetFavorite(id: string, favorite: boolean): $CancellablePromise<
     return $Call.ByID(3182990819, id, favorite);
 }
 
+export function SkipWindowSave(ticket: string): $CancellablePromise<void> {
+    return $Call.ByID(93686083, ticket);
+}
+
 export function StartGame(id: string): $CancellablePromise<void> {
     return $Call.ByID(3309891005, id);
 }

@@ -154,6 +154,12 @@ func (h *host) Finish(ticket string, saved bool) {
 	h.finish(windowlife.Ticket(id), err)
 }
 
+func (h *host) SkipSave(ticket string) {
+	if id, err := strconv.ParseUint(ticket, 10, 64); err == nil && id != 0 {
+		h.post(func() error { return h.controller.SkipSave(windowlife.Ticket(id)) })
+	}
+}
+
 func (h *host) HideToTray() error {
 	if !h.ready.Load() {
 		return errTray
