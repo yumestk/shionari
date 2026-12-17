@@ -52,7 +52,7 @@ class Policy(unittest.TestCase):
         print("relay ms [whole,root,visible,confirmed A,confirmed B,unknown]", totals)
 
     def test_authority_and_preference(self):
-        pref = Preference(S, A.image, "hash1")
+        pref = Preference(S.generation, S.work, S.user, S.config, S.policy, A.image, "hash1")
         self.assertIsNone(choose(F, pref, "hash1"))  # same image, two members
         new = replace(A, created=A.created + 1)
         n = replace(F, scope=replace(S, token="b" * 32), root=new, members=(new,), live=(new,))
@@ -113,8 +113,10 @@ class Policy(unittest.TestCase):
             self.assertFalse(releasable(f, child, manual=True))
         pre = replace(empty, phase="starting", root=None)
         self.assertFalse(releasable(pre, None, manual=True, restarted=True))
-        self.assertFalse(releasable(replace(pre, starter_gone=True), None, manual=True))
-        self.assertTrue(releasable(replace(pre, starter_gone=True), None, manual=True, restarted=True))
+        self.assertFalse(releasable(replace(pre, starter_gone=(31, 310)), None, manual=True))
+        self.assertTrue(
+            releasable(replace(pre, starter_gone=(31, 310)), None, manual=True, restarted=True)
+        )
 
     def test_clock_edges(self):
         for wall, up, awake, expected in [
@@ -146,7 +148,7 @@ class Policy(unittest.TestCase):
         self.assertFalse(shell.finish(hide, saved=True))
         self.assertFalse(shell.finish(quit_id, saved=True, busy=True))
         self.assertEqual(shell.state, "visible")
-        self.assertTrue(shell.finish(shell.request("quit"), saved=True))
+        self.assertTrue(shell.finish(shell.request("quit"), saved=True, stop=lambda: True))
         self.assertEqual(shell.state, "stopped")
         self.assertFalse(shell.finish(quit_id, saved=True))
 

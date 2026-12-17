@@ -1,0 +1,66 @@
+test_atomic_release_rollback (test_faults.Faults.test_atomic_release_rollback) ... ok
+test_duplicate_and_stale_checkpoint (test_faults.Faults.test_duplicate_and_stale_checkpoint) ... ok
+test_failed_checkpoint_and_repeated_cas (test_faults.Faults.test_failed_checkpoint_and_repeated_cas) ... ok
+test_failed_stop_leaves_window_and_permissions (test_faults.Faults.test_failed_stop_leaves_window_and_permissions) ... ok
+test_identical_images_different_works_and_legacy_bypass (test_faults.Faults.test_identical_images_different_works_and_legacy_bypass) ... ok
+test_rebind_cannot_block_quit (test_faults.Faults.test_rebind_cannot_block_quit) ... ok
+test_relaunch_aba (test_faults.Faults.test_relaunch_aba) ... ok
+test_stop_switch_order (test_faults.Faults.test_stop_switch_order) ... ok
+test_unacknowledged_commit (test_faults.Faults.test_unacknowledged_commit) ... ok
+test_crash_recovery (test_ledger.Ledger.test_crash_recovery) ... ok
+test_discontinuity (test_ledger.Ledger.test_discontinuity) ... ok
+test_helper (test_ledger.Ledger.test_helper) ... ok
+test_hide_stop_and_fence (test_ledger.Ledger.test_hide_stop_and_fence) ... ok
+test_invalid_pin (test_ledger.Ledger.test_invalid_pin) ... ok
+test_no_steal_or_switch_by_old_ticket (test_ledger.Ledger.test_no_steal_or_switch_by_old_ticket) ... ok
+test_observer_first (test_ledger.Ledger.test_observer_first) ... ok
+test_racing_claims (test_ledger.Ledger.test_racing_claims) ... ok
+test_unresponsive_writer (test_ledger.Ledger.test_unresponsive_writer) ... ok
+test_writer_first (test_ledger.Ledger.test_writer_first) ... ok
+test_authority_and_preference (test_model.Policy.test_authority_and_preference) ... ok
+test_clock_edges (test_model.Policy.test_clock_edges) ... ok
+test_close_does_not_grant_quit (test_model.Policy.test_close_does_not_grant_quit) ... ok
+test_exhaustive_short_traces (test_model.Policy.test_exhaustive_short_traces) ... ok
+test_missing_is_not_denied_or_zero (test_model.Policy.test_missing_is_not_denied_or_zero) ... ok
+test_relay (test_model.Policy.test_relay) ... ok
+test_release_requires_separate_proof (test_model.Policy.test_release_requires_separate_proof) ... ok
+test_occupied_legacy_library (test_review.Handoff.test_occupied_legacy_library) ... ok
+test_opt_in_direct_once (test_review.Handoff.test_opt_in_direct_once) ... ok
+test_per_sample_cost (test_review.Handoff.test_per_sample_cost) ... ok
+test_pre_activation (test_review.Handoff.test_pre_activation) ... ok
+test_stopped_when_start_pending (test_review.Handoff.test_stopped_when_start_pending) ... ok
+test_takeover_clock_before_durable_floor (test_review.Handoff.test_takeover_clock_before_durable_floor) ... ok
+test_original_rows_and_idle (test_review.History.test_original_rows_and_idle) ... ok
+test_clock_missing_and_fresh_restart (test_review.Review.test_clock_missing_and_fresh_restart) ... ok
+test_late_checkpoint_after_quit (test_review.Review.test_late_checkpoint_after_quit) ... ok
+test_late_local_start (test_review.Review.test_late_local_start) ... ok
+test_no_eligibility_without_role (test_review.Review.test_no_eligibility_without_role) ... ok
+test_repeated_uptime (test_review.Review.test_repeated_uptime) ... ok
+test_stale_death (test_review.Review.test_stale_death) ... ok
+test_utc_rewind (test_review.Review.test_utc_rewind) ... ok
+
+----------------------------------------------------------------------
+Ran 40 tests in 0.201s
+
+OK
+delete aborted after tail update, then retry [(0, 5000, 'interrupted', 5000)]
+negative control: unguarded v8-style INSERT succeeded after global stop
+24 transaction orders, final absolute credits and frequencies {5000: 18, 10000: 6}
+committed but acknowledgement lost [(0, 5000, 'interrupted', 5000), (6000, 11000, 'job_empty', 5000)]
+double crash, no Job name, successor rejected [(0, 0, 'interrupted', 0), (30000, 35000, 'interrupted', 5000), (80000, 85000, 'interrupted', 5000)]
+span start and absolute ms after sleep, wall jump and gap [(0, 1000), (2000, 1000), (8000, 1000), (12000, 1000)]
+helper alone 11000 ms [(0, 7000, 'interrupted', 7000)]
+hidden through 11s, quit, second observer [(0, 11000, 'manager_closed', 11000)]
+observer first with cooperative writer [(0, 7000, 'job_empty', 7000)]
+independent connections racing, open rows 1
+unresponsive writer after grace [(0, 5000, 'interrupted', 5000)]
+writer first [(0, 7000, 'job_empty', 7000)]
+role inversion with identical direct-root input: wrong role would still qualify
+bounded observation streams length=6 checked 15625
+relay ms [whole,root,visible,confirmed A,confirmed B,unknown] [14000, 7000, 4000, 7000, 7000, 0]
+crash through 7150ms, revisions and saved ms [5s, each sample] [(1, 5200), (11, 7150)]
+late takeover clock and replay to 7000 [(0, 5000, 'interrupted', 5000), (5000, 7000, 'job_empty', 2000)]
+v7/v8 LF/CRLF copies: original rows unchanged, idle only after release; no ZIP migration
+replayed tick pair [(0, 2000, 'job_empty', 2000)]
+late death notice for previous SID rejected [(0, 5000, 'interrupted', 5000), (10000, 15000, None, 5000)]
+UTC rewind splits session and drops discontinuity [(10000, 11000, 'interrupted', 1000), (6000, 6000, 'job_empty', 0)]

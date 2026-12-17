@@ -1,6 +1,6 @@
 """Portable model. OS facts are supplied by a synthetic observer, never discovered here."""
 
-from dataclasses import dataclass, replace
+from dataclasses import dataclass
 
 
 @dataclass(frozen=True)
@@ -30,7 +30,7 @@ class Frame:
     members: tuple[Process, ...]  # positively verified in the original Job
     live: tuple[Process, ...]  # exact current handles, incl. own image check
     gone: tuple[Process, ...] = ()  # neither live nor gone means unknown
-    starter_gone: bool = False
+    starter_gone: tuple[int, int] | None = None
 
 
 @dataclass(frozen=True)
@@ -42,7 +42,11 @@ class Binding:
 
 @dataclass(frozen=True)
 class Preference:
-    scope: Scope
+    generation: str
+    work: int
+    user: str
+    config: str
+    policy: int
     image: str
     digest: str
 
@@ -69,7 +73,13 @@ def choose(f, preference, digest):
     if not preference or not digest or digest != preference.digest or f.job != "active":
         return None
     s = f.scope
-    if replace(preference.scope, token=s.token, boot=s.boot) != s:
+    if (s.generation, s.work, s.user, s.config, s.policy) != (
+        preference.generation,
+        preference.work,
+        preference.user,
+        preference.config,
+        preference.policy,
+    ):
         return None
     matches = [p for p in f.members if p.image == preference.image]
     if matches != [f.root]:
@@ -81,7 +91,7 @@ def choose(f, preference, digest):
 def releasable(f, pin, manual=False, restarted=False):
     if f.phase in ("starting", "assigned") and not f.starter_gone:
         return False
-    if f.job not in ("empty", "missing") or f.members:
+    if f.job not in ("empty", "missing") or f.members or f.live:
         return False
     if pin and pin.scope != f.scope:
         return False
@@ -130,12 +140,12 @@ class Shell:
         self.pending = self.serial, action
         return self.serial
 
-    def finish(self, request, *, saved, busy=False, stop=lambda: True):
+    def finish(self, request, *, saved, busy=False, stop=None):
         if not self.pending or self.pending[0] != request:
             return False
         _, action = self.pending
         self.pending = None
-        if busy or not saved or (action == "quit" and not stop()):
+        if busy or not saved or (action == "quit" and (not stop or not stop())):
             self.state = "visible"
             return False
         self.state = "hidden" if action == "hide" else "stopped"

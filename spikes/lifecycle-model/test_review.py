@@ -125,3 +125,106 @@ class History(unittest.TestCase):
         self.assertEqual(db.execute("PRAGMA foreign_key_check").fetchall(), [])
         self.assertEqual(db.execute("PRAGMA integrity_check").fetchall(), [("ok",)])
         self.assertEqual(history(), before)
+
+
+class Handoff(unittest.TestCase):
+    setUp = cases.Ledger.setUp
+    connection = cases.Ledger.connection
+    tick = cases.Ledger.tick
+    through = cases.Ledger.through
+
+    def test_takeover_clock_before_durable_floor(self):
+        self.through(6)
+        self.tick(2000, F, self.o, "gone")
+        self.through(7, 3, who=self.o)
+        self.tick(8000, EMPTY, self.o)
+        self.assertEqual(
+            rows(self.db), [(0, 5000, "interrupted", 5000), (5000, 7000, "job_empty", 2000)]
+        )
+        print("late takeover clock and replay to 7000", rows(self.db))
+
+    def test_occupied_legacy_library(self):
+        with TemporaryDirectory() as folder:
+            path = Path(folder) / "upgrade.sqlite"
+            dbcopy(path)
+            db = connect(path)
+            try:
+                db.execute("INSERT INTO launches VALUES(1,?,'running',31,310,11,10001)", (S.token,))
+                with self.assertRaises(Stale):
+                    initialize(db)
+                self.assertEqual(db.execute("SELECT token FROM launches").fetchall(), [(S.token,)])
+                self.assertEqual(
+                    db.execute("SELECT name FROM sqlite_schema WHERE name='control'").fetchall(), []
+                )
+            finally:
+                db.close()
+
+    def test_pre_activation(self):
+        f = replace(
+            F,
+            scope=replace(S, work=2, token="e" * 32),
+            phase="starting",
+            root=None,
+            job="missing",
+            members=(),
+            live=(),
+        )
+        t = self.o.admit(f)
+        self.assertFalse(self.o.release(t, lambda: replace(f, starter_gone=(88, 880)), restarted=True))
+        self.assertFalse(self.o.release(t, lambda: replace(f, starter_gone=t.starter)))
+        self.assertTrue(self.o.release(t, lambda: replace(f, starter_gone=t.starter), restarted=True))
+
+    def test_stopped_when_start_pending(self):
+        f = replace(F, scope=replace(S, work=2, token="c" * 32), phase="assigned", root=B)
+        self.o.admit(f)
+        self.assertTrue(self.w.stop_all())
+        self.db.execute("UPDATE launches SET phase='running' WHERE work_id=2")
+        t = read(self.db, 2)
+        self.assertTrue(t.stopped)
+        self.assertEqual(
+            self.o.poll(t, lambda row: (replace(f, phase="running"), sample(0), None)), "paused"
+        )
+        self.assertEqual(rows(self.db), [])
+
+    def test_opt_in_direct_once(self):
+        from model import Preference
+
+        new = replace(A, created=A.created + 1, pid=A.pid + 100)
+        f = replace(F, scope=replace(S, work=2, token="f" * 32), root=new, members=(new,), live=(new,))
+        p = Preference(S.generation, 2, S.user, S.config, S.policy, A.image, "hash")
+        t = self.o.admit(f)
+        with self.assertRaises(Stale):
+            self.o.select(t, new, lambda: (f, "updated"), preference=p)
+        t = self.o.select(t, new, lambda: (f, "hash"), preference=p)
+        self.assertEqual(t.pin.source, "direct")
+        self.assertEqual(self.o.poll(t, lambda row: (f, sample(0), None)), "claimed")
+        self.assertTrue(self.w.stop_all())
+        with self.assertRaises(Stale):
+            self.o.select(read(self.db, 2), new, lambda: (f, "hash"), preference=p)
+
+    def test_per_sample_cost(self):
+        # Fixed positive observations 0..7150 ms. Compare revision counts, not physical IO.
+        result = []
+        for cadence in (5000, 650):
+            with TemporaryDirectory() as folder:
+                path = Path(folder) / "cadence.sqlite"
+                dbcopy(path)
+                db = connect(path)
+                try:
+                    initialize(db)
+                    w = Manager(db, M1, checkpoint_ms=cadence)
+                    t = w.select(w.admit(F), A, lambda: F)
+                    for ms in range(0, 7151, 650):
+                        w.poll(t, lambda row, ms=ms: (F, sample(ms), None))
+                finally:
+                    db.close()  # no final flush
+                observer = connect(path)
+                try:
+                    result.append(
+                        observer.execute("""SELECT revision,credited_ms FROM play_sessions
+                         JOIN play_spans ON session_id=id WHERE end_reason IS NULL""").fetchone()
+                    )
+                finally:
+                    observer.close()
+        self.assertEqual(result, [(1, 5200), (11, 7150)])
+        print("crash through 7150ms, revisions and saved ms [5s, each sample]", result)

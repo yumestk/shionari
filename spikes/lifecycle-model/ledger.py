@@ -5,7 +5,7 @@ from contextlib import contextmanager
 from dataclasses import dataclass
 from uuid import uuid4
 
-from model import Binding, Clock, Process, Scope, eligible, interval, releasable
+from model import Binding, Clock, Process, Scope, choose, eligible, interval, releasable
 
 
 class Stale(Exception):
@@ -20,12 +20,17 @@ def connect(path):
 
 def initialize(db):
     # Extra objects make this copy intentionally incompatible with the v8 exporter.
+    if db.execute("""SELECT EXISTS(SELECT 1 FROM launches)
+                      OR EXISTS(SELECT 1 FROM play_sessions WHERE closed_at_utc_ms IS NULL)""").fetchone()[
+        0
+    ]:
+        raise Stale("occupied legacy fixture")
     db.executescript("""
     CREATE TABLE control (
         token TEXT PRIMARY KEY REFERENCES launches(token) ON DELETE CASCADE,
         generation TEXT NOT NULL, user TEXT NOT NULL, boot TEXT NOT NULL,
         config TEXT NOT NULL, policy INTEGER NOT NULL,
-        epoch INTEGER NOT NULL DEFAULT 0, stopped INTEGER NOT NULL DEFAULT 0 CHECK(stopped IN (0,1))
+        floor_ms INTEGER NOT NULL DEFAULT 0, epoch INTEGER NOT NULL DEFAULT 0, stopped INTEGER NOT NULL DEFAULT 0 CHECK(stopped IN (0,1))
     ) STRICT;
     CREATE TABLE pin (
         token TEXT PRIMARY KEY REFERENCES control(token) ON DELETE CASCADE,
@@ -51,6 +56,7 @@ class Ticket:
         return (
             frame.scope == self.scope
             and frame.phase == self.phase
+            and (frame.starter_gone is None or self.starter == frame.starter_gone)
             and (self.root == ((p.pid, p.created) if p else (0, 0)))
         )
 
@@ -89,7 +95,7 @@ def start(db, f):
             (s.work, s.token, f.phase, f.root.pid if f.root else 0, f.root.created if f.root else 0),
         )
         db.execute(
-            "INSERT INTO control VALUES(?,?,?,?,?,?,0,0)",
+            "INSERT INTO control VALUES(?,?,?,?,?,?,0,0,0)",
             (s.token, s.generation, s.user, s.boot, s.config, s.policy),
         )
         return read(db, s.work)
@@ -109,7 +115,8 @@ class Timer:
 class Manager:
     """Each manager serializes calls locally. DB arbitrates between independent managers."""
 
-    def __init__(self, db, identity):
+    def __init__(self, db, identity, *, checkpoint_ms=5000):
+        self.checkpoint_ms = checkpoint_ms
         self.db = db
         self.identity = identity
         self.pending = {}
@@ -124,13 +131,19 @@ class Manager:
     def current(self, t):
         return not self.closed and read(self.db, t.scope.work) == t
 
-    def select(self, t, target, observe):
+    def select(self, t, target, observe, *, preference=None):
         # A manual selection or explicit resume must revalidate membership under lock.
         with immediate(self.db):
             if not self.current(t):
                 raise Stale
-            frame = observe()
-            pin = Binding(t.scope, target, "manual")
+            if preference:
+                frame, digest = observe()
+                pin = choose(frame, preference, digest)
+                if t.epoch or t.stopped or t.pin or not pin or pin.target != target:
+                    raise Stale
+            else:
+                frame = observe()
+                pin = Binding(t.scope, target, "manual")
             if not t.matches(frame) or frame.job != "active" or not eligible(frame, pin):
                 raise Stale
             token = t.scope.token
@@ -162,6 +175,9 @@ class Manager:
         )
         if written.rowcount != 1:
             raise Stale
+        self.db.execute(
+            "UPDATE control SET floor_ms=max(floor_ms,?) WHERE token=?", (timer.last.uptime, token)
+        )
         timer.rev += 1
         timer.saved = timer.credit
 
@@ -265,6 +281,9 @@ class Manager:
         if row and not mine:
             return "observing"
         if not row:
+            floor = self.db.execute("SELECT floor_ms FROM control WHERE token=?", (token,)).fetchone()[0]
+            if now.uptime < floor:
+                return "old-baseline"
             sid = uuid4().hex
             self.db.execute(
                 """INSERT INTO play_sessions(id,work_id,launch_token,owner_pid,
@@ -287,6 +306,6 @@ class Manager:
             return "break"
         timer.credit += delta
         timer.last = now
-        if timer.credit - timer.saved >= 5000:
+        if timer.credit - timer.saved >= self.checkpoint_ms:
             self.save(token, timer)
         return "sampled"

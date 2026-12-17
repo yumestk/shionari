@@ -14,3 +14,7 @@ ts	phase	decision	why	evidence	result
 2026-12-17T16:32:47Z	challenge	复现独立审阅者指出的三例	旧死亡通知可抢走新写权，回拨能倒置时间，重放 1 秒样本可重复入账	review-red.log	NOT VERIFIED
 2026-12-17T16:33:17Z	review	将进程死亡证据绑定到事务当前 SID 和所有者，拒绝倒序样本，回拨结束当前会话	重放不再增加累计，旧死亡通知不能抢占。跨会话民用时间仍可能重叠	review.log	VERIFIED
 2026-12-17T16:33:17Z	archive	逐行比对 v7 和 v8 两种行尾的合成库副本	历史行保持原值，停计后仍阻止维护，解除后运行时证据消失	review.log	VERIFIED
+2026-12-17T16:35:50Z	challenge	在不同会话间重放旧样本，构造携带旧占位的 v8 库	旧基点使 5 秒变 8 秒，运行中旧占位在控制表连接查询中消失	handoff-red.log	NOT VERIFIED
+2026-12-17T16:35:50Z	handoff	持久化同次启动的已计单调时间下界，拒绝带占位升级	换写者后重放到 7 秒仅保留 5+2 秒，拒绝升级保留旧行	checks.log	VERIFIED
+2026-12-17T16:35:50Z	handoff	将直启自动规则限首次绑定，显式退出后禁止偏好自动重开	无凭证或持有过期票据时不能跨过停止意图	checks.log	VERIFIED
+2026-12-17T16:35:50Z	cost	保留约五秒检查点为起点	每样本写入缩短尾损，但样例成功更新数从 1 次升到 11 次，未测磁盘成本	checks.log	VERIFIED
