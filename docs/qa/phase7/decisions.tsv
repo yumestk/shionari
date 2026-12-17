@@ -3,3 +3,4 @@ ts	phase	decision	why	evidence	result
 2026-12-17T16:58:55Z	baseline	分开验证归属、资格、写权和关窗	回放复现助手多计和旁观者抢先结算	README.md	基线 scripts/verify.sh 和离线复核通过
 2026-12-17T17:01:24Z	7B	用两条独立连接核对结算顺序与启动凭据	回退时钟曾让结束早于确认，旧 token 曾可申请新写权	7f39a93:internal/library/play_race_test.go	修复后 race 通过
 2026-12-17T17:01:24Z	7B	淘汰单靠附加数据库保存停止意图	W1 不读取附加表，事务提交后仍可激活旧占位并写入 5000 ms	internal/library/play_legacy_test.go	负对照成立
+2026-12-17T17:02:21Z	7B	提交 v9 候选设计，不启用	版本号无法拦截已连接旧版，只改计时表仍存在外键级联路径	schema-proposal.md	独立预验通过，待负责人审阅
