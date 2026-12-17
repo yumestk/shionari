@@ -5,6 +5,7 @@ import (
 	"database/sql"
 	"fmt"
 	"slices"
+	"strings"
 )
 
 // MatchesSchema checks SQL definitions before using any application table
@@ -29,7 +30,9 @@ func MatchesSchema(ctx context.Context, db *sql.DB, version int) error {
 	if err != nil {
 		return err
 	}
-	if !slices.Equal(actual, expected) {
+	if !slices.EqualFunc(actual, expected, func(a, e [4]string) bool {
+		return slices.Equal(a[:3], e[:3]) && sameSchemaSQL(a[3], e[3])
+	}) {
 		return fmt.Errorf("备份数据库的表、索引或约束与 Shionari 不一致。")
 	}
 	return nil
@@ -50,4 +53,54 @@ func schemaObjects(ctx context.Context, db *sql.DB) ([][4]string, error) {
 		definitions = append(definitions, object)
 	}
 	return definitions, rows.Err()
+}
+
+// Follow the trusted definition. Only line endings outside SQLite strings and
+// quoted identifiers may differ. Doubled delimiters close and reopen the quote.
+func sameSchemaSQL(actual, expected string) bool {
+	if actual == expected {
+		return true
+	}
+	var quote byte
+	var lineComment, blockComment bool
+	for expected != "" {
+		if quote == 0 {
+			if strings.HasPrefix(expected, "\r\n") {
+				expected = expected[1:]
+			}
+			if strings.HasPrefix(actual, "\r\n") {
+				actual = actual[1:]
+			}
+		}
+
+		n := 1
+		switch {
+		case quote != 0:
+			if expected[0] == quote {
+				quote = 0
+			}
+		case lineComment:
+			lineComment = expected[0] != '\n'
+		case blockComment:
+			if strings.HasPrefix(expected, "*/") {
+				blockComment, n = false, 2
+			}
+		case strings.HasPrefix(expected, "--"):
+			lineComment = true
+		case strings.HasPrefix(expected, "/*"):
+			blockComment, n = true, 2
+		default:
+			switch expected[0] {
+			case '\'', '"', '`':
+				quote = expected[0]
+			case '[':
+				quote = ']'
+			}
+		}
+		if !strings.HasPrefix(actual, expected[:n]) {
+			return false
+		}
+		actual, expected = actual[n:], expected[n:]
+	}
+	return actual == ""
 }
