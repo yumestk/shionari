@@ -41,9 +41,10 @@ func TestSettlementAcrossConnections(t *testing.T) {
 				t.Fatal(err)
 			}
 			run.Phase = "running"
+			run = bindFixture(t, writer, run)
 			claim := func(token string) bool {
 				t.Helper()
-				owner := library.PlayOwner{ID: "session", Token: token, ProcessIdentity: pid}
+				owner := library.PlayOwner{ID: "session", Epoch: run.Epoch, Token: token, ProcessIdentity: pid}
 				ok, err := writer.SyncPlay(ctx, run, owner, func() (int64, bool) { return 1000, true },
 					func(library.ProcessIdentity) bool { return false })
 				if err != nil {
@@ -58,12 +59,13 @@ func TestSettlementAcrossConnections(t *testing.T) {
 				t.Fatal("fresh claim refused")
 			}
 			point := library.PlayCheckpoint{
-				PlayOwner: library.PlayOwner{ID: "session", Token: run.Token, ProcessIdentity: pid},
-				Sequence:  1, Start: 1000, Credited: 5000, Confirmed: 6000,
+				PlayOwner: library.PlayOwner{ID: "session", Epoch: run.Epoch, Token: run.Token, ProcessIdentity: pid},
+				Sequence:  1, UptimeMS: 6000, Start: 1000, Credited: 5000, Confirmed: 6000,
 			}
 			if err := writer.CheckpointPlay(ctx, point); err != nil {
 				t.Fatal(err)
 			}
+			point.UptimeMS = 8000
 			point.Credited, point.Confirmed, point.Revision = 7000, 8000, 1
 			at := int64(8100)
 			first, second := observer, writer

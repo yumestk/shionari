@@ -161,8 +161,8 @@ func TestImportAndAssociation(t *testing.T) {
 		t.Fatalf("association changed local fields: %+v, %v", linked, err)
 	}
 	if _, err := db.Exec(`
-		CREATE TABLE fail_vndb_cover (id INTEGER REFERENCES works(id) DEFERRABLE INITIALLY DEFERRED);
-		CREATE TRIGGER fail_vndb_cover_commit AFTER UPDATE OF cover_ref ON works
+		CREATE TABLE fail_vndb_cover (id INTEGER REFERENCES ` + storage.TablePrefix + `works(id) DEFERRABLE INITIALLY DEFERRED);
+		CREATE TRIGGER fail_vndb_cover_commit AFTER UPDATE OF cover_ref ON ` + storage.TablePrefix + `works
 		BEGIN INSERT INTO fail_vndb_cover VALUES (-1); END
 	`); err != nil {
 		t.Fatal(err)

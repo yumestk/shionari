@@ -10,6 +10,19 @@ import (
 	"github.com/yumestk/shionari/internal/storage"
 )
 
+func bindFixture(t *testing.T, lib *library.Library, run library.Launch) library.Launch {
+	t.Helper()
+	if !storage.Phase7 {
+		return run
+	}
+	target := library.PlayBinding{ProcessIdentity: run.Root, Image: "game.exe", Scope: "test"}
+	if err := lib.BindPlayTarget(t.Context(), run, target); err != nil {
+		t.Fatal(err)
+	}
+	run.Target, run.Epoch = target, 1
+	return run
+}
+
 func TestPlayCheckpointAndReleaseTransactions(t *testing.T) {
 	ctx := t.Context()
 	dir := t.TempDir()
@@ -41,11 +54,11 @@ func TestPlayCheckpointAndReleaseTransactions(t *testing.T) {
 		if err != nil || len(runs) != 1 {
 			t.Fatalf("reservation: %+v %v", runs, err)
 		}
-		return runs[0]
+		return bindFixture(t, lib, runs[0])
 	}
 	run := reserve()
 	died := func(library.ProcessIdentity) bool { return false }
-	owner := library.PlayOwner{ID: "first-session", Token: run.Token, ProcessIdentity: pid}
+	owner := library.PlayOwner{ID: "first-session", Token: run.Token, Epoch: run.Epoch, ProcessIdentity: pid}
 	for range 2 { // Retry a committed claim when its acknowledgement was lost.
 		if claimed, err := lib.SyncPlay(ctx, run, owner, func() (int64, bool) { return start, true }, died); err != nil || !claimed {
 			t.Fatal(claimed, err)
@@ -55,7 +68,7 @@ func TestPlayCheckpointAndReleaseTransactions(t *testing.T) {
 		t.Fatal("delete allowed before settlement", err)
 	}
 
-	point := library.PlayCheckpoint{PlayOwner: owner, Sequence: 1, Start: start, Credited: 5000, Confirmed: start + 5000}
+	point := library.PlayCheckpoint{PlayOwner: owner, Sequence: 1, UptimeMS: 5000, Start: start, Credited: 5000, Confirmed: start + 5000}
 	if err := lib.CheckpointPlay(ctx, point); err != nil {
 		t.Fatal(err)
 	}
@@ -69,6 +82,7 @@ func TestPlayCheckpointAndReleaseTransactions(t *testing.T) {
 	}
 	point.Revision++
 	point.Credited = 6000
+	point.UptimeMS = 6000
 	point.Confirmed = start + 6000
 	// The UPDATE succeeds but a deferred foreign key makes COMMIT fail.
 	if _, err := db.Exec(`
