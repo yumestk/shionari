@@ -36,14 +36,27 @@ func run() error {
 		return err
 	}
 	var config struct {
-		Depth   int
-		Seconds int
+		Depth         int
+		Seconds       int
+		VisibleWindow bool
 	}
 	if err := json.Unmarshal(data, &config); err != nil {
 		return err
 	}
 	if config.Depth < 0 || config.Depth > 3 || config.Seconds < 5 || config.Seconds > 300 {
 		return fmt.Errorf("fixture depth must be 0–3 and timeout 5–300 seconds")
+	}
+	if config.VisibleWindow {
+		if runtime.GOARCH != "amd64" || config.Depth != 0 || len(os.Args) != 1 {
+			return fmt.Errorf("VisibleWindow requires a direct x64 entry at depth 0")
+		}
+		runtime.LockOSThread()
+		defer runtime.UnlockOSThread()
+		hwnd, err := createWindow()
+		if err != nil {
+			return err
+		}
+		defer destroyWindow.Call(hwnd)
 	}
 	group, depth, parent := os.Getpid(), config.Depth, 0
 	if len(os.Args) != 1 {
@@ -88,6 +101,9 @@ func run() error {
 	}
 	deadline := time.Now().Add(time.Duration(config.Seconds) * time.Second)
 	for time.Now().Before(deadline) {
+		if config.VisibleWindow {
+			pollWindow()
+		}
 		if _, err := os.Stat(fmt.Sprintf("release-%d", group)); err == nil {
 			return os.WriteFile(fmt.Sprintf("exited-%d", group), nil, 0600)
 		}
