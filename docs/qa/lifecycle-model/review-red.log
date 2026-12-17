@@ -1,0 +1,3 @@
+third manager receiving obsolete death notice: claimed [(0, 5000, 'interrupted', 5000), (10000, 10000, 'interrupted', 0), (11000, 11000, None, 0)]
+UTC rollback: [(10000, 6000, 'job_empty', 2000)]
+repeated uptime through 2000 ms: [(0, 2000, 'job_empty', 3000)]

@@ -11,3 +11,6 @@ ts	phase	decision	why	evidence	result
 2026-12-17T16:30:37Z	fault	否决按 token 无条件提交本地尾段	另一实例已换目标，旧写者的失效会话令退出事务回滚	quit-red.log	NOT VERIFIED
 2026-12-17T16:31:13Z	fault	退出只提交仍属于本实例且 SID 匹配的尾段	换目标后顺利停止两方写入，回滚和丢应答均未重放	faults.log	VERIFIED
 2026-12-17T16:31:13Z	fault	要求隔离已经打开数据库的旧写者	直接模拟旧 SQL，停计后仍能插入会话，单靠应用逻辑不成立	faults.log	NOT VERIFIED
+2026-12-17T16:32:47Z	challenge	复现独立审阅者指出的三例	旧死亡通知可抢走新写权，回拨能倒置时间，重放 1 秒样本可重复入账	review-red.log	NOT VERIFIED
+2026-12-17T16:33:17Z	review	将进程死亡证据绑定到事务当前 SID 和所有者，拒绝倒序样本，回拨结束当前会话	重放不再增加累计，旧死亡通知不能抢占。跨会话民用时间仍可能重叠	review.log	VERIFIED
+2026-12-17T16:33:17Z	archive	逐行比对 v7 和 v8 两种行尾的合成库副本	历史行保持原值，停计后仍阻止维护，解除后运行时证据消失	review.log	VERIFIED

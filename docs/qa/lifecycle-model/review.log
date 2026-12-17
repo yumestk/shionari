@@ -1,0 +1,17 @@
+test_original_rows_and_idle (test_review.History.test_original_rows_and_idle) ... ok
+test_clock_missing_and_fresh_restart (test_review.Review.test_clock_missing_and_fresh_restart) ... ok
+test_late_checkpoint_after_quit (test_review.Review.test_late_checkpoint_after_quit) ... ok
+test_late_local_start (test_review.Review.test_late_local_start) ... ok
+test_no_eligibility_without_role (test_review.Review.test_no_eligibility_without_role) ... ok
+test_repeated_uptime (test_review.Review.test_repeated_uptime) ... ok
+test_stale_death (test_review.Review.test_stale_death) ... ok
+test_utc_rewind (test_review.Review.test_utc_rewind) ... ok
+
+----------------------------------------------------------------------
+Ran 8 tests in 0.034s
+
+OK
+v7/v8 LF/CRLF copies: original rows unchanged, idle only after release; no ZIP migration
+replayed tick pair [(0, 2000, 'job_empty', 2000)]
+late death notice for previous SID rejected [(0, 5000, 'interrupted', 5000), (10000, 15000, None, 5000)]
+UTC rewind splits session and drops discontinuity [(10000, 11000, 'interrupted', 1000), (6000, 6000, 'job_empty', 0)]

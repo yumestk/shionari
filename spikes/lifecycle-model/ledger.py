@@ -1,7 +1,8 @@
 """Research protocol, only for disposable W1 fixture copies. Times are integer ms."""
+
+import sqlite3
 from contextlib import contextmanager
 from dataclasses import dataclass
-import sqlite3
 from uuid import uuid4
 
 from model import Binding, Clock, Process, Scope, eligible, interval, releasable
@@ -13,7 +14,7 @@ class Stale(Exception):
 
 def connect(path):
     db = sqlite3.connect(path, isolation_level=None)
-    db.execute('PRAGMA foreign_keys=ON')
+    db.execute("PRAGMA foreign_keys=ON")
     return db
 
 
@@ -47,15 +48,21 @@ class Ticket:
 
     def matches(self, frame):
         p = frame.root
-        return (frame.scope == self.scope and frame.phase == self.phase and
-                (self.root == ((p.pid,p.created) if p else (0,0))))
+        return (
+            frame.scope == self.scope
+            and frame.phase == self.phase
+            and (self.root == ((p.pid, p.created) if p else (0, 0)))
+        )
 
 
 def read(db, work):
-    row = db.execute("""SELECT l.token,phase,root_pid,root_created,owner_pid,owner_created,
+    row = db.execute(
+        """SELECT l.token,phase,root_pid,root_created,owner_pid,owner_created,
                          generation,user,boot,config,policy,epoch,stopped,pid,created,image,source
                          FROM launches l JOIN control USING(token) LEFT JOIN pin USING(token)
-                         WHERE l.work_id=?""", (work,)).fetchone()
+                         WHERE l.work_id=?""",
+        (work,),
+    ).fetchone()
     if row:
         s = Scope(row[6], work, row[0], *row[7:11])
         pin = Binding(s, Process(*row[13:16]), row[16]) if row[13] else None
@@ -64,7 +71,7 @@ def read(db, work):
 
 @contextmanager
 def immediate(db):
-    db.execute('BEGIN IMMEDIATE')
+    db.execute("BEGIN IMMEDIATE")
     try:
         yield
         db.commit()
@@ -77,10 +84,14 @@ def start(db, f):
     """Seed a synthetic launch at a specified phase. No actual CreateProcess."""
     s = f.scope
     with immediate(db):
-        db.execute("INSERT INTO launches VALUES(?,?,?,31,310,?,?)",
-                   (s.work,s.token,f.phase,f.root.pid if f.root else 0,f.root.created if f.root else 0))
-        db.execute("INSERT INTO control VALUES(?,?,?,?,?,?,0,0)",
-                   (s.token,s.generation,s.user,s.boot,s.config,s.policy))
+        db.execute(
+            "INSERT INTO launches VALUES(?,?,?,31,310,?,?)",
+            (s.work, s.token, f.phase, f.root.pid if f.root else 0, f.root.created if f.root else 0),
+        )
+        db.execute(
+            "INSERT INTO control VALUES(?,?,?,?,?,?,0,0)",
+            (s.token, s.generation, s.user, s.boot, s.config, s.policy),
+        )
         return read(db, s.work)
 
 
@@ -97,14 +108,21 @@ class Timer:
 
 class Manager:
     """Each manager serializes calls locally. DB arbitrates between independent managers."""
+
     def __init__(self, db, identity):
         self.db = db
         self.identity = identity
         self.pending = {}
         self.wait = {}
+        self.closed = False
+
+    def admit(self, frame):
+        if self.closed:
+            raise Stale
+        return start(self.db, frame)
 
     def current(self, t):
-        return read(self.db, t.scope.work) == t
+        return not self.closed and read(self.db, t.scope.work) == t
 
     def select(self, t, target, observe):
         # A manual selection or explicit resume must revalidate membership under lock.
@@ -112,30 +130,36 @@ class Manager:
             if not self.current(t):
                 raise Stale
             frame = observe()
-            pin = Binding(t.scope, target, 'manual')
-            if not t.matches(frame) or frame.job != 'active' or not eligible(frame, pin):
+            pin = Binding(t.scope, target, "manual")
+            if not t.matches(frame) or frame.job != "active" or not eligible(frame, pin):
                 raise Stale
             token = t.scope.token
-            self.finish(token, 'interrupted')
-            self.db.execute('DELETE FROM pin WHERE token=?', (token,))
-            self.db.execute('INSERT INTO pin VALUES(?,?,?,?,?)',
-                            (token,target.pid,target.created,target.image,pin.source))
-            self.db.execute('UPDATE control SET epoch=epoch+1, stopped=0 WHERE token=?', (token,))
+            self.finish(token, "interrupted")
+            self.db.execute("DELETE FROM pin WHERE token=?", (token,))
+            self.db.execute(
+                "INSERT INTO pin VALUES(?,?,?,?,?)",
+                (token, target.pid, target.created, target.image, pin.source),
+            )
+            self.db.execute("UPDATE control SET epoch=epoch+1, stopped=0 WHERE token=?", (token,))
             return read(self.db, t.scope.work)
 
     def save(self, token, timer):
         if timer.credit <= timer.saved:
             return
-        changed = self.db.execute("""UPDATE play_sessions SET revision=revision+1,
+        changed = self.db.execute(
+            """UPDATE play_sessions SET revision=revision+1,
             last_confirmed_at_utc_ms=? WHERE launch_token=? AND id=? AND owner_pid=?
             AND owner_created=? AND revision=? AND closed_at_utc_ms IS NULL""",
-            (timer.last.utc,token,timer.sid,*self.identity,timer.rev))
+            (timer.last.utc, token, timer.sid, *self.identity, timer.rev),
+        )
         if changed.rowcount != 1:
             raise Stale
-        written = self.db.execute("""INSERT INTO play_spans VALUES(?,?,?,?)
+        written = self.db.execute(
+            """INSERT INTO play_spans VALUES(?,?,?,?)
             ON CONFLICT(session_id,sequence) DO UPDATE SET credited_ms=excluded.credited_ms
             WHERE start_utc_ms=excluded.start_utc_ms AND credited_ms<excluded.credited_ms""",
-            (timer.sid,timer.seq,timer.start.utc,timer.credit))
+            (timer.sid, timer.seq, timer.start.utc, timer.credit),
+        )
         if written.rowcount != 1:
             raise Stale
         timer.rev += 1
@@ -143,22 +167,33 @@ class Manager:
 
     def finish(self, token, reason, *, flush=False):
         timer = self.pending.pop(token, None)
-        if flush and timer and self.db.execute(
+        if (
+            flush
+            and timer
+            and self.db.execute(
                 """SELECT 1 FROM play_sessions WHERE launch_token=? AND id=? AND owner_pid=?
                    AND owner_created=? AND closed_at_utc_ms IS NULL""",
-                (token,timer.sid,*self.identity)).fetchone():
+                (token, timer.sid, *self.identity),
+            ).fetchone()
+        ):
             self.save(token, timer)
-        self.db.execute("""UPDATE play_sessions SET closed_at_utc_ms=last_confirmed_at_utc_ms,
-                        end_reason=? WHERE launch_token=? AND closed_at_utc_ms IS NULL""", (reason,token))
+        self.db.execute(
+            """UPDATE play_sessions SET closed_at_utc_ms=last_confirmed_at_utc_ms,
+                        end_reason=? WHERE launch_token=? AND closed_at_utc_ms IS NULL""",
+            (reason, token),
+        )
         self.wait.pop(token, None)
 
     def stop_all(self):
+        if self.closed:
+            return True
         # Linearization point is the transaction, including in-flight reservations.
         try:
             with immediate(self.db):
-                for token, in self.db.execute('SELECT token FROM control').fetchall():
-                    self.finish(token, 'manager_closed', flush=True)
-                self.db.execute('UPDATE control SET stopped=1, epoch=epoch+1 WHERE stopped=0')
+                for (token,) in self.db.execute("SELECT token FROM control").fetchall():
+                    self.finish(token, "manager_closed", flush=True)
+                self.db.execute("UPDATE control SET stopped=1, epoch=epoch+1 WHERE stopped=0")
+            self.closed = True
             return True
         except (Stale, sqlite3.Error):
             self.pending.clear()
@@ -171,76 +206,87 @@ class Manager:
             f = observe()
             if not t.matches(f) or not releasable(f, t.pin, manual=True, restarted=restarted):
                 return False
-            if f.job == 'empty' and f.root:  # route trusted zero through the writer protocol
+            if f.job == "empty" and f.root:  # route trusted zero through the writer protocol
                 return False
-            self.finish(t.scope.token, 'user_confirmed')
-            self.db.execute('DELETE FROM launches WHERE token=?', (t.scope.token,))
+            self.finish(t.scope.token, "user_confirmed")
+            self.db.execute("DELETE FROM launches WHERE token=?", (t.scope.token,))
             return True
 
     def poll(self, t, observe):
         try:
             with immediate(self.db):
                 if not self.current(t):
-                    return 'stale'
-                return self.step(t, *observe())
+                    return "stale"
+                return self._step(t, observe)
         except (sqlite3.Error, Stale):
             # Never replay the old tail after a failure, even if COMMIT took effect.
             self.pending.pop(t.scope.token, None)
             raise
 
-    def step(self, t, f, now, owner_state):
+    def _step(self, t, observe):
         token = t.scope.token
-        row = self.db.execute("""SELECT id,owner_pid,owner_created FROM play_sessions
-                              WHERE launch_token=? AND closed_at_utc_ms IS NULL""", (token,)).fetchone()
+        row = self.db.execute(
+            """SELECT id,owner_pid,owner_created FROM play_sessions
+                              WHERE launch_token=? AND closed_at_utc_ms IS NULL""",
+            (token,),
+        ).fetchone()
+        # A death observation is scoped to the row just read, never a global boolean.
+        f, now, dead = observe(row)
         timer = self.pending.get(token)
         mine = row and row[1:] == self.identity
         if timer and (not mine or timer.sid != row[0]):
             self.pending.pop(token)
             timer = None
-        if mine and not timer or row and not mine and owner_state == 'gone':
-            self.finish(token, 'interrupted')
+        if (mine and not timer) or (row and not mine and dead == row):
+            self.finish(token, "interrupted")
             row = mine = None
 
         if t.matches(f) and releasable(f, t.pin):
-            reason = 'job_empty'
+            reason = "job_empty"
             if row and not mine:
                 # Give a live/unknown writer one bounded chance, without holding the DB lock.
                 if now is not None:
                     sid, since = self.wait.setdefault(token, (row[0], now.uptime))
                     if sid != row[0]:
                         self.wait[token] = row[0], now.uptime
-                        return 'defer'
-                    if 0 <= now.uptime-since < 1500:
-                        return 'defer'
-                reason = 'interrupted'
+                        return "defer"
+                    if 0 <= now.uptime - since < 1500:
+                        return "defer"
+                reason = "interrupted"
             self.finish(token, reason, flush=bool(mine))
-            self.db.execute('DELETE FROM launches WHERE token=?', (token,))
-            return 'released'
+            self.db.execute("DELETE FROM launches WHERE token=?", (token,))
+            return "released"
 
         self.wait.pop(token, None)
         if t.stopped or not now or not t.matches(f) or not eligible(f, t.pin):
             if mine:
-                self.finish(token, 'interrupted', flush=True)
-            return 'paused'
+                self.finish(token, "interrupted", flush=True)
+            return "paused"
         if row and not mine:
-            return 'observing'
+            return "observing"
         if not row:
             sid = uuid4().hex
-            self.db.execute("""INSERT INTO play_sessions(id,work_id,launch_token,owner_pid,
+            self.db.execute(
+                """INSERT INTO play_sessions(id,work_id,launch_token,owner_pid,
                             owner_created,started_at_utc_ms,last_confirmed_at_utc_ms)
-                            VALUES(?,?,?,?,?,?,?)""", (sid,t.scope.work,token,*self.identity,now.utc,now.utc))
-            self.pending[token] = Timer(sid,now,now)
-            return 'claimed'
+                            VALUES(?,?,?,?,?,?,?)""",
+                (sid, t.scope.work, token, *self.identity, now.utc, now.utc),
+            )
+            self.pending[token] = Timer(sid, now, now)
+            return "claimed"
 
-        if now == timer.last:
-            return 'duplicate'
+        if now.uptime <= timer.last.uptime:
+            return "duplicate"
+        if now.utc < timer.last.utc:
+            self.finish(token, "interrupted", flush=True)
+            return "rewind"
         delta = interval(timer.last, now)
         if not delta:
             self.save(token, timer)
-            self.pending[token] = Timer(timer.sid,now,now,timer.rev,timer.seq+1)
-            return 'break'
+            self.pending[token] = Timer(timer.sid, now, now, timer.rev, timer.seq + 1)
+            return "break"
         timer.credit += delta
         timer.last = now
         if timer.credit - timer.saved >= 5000:
             self.save(token, timer)
-        return 'sampled'
+        return "sampled"

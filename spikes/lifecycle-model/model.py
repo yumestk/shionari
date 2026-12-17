@@ -1,4 +1,5 @@
 """Portable model. OS facts are supplied by a synthetic observer, never discovered here."""
+
 from dataclasses import dataclass, replace
 
 
@@ -27,7 +28,7 @@ class Frame:
     job: str
     root: Process | None
     members: tuple[Process, ...]  # positively verified in the original Job
-    live: tuple[Process, ...]     # exact current handles, incl. own image check
+    live: tuple[Process, ...]  # exact current handles, incl. own image check
     gone: tuple[Process, ...] = ()  # neither live nor gone means unknown
     starter_gone: bool = False
 
@@ -47,19 +48,25 @@ class Preference:
 
 
 def eligible(f, pin):
-    if (pin is None or pin.scope != f.scope or f.phase != 'running'
-            or pin.source not in ('direct', 'manual') or f.root is None
-            or pin.target not in f.live or pin.target in f.gone
-            or (pin.source == 'direct' and pin.target != f.root)):
+    if (
+        pin is None
+        or pin.scope != f.scope
+        or f.phase != "running"
+        or pin.source not in ("direct", "manual")
+        or f.root is None
+        or pin.target not in f.live
+        or pin.target in f.gone
+        or (pin.source == "direct" and pin.target != f.root)
+    ):
         return False
-    if f.job == 'active':
+    if f.job == "active":
         return pin.target in f.members
-    return f.job == 'missing' and not f.members and bool(f.scope.boot)
+    return f.job == "missing" and not f.members and bool(f.scope.boot)
 
 
 def choose(f, preference, digest):
     """Opt-in direct-root candidate. Only a new launch can consume this suggestion."""
-    if not preference or not digest or digest != preference.digest or f.job != 'active':
+    if not preference or not digest or digest != preference.digest or f.job != "active":
         return None
     s = f.scope
     if replace(preference.scope, token=s.token, boot=s.boot) != s:
@@ -67,14 +74,14 @@ def choose(f, preference, digest):
     matches = [p for p in f.members if p.image == preference.image]
     if matches != [f.root]:
         return None
-    pin = Binding(s, f.root, 'direct')
+    pin = Binding(s, f.root, "direct")
     return pin if eligible(f, pin) else None
 
 
 def releasable(f, pin, manual=False, restarted=False):
-    if f.phase in ('starting', 'assigned') and not f.starter_gone:
+    if f.phase in ("starting", "assigned") and not f.starter_gone:
         return False
-    if f.job not in ('empty', 'missing') or f.members:
+    if f.job not in ("empty", "missing") or f.members:
         return False
     if pin and pin.scope != f.scope:
         return False
@@ -83,7 +90,7 @@ def releasable(f, pin, manual=False, restarted=False):
             return False
     if f.root is None:
         return manual and restarted
-    return f.job == 'empty' or manual
+    return f.job == "empty" or manual
 
 
 @dataclass(frozen=True)
@@ -100,24 +107,24 @@ def sample(ms):
 def interval(a, b):
     if not a or not b:
         return 0
-    wall, up, awake = b.utc-a.utc, b.uptime-a.uptime, b.awake-a.awake
-    if (0 < up <= 2000 and awake > 0 and wall >= 0
-            and abs(up-awake) <= 5 and abs(wall-up) <= 150):
+    wall, up, awake = b.utc - a.utc, b.uptime - a.uptime, b.awake - a.awake
+    if 0 < up <= 2000 and awake > 0 and wall >= 0 and abs(up - awake) <= 5 and abs(wall - up) <= 150:
         return min(up, awake)
     return 0
 
 
 class Shell:
     """No clock or process state. A quit action needs a successful durable stop first."""
+
     def __init__(self):
-        self.state = 'visible'
+        self.state = "visible"
         self.pending = None
         self.serial = 0
 
     def request(self, action):
-        if self.state == 'stopped' or action not in ('hide', 'quit'):
+        if self.state == "stopped" or action not in ("hide", "quit"):
             return None
-        if self.pending and self.pending[1] == 'quit':
+        if self.pending and self.pending[1] == "quit":
             return self.pending[0]
         self.serial += 1
         self.pending = self.serial, action
@@ -128,12 +135,12 @@ class Shell:
             return False
         _, action = self.pending
         self.pending = None
-        if busy or not saved or (action == 'quit' and not stop()):
-            self.state = 'visible'
+        if busy or not saved or (action == "quit" and not stop()):
+            self.state = "visible"
             return False
-        self.state = 'hidden' if action == 'hide' else 'stopped'
+        self.state = "hidden" if action == "hide" else "stopped"
         return True
 
     def show(self):
-        if self.state == 'hidden':
-            self.state = 'visible'
+        if self.state == "hidden":
+            self.state = "visible"
