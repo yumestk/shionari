@@ -1,0 +1,159 @@
+Shionari Phase 7 | 2026-12-18 Asia/Shanghai | development evidence, selected raw lines
+source 1e59e49d07d0c2c64623205eb239169dab05028e | git archive | macOS 26.4 arm64 | Go 1.27.1 | Node 24.22.1
+Local synthetic libraries only. Windows binaries compiled, never executed on this host.
+
+[Prior Windows event replay at b2327a3 and macOS model baseline at 876c3af]
+DD1 OS 79718 SQLite None ms
+DM1 OS 26601 SQLite 26048 ms
+DDV1 OS 102544 SQLite None ms
+DMV1 OS 48244 SQLite 48181 ms
+ED1 OS 160 SQLite None ms
+ED2 OS 23 SQLite None ms
+EDV1 OS 130276 SQLite None ms
+EMV1 OS 61672 SQLite 61166 ms
+EMV2 OS 90903 SQLite 58201 ms
+FD1 OS 2029 SQLite None ms
+FDV1 OS 1262 SQLite None ms
+FMV1 OS 845 SQLite 766 ms
+Rejected duplicate credit, false Job recovery and incorrect process lifetime.
+Complete replay consistent. Rejected backfill, duplicate credit and wrong target interval.
+...........................................
+----------------------------------------------------------------------
+Ran 43 tests in 0.215s
+
+OK
+    lifecycle_control_test.go:63: writer-first sampled_game_ms=7000 helper_ms=0 settled_ms=7000
+    lifecycle_control_test.go:63: observer-first sampled_game_ms=7000 helper_ms=0 settled_ms=5000
+    lifecycle_control_test.go:63: helper-only-tail sampled_game_ms=7000 helper_ms=11000 settled_ms=18000
+
+[Before fixes at aaeb896 and 22124ab | expected failures]
+--- FAIL: TestStopBeforeEmptyDoesNotStrandLaunch (0.03s)
+--- FAIL: TestSubmillisecondTail (0.09s)
+--- FAIL: TestResumeAfterSleepWithClockCorrection (0.03s)
+  1 failed
+    tests/ui/catalog.spec.ts:204:1 › a permanent appearance error offers a single skip for this window request
+
+[Independent migration interruption probe | 7e85597 | temporary overlay | macOS]
+    review_kill_test.go:77: child=before ZIP published, lease held, signal: killed
+    review_kill_test.go:107: first reopen=v8, app reopen=v9, ZIP count=2, initial ZIP restored, 7 tables and sequences match, integrity and FK ok
+    review_kill_test.go:77: child=after ZIP published, lease held, signal: killed
+    review_kill_test.go:107: first reopen=v9, app reopen=v9, ZIP count=1, initial ZIP restored, 7 tables and sequences match, integrity and FK ok
+    review_kill_test.go:77: child=before ZIP published, lease held, signal: killed
+    review_kill_test.go:107: first reopen=v8, app reopen=v9, ZIP count=2, initial ZIP restored, 7 tables and sequences match, integrity and FK ok
+    review_kill_test.go:77: child=after ZIP published, lease held, signal: killed
+    review_kill_test.go:107: first reopen=v9, app reopen=v9, ZIP count=1, initial ZIP restored, 7 tables and sequences match, integrity and FK ok
+--- PASS: TestRecheckKillMigration (11.98s)
+
+[Clean checkout at 020adbf | line-ending overlay path mismatch before 41c7d20]
+crlf schema_test.go:15: embedded migrations 657f1854d4a2e31eaa12ea4c26b91020db74f9b03ebeb506ea55d854cde1008c, expected f40bad4ce128cd1fb8e69fc31f8058eef4547e42b326ce862342bcb431f368ae
+mixed schema_test.go:15: embedded migrations 657f1854d4a2e31eaa12ea4c26b91020db74f9b03ebeb506ea55d854cde1008c, expected 15caa8b1268afc522a671519080d2efa7f61f00f4fca65a64d785ab5bba253dd
+crlf schema_test.go:15: embedded migrations f327c1776696fe4682f8636a3ff25ba4c68e8cd7ac8f217d17ebf2b1e0e14809, expected 05a28fb7a1c53ea5b134f2ee29dbc14359bef3180ac18bb57524560e1270409e
+mixed schema_test.go:15: embedded migrations f327c1776696fe4682f8636a3ff25ba4c68e8cd7ac8f217d17ebf2b1e0e14809, expected da5168ae4922597c25f18d4af31e6385497a5faac4e6e3a1eb9461ffc0715b32
+
+[Final archive | npm --prefix frontend ci && scripts/verify.sh --release | exit 0]
+ℹ tests 22
+ℹ pass 22
+ℹ fail 0
+ℹ skipped 0
+  13 passed (8.8s)
+ok  	github.com/yumestk/shionari	0.622s
+ok  	github.com/yumestk/shionari/internal/backup	14.130s
+ok  	github.com/yumestk/shionari/internal/exe	2.973s
+ok  	github.com/yumestk/shionari/internal/launch	3.048s
+ok  	github.com/yumestk/shionari/internal/library	1.498s
+ok  	github.com/yumestk/shionari/internal/storage	1.667s
+ok  	github.com/yumestk/shionari/internal/vndb	2.130s
+ok  	github.com/yumestk/shionari/internal/windowlife	3.965s
+ok  	github.com/yumestk/shionari/internal/windowlife/desktop	4.496s
+lf f327c1776696fe4682f8636a3ff25ba4c68e8cd7ac8f217d17ebf2b1e0e14809 PASS
+crlf 05a28fb7a1c53ea5b134f2ee29dbc14359bef3180ac18bb57524560e1270409e PASS
+mixed da5168ae4922597c25f18d4af31e6385497a5faac4e6e3a1eb9461ffc0715b32 PASS
+ok  	github.com/yumestk/shionari	2.108s
+ok  	github.com/yumestk/shionari/internal/backup	53.988s
+ok  	github.com/yumestk/shionari/internal/exe	3.907s
+ok  	github.com/yumestk/shionari/internal/launch	7.416s
+ok  	github.com/yumestk/shionari/internal/library	6.107s
+ok  	github.com/yumestk/shionari/internal/storage	6.514s
+ok  	github.com/yumestk/shionari/internal/vndb	6.177s
+ok  	github.com/yumestk/shionari/internal/windowlife	4.977s
+ok  	github.com/yumestk/shionari/internal/windowlife/desktop	4.518s
+PASS import and profile refresh
+PASS restart and readback
+Windows amd64 build passed. Windows runtime remains unverified.
+
+[node scripts/verify-phase7.mjs | exit 0]
+ok  	github.com/yumestk/shionari/internal/vndb	0.628s
+PASS TestCandidateDirectEntryAndStop
+PASS TestCandidateChildRecovery
+PASS TestCandidateRejectsClockBelowPriorCheckpoint
+PASS TestCandidateReplayHandoff
+PASS TestStopBeforeEmptyDoesNotStrandLaunch
+PASS TestSubmillisecondTail
+PASS TestResumeAfterSleepWithClockCorrection
+ok  	github.com/yumestk/shionari/internal/exe	1.438s
+PASS TestIdleCheckSealsStartOnlyOnSuccess
+PASS TestExplicitQuitDrainsThenStopsOnce
+PASS TestTargetNeedsConfirmedLiveMember
+PASS TestKnownChildPreventsRelease
+PASS TestSampleDuringTargetExit
+ok  	github.com/yumestk/shionari/internal/launch	1.888s
+PASS TestPhase7StopAllStages
+PASS TestPhase7HandoffAndRetarget
+PASS TestPhase7StaleAuthorityCannotSettle
+PASS TestPhase7DirectoryRequiresExplicitFixture
+ok  	github.com/yumestk/shionari	2.564s
+ok  	github.com/yumestk/shionari/internal/library	2.592s
+PASS TestFlushFailureConsumesTicket
+PASS TestHiddenQuitFailureCanRetry
+PASS TestSkipFailedSavePreservesIntent
+ok  	github.com/yumestk/shionari/internal/windowlife	2.926s
+PASS TestMaintenanceAndStaleReply
+ok  	github.com/yumestk/shionari/internal/windowlife/desktop	3.497s
+ok  	github.com/yumestk/shionari/internal/storage	4.111s
+PASS TestLibraryAliasBeforeOpen
+PASS TestPhase7History
+PASS TestPhase7Cutover
+PASS TestPhase7UpgradeRollback
+PASS TestPhase7OpenBoundaries
+PASS TestPhase7RejectTransientAuthority
+PASS TestPhase7UpgradeRejectsAliases
+PASS TestPhase7UpgradeProcessExit
+ok  	github.com/yumestk/shionari/internal/backup	22.879s
+Host tests passed. Windows native tests did not run.
+
+[node scripts/verify-schema.mjs --phase7 | exit 0]
+lf 657f1854d4a2e31eaa12ea4c26b91020db74f9b03ebeb506ea55d854cde1008c PASS
+crlf f40bad4ce128cd1fb8e69fc31f8058eef4547e42b326ce862342bcb431f368ae PASS
+mixed 15caa8b1268afc522a671519080d2efa7f61f00f4fca65a64d785ab5bba253dd PASS
+
+[GOOS=windows GOARCH=amd64 CGO_ENABLED=0 | vet, test -c, GUI & fixtures | exit 0]
+backup.test.exe:        PE32+ executable (console) x86-64, for MS Windows
+desktop.test.exe:       PE32+ executable (console) x86-64, for MS Windows
+launch-fixture-x64.exe: PE32+ executable (console) x86-64, for MS Windows
+launch-fixture-x86.exe: PE32 executable (console) Intel 80386, for MS Windows
+launch.test.exe:        PE32+ executable (console) x86-64, for MS Windows
+phase7.exe:             PE32+ executable (GUI) x86-64, for MS Windows
+
+[First race invocation inherited cross-compile environment, did not run tests]
+go: -race requires cgo
+[go test -race -tags phase7qa -count=1 ./... | darwin/arm64 CGO_ENABLED=1 | exit 0]
+ok  	github.com/yumestk/shionari	4.775s
+ok  	github.com/yumestk/shionari/internal/backup	152.559s
+ok  	github.com/yumestk/shionari/internal/exe	2.028s
+ok  	github.com/yumestk/shionari/internal/launch	43.228s
+ok  	github.com/yumestk/shionari/internal/library	33.046s
+ok  	github.com/yumestk/shionari/internal/storage	7.318s
+ok  	github.com/yumestk/shionari/internal/vndb	4.940s
+ok  	github.com/yumestk/shionari/internal/windowlife	5.272s
+ok  	github.com/yumestk/shionari/internal/windowlife/desktop	1.603s
+
+[npm --prefix frontend run test:native -- --phase7 | exit 0]
+PASS import and profile refresh
+PASS restart and readback
+Host linker warned about objects built for macOS 26.0 linked for 11.0. No older macOS runtime was tested.
+
+[Single-change Go overlays | each designated test failed, unmodified version passed]
+MUTATION DETECTED old-session TestPhase7StaleAuthorityCannotSettle
+MUTATION DETECTED stop-replay TestPhase7StopAllStages
+MUTATION DETECTED clock-floor TestSubmillisecondTail
+MUTATION DETECTED quit-skip TestSkipFailedSavePreservesIntent

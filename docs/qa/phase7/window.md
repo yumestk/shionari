@@ -1,6 +1,6 @@
 # Phase 7C Windows 候选
 
-[窗口控制器](../../../internal/windowlife/controller.go) 由 [桌面适配器](../../../internal/windowlife/desktop/host_windows.go) 驱动。仅 Windows 的 `phase7qa` 构建在 `storage.Phase7` 为真时启用。默认构建继续使用原外观握手与关窗逻辑。此分支依赖 7A 的服务接口，开库、隔离目录和迁移由主控集成。不要单独分发本分支的 EXE。
+[窗口控制器](../../../internal/windowlife/controller.go) 由 [桌面适配器](../../../internal/windowlife/desktop/host_windows.go) 驱动。仅 Windows 的 `phase7qa` 构建在 `storage.Phase7` 为真时启用。默认构建继续使用原外观握手与关窗逻辑。集成版开库前先验证绝对路径及合成标记。构建和实机验收以[固定 SHA 交接](windows.md)为准。
 
 ## 窗口与服务的分工
 
@@ -13,39 +13,22 @@
 | 维护 | [backupRequest](../../../maintenance.go) 在访问库前通过队列进入维护，撤销旧票并恢复窗口。期间拒绝关闭和退出。恢复提交或租约失效后保留必须重启状态，下一次关窗只结束本实例，跳过旧库操作 |
 | 释放 | 隐藏时继续持有监视器、Job 句柄和资料库租约。每秒检查剩余任务，空闲才退出。7A 的 `HasTasks` 读空时封闭本地启动入口，不能在可见时作普通状态查询。明确退出由 `StopAndQuit` 等待已受理启动并持久化停计。两条路径最后都由 `app.Quit()` 放行框架清理 |
 
-[前端](../../../frontend/src/Settings.tsx) 和 [Go 回执](../../../settings.go) 用十进制字符串传递一次性票号。重复或迟到的回执无效。唤回撤销等待中的 X，保留已经明确提出的退出。前端等待保存最多 8 秒，Go 等待回执最多 10 秒。失败后重新请求会签发新票。未读入可编辑外观时跳过保存。旧的 `FinishAppearanceClose` 在候选中只处理恢复后的重启提示。
+[前端](../../../frontend/src/Settings.tsx) 和 [Go 回执](../../../settings.go) 用十进制字符串传递一次性票号。重复或迟到的回执无效。唤回撤销等待中的 X，保留已经明确提出的退出。前端等待保存最多 8 秒，Go 等待回执最多 10 秒。失败后重新请求会签发新票。在已收到保存失败回执时可以选“跳过本次保存并继续”。最多消费一次同一票号，沿用先前的 X 或明确退出意图。无法跳过停计事务。未读入可编辑外观时跳过保存。旧的 `FinishAppearanceClose` 在候选中只处理恢复后的重启提示。
 
 Wails 内置托盘初次添加失败只告警，见本机模块 `pkg/application/systemtray_windows.go:293`。内置单实例路径在通知失败后也会退出，见 `application.go:207`。因此使用可检查结果的原生调用。[图标矩形查询](https://learn.microsoft.com/en-us/windows/win32/api/shellapi/nf-shellapi-shell_notifyicongetrect) 在溢出区可能失败，故允许 [Shell_NotifyIconW](https://learn.microsoft.com/en-us/windows/win32/api/shellapi/nf-shellapi-shell_notifyiconw) 更新成功作为注册证据。两者都无法证明用户能看到并点击。唤回应答也无法证明系统允许抢占前台。目录别名、联接点和大小写敏感目录不具备统一的物理库身份，跨实例正确性仍依赖服务与数据库协议。
 
-## 开发端结果
+## 独立实现阶段的开发端结果
 
 在 macOS arm64、Go 1.27.1 和 Node 24.22.1 上，以 `b4882d6` 为基线。所有业务数据均为合成值。
 
 - Wails CLI v3.1.0 重新生成绑定。前端构建和 22 项单元测试通过。两个新增浏览器用例在接线前均失败，接线后全部 11 项 Playwright 用例通过。覆盖超过 JS 安全整数的票号、旧回执、保存失败和重试。
 - 默认根包测试、窗口包十轮打乱顺序的竞态检查和定向 `go vet` 通过。队列测试验证服务阻塞时回调仍可入队，维护撤销旧票，退出后拒绝维护。
-- 先用临时签名桩交叉编译。换成 `f203d2f` 的 launch 和 library 改动后，首次运行退出测试报缺少 `v9_works`。再叠加 `24a37b4` 的 storage 和 backup 改动后，空闲封闭与明确退出测试均通过。各组均以 `b4882d6` 为差异起点，经临时 `go -overlay` 使用。未提交签名桩或其他分支源码。
+- 先用临时签名桩交叉编译。接入初版服务接口后，首次运行退出测试报缺少 `v9_works`。再叠加 `24a37b4` 的 storage 和 backup 改动后，空闲封闭与明确退出测试均通过。各组均以 `b4882d6` 为差异起点，经临时 `go -overlay` 使用。未提交签名桩或其他分支源码。
 - Windows amd64 默认和候选 GUI 均交叉编译通过。仅候选二进制包含 `host.HideToTray`、`host.watch`、`host.StopAndQuit`。Windows 测试程序仅编译。尚未实测 Windows 桌面、系统托盘或跨进程唤回。
 
 ## Windows 复验
 
-在主控完成合并和隔离后，按固定集成 SHA 构建。仅使用标记为合成库的全新目录。以下命令在仓库根目录的 PowerShell 中运行。
-
-```powershell
-$root = Join-Path ([System.IO.Path]::GetTempPath()) ([guid]::NewGuid().ToString())
-New-Item -ItemType Directory -Path $root | Out-Null
-$env:SHIONARI_DATA_DIR = Join-Path $root 'library'
-New-Item -ItemType Directory -Path $env:SHIONARI_DATA_DIR | Out-Null
-Set-Content -Encoding ascii -Path (Join-Path $env:SHIONARI_DATA_DIR '.shionari-phase7-qa') -Value synthetic
-npm --prefix frontend ci
-npm --prefix frontend test
-npm --prefix frontend run build
-npm --prefix frontend run test:ui -- --workers=1
-go test -tags phase7qa -count=1 -v ./internal/windowlife/...
-go test -tags phase7qa -count=1 -run 'TestIdleCheckSealsStartOnlyOnSuccess|TestExplicitQuitDrainsThenStopsOnce' ./internal/launch
-$exe = Join-Path $root 'Shionari.exe'
-go build -tags 'phase7qa,production' -ldflags '-H windowsgui' -o $exe .
-Start-Process -FilePath $exe
-```
+按[集成候选步骤](windows.md)准备空白合成库并执行自动验证，随后覆盖以下人工场景。
 
 任一命令失败先保留输出并停下。具名事件测试验证连续两次唤回均需新应答，不能替代两个真实进程的窗口操作。每项记录 SHA、PID、窗口状态、托盘状态、账本变化和错误提示。
 

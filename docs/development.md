@@ -1,6 +1,14 @@
 # macOS 主开发端交接
 
-## 当前交接 · W1 历史数据库与备份
+## 当前交接 · Phase 7D Windows 集成候选
+
+固定源码与验证脚本为 `codex/phase7-integration` 的 [1e59e49d07d0c2c64623205eb239169dab05028e](https://github.com/yumestk/shionari/commit/1e59e49d07d0c2c64623205eb239169dab05028e)，基于 `c8005a7`。交接文档另行提交。**Windows 待验，发布 NO-GO**。请在独立 QA 工作区按[构建与逐项复验](qa/phase7/windows.md)从固定 SHA 开始，保留本页所在提交的说明。此候选只接受带专用标记的临时合成目录，不触碰实际产品库和游戏存档。
+
+- 负责人已批准 v9 方案，要求门槛全部通过再启用。默认构建保留 v8 和原关窗行为。用 `production,phase7qa` 验证七表迁移、重开、停止和 Windows 托盘。保持 ADR 0001 状态。
+- 先运行两套 W1 行尾矩阵和 `node scripts/verify-phase7.mjs`，再做实机测试。该脚本构建两种架构的夹具，核对必测用例确实执行。原生桌面请分别记录普通 X、明确停计、崩溃、未知角色、已知助手、窗口暂时消失和失去 Job 名称的情况。
+- [集成与剩余风险](qa/phase7/README.md) · [写入及回退约定](qa/phase7/schema-proposal.md) · [开发端输出](qa/phase7/checks.log)。Windows QA 请在自己的验收分支按现行规范记录实际结果。保留 W1、W2、W3 历史证据，开发端不更改验收记录。
+
+## 上一轮 · W1 历史数据库与备份
 
 待 Windows 实机复验的源码和验证脚本固定为 `codex/w1-schema-compat` 的 `4b12ff5a671d42390d723f41f5051dfa3f8fa959`。基线为 `codex/verification-harness-01` 的 `c78eceb`。Windows 报告 `4de09eb` 的发布判断仍为 **NO-GO**。本次只处理 W1，未改动 W2、W3、计时、迁移或归档格式。
 

@@ -9,3 +9,10 @@ ts	phase	decision	why	evidence	result
 2026-12-17T17:11:12Z	7B	绑定停计与启动代次，写点同步持久时钟下界	跨连接抢写、换目标和停止须原子化	770a30b:internal/library/authority_test.go	候选迁移 overlay 已通过
 2026-12-17T17:11:12Z	review	回派复核发现的时钟、解除和目标采样问题	单次 uptime 跳变污染新作，已知子进程仍在时能解锁，末次取时可越过目标退出	b4882d6:internal/launch	待修复和复验
 2026-12-17T17:11:12Z	7C	停止计时后仍禁重复启动，去掉等待检查点提示	有占位时可能没有可计时的会话	frontend/tests/ui/catalog.spec.ts	Chrome 先失败，修复后 10 项通过
+2026-12-17T17:33:03Z	7A	只自动绑定符合条件的直启根，保留已登记目标身份重验	失去 Job 名后不跟随未观察到的换代	aaeb896:internal/launch/target.go	Windows 原生门槛待验
+2026-12-17T17:33:03Z	7B	将授权绑定到 epoch 和当前会话，停计按首次提交的任务集合重试	旧会话结算会关闭接手者，重试可能误停新任务	6874323、6f58474:internal/library/authority_test.go	复审反例通过
+2026-12-17T17:33:03Z	review	不重提同一毫秒尾段，异常后用一致的后续样本重建时钟	半毫秒差卡住占位，休眠加校时持续停计	7e85597:internal/launch/observation_test.go	独立复验 3 轮通过
+2026-12-17T17:33:03Z	7C	绑定失败票据，允许一次跳过外观保存，保持原操作意图	持续写失败曾使用户无法退出，停计失败仍必须保留窗口	40d4745:internal/windowlife/controller_test.go	Chrome 13 项通过，独立复验通过
+2026-12-17T17:33:03Z	7B	开库与升级时拒绝数据库及旁文件链接和租约错位	两个目录租约不能隔离同一数据库的硬链接和符号链接	9ee0724:internal/backup/alias_test.go	原库与记录未变化，Windows 重解析点待验
+2026-12-17T17:33:04Z	7D	固定自动化入口并验证必跑项	包级 skip 不是用例跳过，逻辑路径可能让 Go 漏应用行尾替换	1e59e49:scripts/verify-phase7.mjs	独立复验脚本拒绝缺失及跳过的真实用例
+2026-12-17T17:34:15Z	7D	交接 1e59e49，保持默认关闭	开发端和独立复核完成，Windows 桌面与真实游戏未执行	checks.log、windows.md	开发端通过，发布 NO-GO
