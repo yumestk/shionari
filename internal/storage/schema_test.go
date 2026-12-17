@@ -1,8 +1,21 @@
 package storage
 
-import "testing"
+import (
+	"crypto/sha256"
+	"fmt"
+	"os"
+	"strings"
+	"testing"
+)
 
 func TestSchemaSQLLineEndings(t *testing.T) {
+	if want := os.Getenv("SHIONARI_TEST_SQL_SHA256"); want != "" {
+		got := fmt.Sprintf("%x", sha256.Sum256([]byte(strings.Join(migrations, ""))))
+		if got != want {
+			t.Fatalf("embedded migrations %s, expected %s", got, want)
+		}
+	}
+
 	for _, tc := range []struct {
 		name, a, b string
 		equal      bool
