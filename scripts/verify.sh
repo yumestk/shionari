@@ -9,6 +9,8 @@ esac
 
 tmp=$(mktemp -d "${TMPDIR:-/tmp}/shionari-verify.XXXXXX")
 trap 'rm -rf "$tmp"' EXIT
+unset SHIONARI_BACKUP_HELPER SHIONARI_BACKUP_ROOT SHIONARI_BACKUP_ZIP
+unset SHIONARI_TEST_INTERCHANGE SHIONARI_TEST_SQL_SHA256 SHIONARI_FIXTURES
 export SHIONARI_DATA_DIR="$tmp/data"
 
 npm --prefix frontend test

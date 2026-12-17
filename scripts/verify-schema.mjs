@@ -58,6 +58,7 @@ for (const mode of ["lf", "crlf", "mixed"]) {
       // Go can prefer a logical PWD (e.g. /var) to the physical cwd used
       // for the overlay keys (/private/var). Both paths must match exactly.
       env: { ...process.env, PWD: root, GOWORK: "off", GOFLAGS: "", SHIONARI_DATA_DIR: join(dir, "data"),
+        SHIONARI_BACKUP_HELPER: "", SHIONARI_BACKUP_ROOT: "", SHIONARI_BACKUP_ZIP: "",
         SHIONARI_TEST_INTERCHANGE: phase7 ? dir : "" },
     };
     const result = spawnSync("go", [

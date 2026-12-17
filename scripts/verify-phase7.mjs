@@ -29,6 +29,7 @@ const env = {
   ...process.env, GOWORK: "off", GOFLAGS: "", GOOS: "", GOARCH: "",
   SHIONARI_DATA_DIR: join(scratch, "data"), SHIONARI_FIXTURES: scratch,
   SHIONARI_TEST_SQL_SHA256: "", SHIONARI_TEST_INTERCHANGE: "",
+  SHIONARI_BACKUP_HELPER: "", SHIONARI_BACKUP_ROOT: "", SHIONARI_BACKUP_ZIP: "",
 };
 
 function go(args, extra = {}, capture = false) {
@@ -43,8 +44,9 @@ function go(args, extra = {}, capture = false) {
       const e = JSON.parse(line);
       if (e.Action === "pass" && e.Test && required.delete(e.Test)) console.log("PASS", e.Test);
       if (e.Action === "output" && (result.status || !e.Test)) process.stdout.write(e.Output);
-      if (e.Action === "skip" && e.Test !== "TestNativeManagerHelper") {
-        required.add(e.Test ?? e.Package);
+      // Go emits a package skip for the Windows fixture executable (no test files).
+      if (e.Action === "skip" && e.Test && e.Test !== "TestNativeManagerHelper") {
+        required.add(e.Test);
       }
     }
     if (required.size) throw new Error("missing, skipped or failed: " + [...required].join(", "));
