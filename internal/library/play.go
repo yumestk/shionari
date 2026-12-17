@@ -72,6 +72,9 @@ func (l *Library) commitPlayChange(tx *sql.Tx, settled bool) error {
 // SyncPlay claims only a still-running reservation. When identity cannot be
 // verified as dead, an existing owner retains its write rights.
 func (l *Library) SyncPlay(ctx context.Context, run Launch, candidate PlayOwner, observe func() (int64, bool), dead func(ProcessIdentity) bool) (bool, error) {
+	if observe != nil && candidate.Token != run.Token {
+		return false, nil
+	}
 	tx, err := l.db.BeginTx(ctx, nil)
 	if err != nil {
 		return false, err
@@ -176,7 +179,7 @@ func (l *Library) CloseOwnedPlay(ctx context.Context, owner PlayOwner, reason st
 			return err
 		}
 	}
-	result, err := tx.ExecContext(ctx, `UPDATE play_sessions SET closed_at_utc_ms=COALESCE(?,last_confirmed_at_utc_ms),end_reason=?
+	result, err := tx.ExecContext(ctx, `UPDATE play_sessions SET closed_at_utc_ms=max(COALESCE(?,last_confirmed_at_utc_ms),last_confirmed_at_utc_ms),end_reason=?
 		WHERE id=? AND launch_token=? AND owner_pid=? AND owner_created=? AND closed_at_utc_ms IS NULL`,
 		at, reason, owner.ID, owner.Token, owner.PID, owner.Created)
 	if err != nil {
@@ -210,7 +213,7 @@ func finishPlay(ctx context.Context, tx *sql.Tx, token string, end PlaySettlemen
 			return false, err
 		}
 	}
-	result, err := tx.ExecContext(ctx, `UPDATE play_sessions SET closed_at_utc_ms=COALESCE(?,last_confirmed_at_utc_ms),end_reason=?
+	result, err := tx.ExecContext(ctx, `UPDATE play_sessions SET closed_at_utc_ms=max(COALESCE(?,last_confirmed_at_utc_ms),last_confirmed_at_utc_ms),end_reason=?
 		WHERE launch_token=? AND closed_at_utc_ms IS NULL`, end.At, end.Reason, token)
 	if err != nil {
 		return false, err
