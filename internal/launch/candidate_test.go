@@ -269,21 +269,70 @@ func TestCandidateSampleDuringClaimAndRetarget(t *testing.T) {
 }
 
 func TestStopBeforeEmptyDoesNotStrandLaunch(t *testing.T) {
-	dir := t.TempDir()
-	lib := openTestLibrary(t, dir)
-	clock := newManualPlayClock()
-	j := &fakeJob{count: 1}
-	s := playTestService(t, lib, gamePlatform(31, j), clock)
-	w := createTestWork(t, lib, "game")
-	startPlayFixture(t, s, w.ID)
-	requireState(t, s, w.ID, Running)
-	clock.advance(t, 7, s)
-	if err := openTestLibrary(t, dir).StopAllPlay(t.Context(), &library.StopRequest{}); err != nil {
-		t.Fatal(err)
+	for _, action := range []string{"stop", "retarget"} {
+		t.Run(action, func(t *testing.T) {
+			dir := t.TempDir()
+			lib := openTestLibrary(t, dir)
+			clock := newManualPlayClock()
+			j := &fakeJob{count: 1}
+			s := playTestService(t, lib, gamePlatform(31, j), clock)
+			w := createTestWork(t, lib, "game")
+			startPlayFixture(t, s, w.ID)
+			requireState(t, s, w.ID, Running)
+			clock.advance(t, 7, s)
+			other := openTestLibrary(t, dir)
+			if action == "retarget" {
+				run := soleRun(t, other)
+				target := run.Target
+				target.PID++
+				if err := other.BindPlayTarget(t.Context(), run, target); err != nil {
+					t.Fatal(err)
+				}
+			} else if err := other.StopAllPlay(t.Context(), &library.StopRequest{}); err != nil {
+				t.Fatal(err)
+			}
+			j.update(0, nil)
+			requireState(t, s, w.ID, Idle)
+			if h := playHistory(t, lib, w.ID); h.Current != nil || h.SettledMs != 5000 || len(h.History) != 1 {
+				t.Fatal(h)
+			}
+		})
 	}
-	j.update(0, nil)
-	requireState(t, s, w.ID, Idle)
-	if h := playHistory(t, lib, w.ID); h.Current != nil || h.SettledMs != 5000 || len(h.History) != 1 {
-		t.Fatal(h)
+}
+
+func TestSubmillisecondTail(t *testing.T) {
+	for _, mode := range []string{"same_ms", "next_ms", "same_ms_close"} {
+		t.Run(mode, func(t *testing.T) {
+			lib := openTestLibrary(t, t.TempDir())
+			c := newManualPlayClock()
+			c.tick(0, 800*time.Microsecond, 800*time.Microsecond)
+			j := &fakeJob{count: 1}
+			s := playTestService(t, lib, gamePlatform(31, j), c)
+			w := createTestWork(t, lib, "game")
+			startPlayFixture(t, s, w.ID)
+			requireState(t, s, w.ID, Running)
+			c.advance(t, 4, s)
+			step := time.Second + 600*time.Microsecond
+			c.tick(time.Second+time.Millisecond, step, step)
+			requireState(t, s, w.ID, Running)
+			if r := soleRun(t, lib); r.FloorMS != 5001 {
+				t.Fatal(r)
+			}
+			delta, want := 500*time.Microsecond, int64(5000)
+			if mode == "next_ms" {
+				delta, want = time.Millisecond, 5001
+			}
+			c.tick(0, delta, delta)
+			requireState(t, s, w.ID, Running)
+			if mode == "same_ms_close" {
+				s.Close()
+			} else {
+				j.update(0, nil)
+				requireState(t, s, w.ID, Idle)
+			}
+			if h := playHistory(t, lib, w.ID); h.Current != nil || h.SettledMs != want || len(h.History) != 1 {
+				t.Fatal(h)
+			}
+		})
 	}
 }

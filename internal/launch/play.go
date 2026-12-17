@@ -27,6 +27,10 @@ type playSample struct {
 
 type playClock func() playSample
 
+type clockHistory struct {
+	last, suspect playSample
+}
+
 type playTimer struct {
 	owner           library.PlayOwner
 	target          playTarget
@@ -40,6 +44,11 @@ type playTimer struct {
 
 func (timer *playTimer) checkpoint() *library.PlayCheckpoint {
 	if !timer.claimed || timer.broken || timer.elapsed.Milliseconds() <= timer.saved.Milliseconds() {
+		return nil
+	}
+	// A fractional tail can round the credited length up to the next
+	// millisecond while the absolute uptime remains in the last saved one.
+	if storage.Phase7 && timer.last.uptime.Milliseconds() <= timer.lastWrite.Milliseconds() {
 		return nil
 	}
 	return &library.PlayCheckpoint{
@@ -212,16 +221,21 @@ func (s *Service) samplePlay(token string) playSample {
 	if !now.valid {
 		return playSample{}
 	}
-	last := s.latestClock[token]
+	history := s.latestClock[token]
+	last := history.last
 	if now.uptime < last.uptime || now.awake < last.awake {
 		return playSample{stale: true}
 	}
 	elapsed, awake := now.uptime-last.uptime, now.awake-last.awake
 	wall := time.Duration(now.utc-last.utc) * time.Millisecond
-	if last.valid && elapsed > playMaximumGap && elapsed-max(awake, wall) > playMaximumGap {
+	if last.valid && elapsed > playMaximumGap && elapsed-max(awake, wall) > playMaximumGap &&
+		!uninterruptedPlay(history.suspect, now) {
+		// Reject a lone uptime spike. If clocks then advance together after
+		// a real sleep and UTC adjustment, resume from that later sample.
+		s.latestClock[token] = clockHistory{last: last, suspect: now}
 		return playSample{}
 	}
-	s.latestClock[token] = now
+	s.latestClock[token] = clockHistory{last: now}
 	return now
 }
 

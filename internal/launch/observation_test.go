@@ -156,3 +156,22 @@ func TestClockDiscontinuityDoesNotBlockOtherLaunches(t *testing.T) {
 		t.Fatal("one incoherent sample suppresses new launches")
 	}
 }
+
+func TestResumeAfterSleepWithClockCorrection(t *testing.T) {
+	lib := openTestLibrary(t, t.TempDir())
+	c := newManualPlayClock()
+	s := playTestService(t, lib, gamePlatform(31, &fakeJob{count: 1}), c)
+	w := createTestWork(t, lib, "game")
+	startPlayFixture(t, s, w.ID)
+	requireState(t, s, w.ID, Running)
+	c.advance(t, 6, s)
+	c.tick(56*time.Second, 60*time.Second, time.Second)
+	requireState(t, s, w.ID, Running)
+	c.advance(t, 12, s)
+	s.Close()
+	h := playHistory(t, lib, w.ID)
+	// The first consistent post-sleep sample is the new baseline.
+	if h.Current != nil || h.SettledMs != 17000 || len(h.History) != 2 || h.History[1].CreditedMs != 6000 {
+		t.Fatal("lost a valid interval or counted the gap", h)
+	}
+}

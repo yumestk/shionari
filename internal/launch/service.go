@@ -74,7 +74,7 @@ type Service struct {
 	jobs            map[string]job
 	view            map[string]observation
 	clock           playClock
-	latestClock     map[string]playSample
+	latestClock     map[string]clockHistory
 	inspect         bindingProbe
 	confirmedTarget func(library.Launch) playTarget
 	timers          map[string]*playTimer
@@ -109,7 +109,7 @@ func newServiceWithClock(lib *library.Library, os platform, notify func(), clock
 func startService(lib *library.Library, os platform, notify func(), clock playClock, inspect bindingProbe) *Service {
 	ctx, cancel := context.WithCancel(context.Background())
 	s := &Service{lib: lib, os: os, inspect: inspect, notify: notify, cancel: cancel, done: make(chan struct{}),
-		jobs: make(map[string]job), clock: clock, latestClock: make(map[string]playSample), timers: make(map[string]*playTimer)}
+		jobs: make(map[string]job), clock: clock, latestClock: make(map[string]clockHistory), timers: make(map[string]*playTimer)}
 	go s.watch(ctx)
 	return s
 }
