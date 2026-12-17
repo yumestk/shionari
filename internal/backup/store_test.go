@@ -457,6 +457,17 @@ func TestRejectInvalidArchivesBeforeInstallation(t *testing.T) {
 			patchDB(t, x, "UPDATE works SET cover_ref='../outside.png' WHERE id=1")
 			return x
 		},
+		"changed check": func(t *testing.T, x []zipItem) []zipItem {
+			patchDB(t, x, `PRAGMA writable_schema=ON;
+				UPDATE sqlite_schema SET sql=replace(sql,'blur BETWEEN 0 AND 100','blur BETWEEN 0 AND 105')
+				WHERE name='appearance_preferences';
+				PRAGMA writable_schema=OFF;`)
+			return x
+		},
+		"changed index": func(t *testing.T, x []zipItem) []zipItem {
+			patchDB(t, x, "DROP INDEX play_sessions_history; CREATE INDEX play_sessions_history ON play_sessions(work_id, started_at_utc_ms ASC)")
+			return x
+		},
 		"extra trigger": func(t *testing.T, x []zipItem) []zipItem {
 			patchDB(t, x, "CREATE TRIGGER extras AFTER INSERT ON works BEGIN SELECT 1; END")
 			return x
