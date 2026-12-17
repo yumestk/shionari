@@ -96,7 +96,7 @@ func (s *Service) Recover(ctx context.Context, workID, expected string, confirme
 	if s.os == nil {
 		return "", ErrUnsupported
 	}
-	if s.closing {
+	if s.closing || s.sealed {
 		return "", ErrClosing
 	}
 

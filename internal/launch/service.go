@@ -67,7 +67,7 @@ type Service struct {
 
 	// Close waits for already accepted launches. They do not inherit IPC cancellation.
 	life            sync.RWMutex
-	closing         bool
+	closing, sealed bool
 	mu              sync.Mutex
 	jobs            map[string]job
 	view            map[string]observation
@@ -124,14 +124,46 @@ func (s *Service) Close() {
 	}
 }
 
-func (s *Service) Start(ctx context.Context, workID string) error {
-	s.life.RLock()
-	defer s.life.RUnlock()
-	if s.os == nil {
-		return ErrUnsupported
+func (s *Service) HasTasks(ctx context.Context) (bool, error) {
+	s.life.Lock()
+	defer s.life.Unlock()
+	if s.closing || s.sealed {
+		return false, nil
+	}
+	runs, err := s.lib.Launches(ctx)
+	if err != nil || len(runs) > 0 {
+		return len(runs) > 0, err
+	}
+	s.sealed = true
+	s.cancel()
+	return false, nil
+}
+
+func (s *Service) StopAndQuit(ctx context.Context) error {
+	s.life.Lock()
+	defer s.life.Unlock()
+	if s.sealed {
+		return nil
 	}
 	if s.closing {
 		return ErrClosing
+	}
+	if err := s.lib.StopAllPlay(ctx); err != nil {
+		return err
+	}
+	s.sealed = true
+	s.cancel()
+	return nil
+}
+
+func (s *Service) Start(ctx context.Context, workID string) error {
+	s.life.RLock()
+	defer s.life.RUnlock()
+	if s.closing || s.sealed {
+		return ErrClosing
+	}
+	if s.os == nil {
+		return ErrUnsupported
 	}
 	owner, err := s.os.identity()
 	if err != nil {
@@ -182,7 +214,7 @@ func (s *Service) Start(ctx context.Context, workID string) error {
 func (s *Service) Statuses(ctx context.Context) ([]Status, error) {
 	s.life.RLock()
 	defer s.life.RUnlock()
-	if s.closing {
+	if s.closing || s.sealed {
 		return nil, ErrClosing
 	}
 	view, err := s.refresh(ctx)
