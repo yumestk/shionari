@@ -5,7 +5,9 @@ package backup
 import (
 	"database/sql"
 	"errors"
+	"flag"
 	"os"
+	"os/exec"
 	"path/filepath"
 	"strings"
 	"testing"
@@ -354,6 +356,54 @@ func TestPhase7UpgradeRejectsAliases(t *testing.T) {
 			} else {
 				testAliases(t, run)
 			}
+		})
+	}
+}
+
+// Leave both SQLite and the lease open. Reopening the same files in the
+// parent must observe one complete generation and a restorable old archive.
+func TestPhase7UpgradeProcessExit(t *testing.T) {
+	const abruptExit = 73
+	if args := flag.Args(); len(args) == 3 && args[0] == "phase7-upgrade" {
+		s := Store{Root: args[1], Active: args[1], Version: "0.1.0-qa"}
+		lease, err := OpenLease(s.Root)
+		phase7OK(t, err)
+		s.fault = func(at string) error {
+			if at == "before-upgrade" && args[2] == "after-zip" {
+				os.Exit(abruptExit)
+			}
+			return nil
+		}
+		_, err = s.OpenLibrary(t.Context(), lease)
+		phase7OK(t, err)
+		if args[2] == "after-commit" {
+			os.Exit(abruptExit)
+		}
+		t.Fatal("missed exit point")
+	}
+	for _, step := range []string{"after-zip", "after-commit"} {
+		t.Run(step, func(t *testing.T) {
+			s := historicalStore(t, "v8-crlf")
+			old := legacyConnection(t, s)
+			before := phase7Rows(t, old, "")
+			phase7OK(t, old.Close())
+			cmd := exec.CommandContext(t.Context(), os.Args[0], "-test.run=^TestPhase7UpgradeProcessExit$", "--", "phase7-upgrade", s.Root, step)
+			out, err := cmd.CombinedOutput()
+			if err == nil || cmd.ProcessState == nil || cmd.ProcessState.ExitCode() != abruptExit {
+				t.Fatalf("unexpected migration process exit: %s %v", out, err)
+			}
+			version, tablePrefix := int64(8), ""
+			if step == "after-commit" {
+				version, tablePrefix = 9, prefix
+			}
+			reopened := legacyConnection(t, s)
+			phase7Value(t, reopened, "PRAGMA user_version", version)
+			phase7CheckRows(t, reopened, tablePrefix, before)
+			phase7OK(t, reopened.Close())
+			restored, _ := restoreAndRestart(t, newFixture(t), rollbackArchive(t, s, 8))
+			phase7CheckRows(t, restored.db, prefix, before)
+			retry := restart(t, s)
+			phase7CheckRows(t, retry.db, prefix, before)
 		})
 	}
 }
