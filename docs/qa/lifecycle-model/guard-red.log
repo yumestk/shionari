@@ -1,0 +1,4 @@
+no clock [(0, 5000, 'interrupted', 5000)]
+older sample [(0, 5000, 'interrupted', 5000)]
+cached [(0, 7000, 'manager_closed', 7000), (7000, 9000, 'job_empty', 2000)]
+legacy inserted during initialization (1,) None

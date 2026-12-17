@@ -18,3 +18,5 @@ ts	phase	decision	why	evidence	result
 2026-12-17T16:35:50Z	handoff	持久化同次启动的已计单调时间下界，拒绝带占位升级	换写者后重放到 7 秒仅保留 5+2 秒，拒绝升级保留旧行	checks.log	VERIFIED
 2026-12-17T16:35:50Z	handoff	将直启自动规则限首次绑定，显式退出后禁止偏好自动重开	无凭证或持有过期票据时不能跨过停止意图	checks.log	VERIFIED
 2026-12-17T16:35:50Z	cost	保留约五秒检查点为起点	每样本写入缩短尾损，但样例成功更新数从 1 次升到 11 次，未测磁盘成本	checks.log	VERIFIED
+2026-12-17T16:38:53Z	challenge	复核宽限、恢复授权与建表时序	无计时时钟会跳过等待，旧快照能越过恢复，旧占位能插入检查和建表之间	guard-red.log	NOT VERIFIED
+2026-12-17T16:38:53Z	guards	调度单调时间独立于计时样本，恢复下界取授权与检查点较晚者，初始化使用同一写事务	三个定向回归通过，事务结束后的旧写者仍不受控	checks.log	VERIFIED

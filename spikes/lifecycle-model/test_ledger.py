@@ -38,7 +38,6 @@ class Ledger(unittest.TestCase):
         dbcopy(self.path)
         self.db = self.connection()
         initialize(self.db)
-        self.f, self.clock = F, sample(0)
         self.w = Manager(self.connection(), M1)
         self.o = Manager(self.connection(), M2)
         self.before = start(self.db, F)
@@ -50,7 +49,9 @@ class Ledger(unittest.TestCase):
         return db
 
     def tick(self, ms, frame=F, who=None, owner="alive", **kw):
-        return (who or self.w).poll(
+        caller = who or self.w
+        caller.control_ms = max(caller.control_ms, ms)
+        return caller.poll(
             self.ticket, lambda row: (frame, sample(ms), row if owner == "gone" else None), **kw
         )
 

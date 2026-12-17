@@ -20,25 +20,28 @@ def connect(path):
 
 def initialize(db):
     # Extra objects make this copy intentionally incompatible with the v8 exporter.
-    if db.execute("""SELECT EXISTS(SELECT 1 FROM launches)
-                      OR EXISTS(SELECT 1 FROM play_sessions WHERE closed_at_utc_ms IS NULL)""").fetchone()[
-        0
-    ]:
-        raise Stale("occupied legacy fixture")
-    db.executescript("""
-    CREATE TABLE control (
-        token TEXT PRIMARY KEY REFERENCES launches(token) ON DELETE CASCADE,
-        generation TEXT NOT NULL, user TEXT NOT NULL, boot TEXT NOT NULL,
-        config TEXT NOT NULL, policy INTEGER NOT NULL,
-        floor_ms INTEGER NOT NULL DEFAULT 0, epoch INTEGER NOT NULL DEFAULT 0, stopped INTEGER NOT NULL DEFAULT 0 CHECK(stopped IN (0,1))
-    ) STRICT;
-    CREATE TABLE pin (
-        token TEXT PRIMARY KEY REFERENCES control(token) ON DELETE CASCADE,
-        pid INTEGER NOT NULL, created INTEGER NOT NULL, image TEXT NOT NULL,
-        source TEXT NOT NULL CHECK(source IN ('manual','direct')),
-        UNIQUE(pid,created)
-    ) STRICT;
-    """)
+    with immediate(db):
+        if db.execute("""SELECT EXISTS(SELECT 1 FROM launches)
+                          OR EXISTS(SELECT 1 FROM play_sessions WHERE closed_at_utc_ms IS NULL)""").fetchone()[
+            0
+        ]:
+            raise Stale("occupied legacy fixture")
+        db.execute("""
+        CREATE TABLE control (
+            token TEXT PRIMARY KEY REFERENCES launches(token) ON DELETE CASCADE,
+            generation TEXT NOT NULL, user TEXT NOT NULL, boot TEXT NOT NULL,
+            config TEXT NOT NULL, policy INTEGER NOT NULL,
+            floor_ms INTEGER NOT NULL DEFAULT 0, epoch INTEGER NOT NULL DEFAULT 0, stopped INTEGER NOT NULL DEFAULT 0 CHECK(stopped IN (0,1))
+        ) STRICT;
+        """)
+        db.execute("""
+        CREATE TABLE pin (
+            token TEXT PRIMARY KEY REFERENCES control(token) ON DELETE CASCADE,
+            pid INTEGER NOT NULL, created INTEGER NOT NULL, image TEXT NOT NULL,
+            source TEXT NOT NULL CHECK(source IN ('manual','direct')),
+            UNIQUE(pid,created)
+        ) STRICT;
+        """)
 
 
 @dataclass(frozen=True)
@@ -116,6 +119,8 @@ class Manager:
     """Each manager serializes calls locally. DB arbitrates between independent managers."""
 
     def __init__(self, db, identity, *, checkpoint_ms=5000):
+        # Independently driven synthetic scheduler time, in the same boot domain as uptime.
+        self.control_ms = 0
         self.checkpoint_ms = checkpoint_ms
         self.db = db
         self.identity = identity
@@ -153,7 +158,10 @@ class Manager:
                 "INSERT INTO pin VALUES(?,?,?,?,?)",
                 (token, target.pid, target.created, target.image, pin.source),
             )
-            self.db.execute("UPDATE control SET epoch=epoch+1, stopped=0 WHERE token=?", (token,))
+            self.db.execute(
+                "UPDATE control SET epoch=epoch+1, stopped=0, floor_ms=max(floor_ms,?) WHERE token=?",
+                (self.control_ms, token),
+            )
             return read(self.db, t.scope.work)
 
     def save(self, token, timer):
@@ -261,13 +269,12 @@ class Manager:
             reason = "job_empty"
             if row and not mine:
                 # Give a live/unknown writer one bounded chance, without holding the DB lock.
-                if now is not None:
-                    sid, since = self.wait.setdefault(token, (row[0], now.uptime))
-                    if sid != row[0]:
-                        self.wait[token] = row[0], now.uptime
-                        return "defer"
-                    if 0 <= now.uptime - since < 1500:
-                        return "defer"
+                sid, since = self.wait.setdefault(token, (row[0], self.control_ms))
+                if sid != row[0]:
+                    self.wait[token] = row[0], self.control_ms
+                    return "defer"
+                if self.control_ms - since < 1500:
+                    return "defer"
                 reason = "interrupted"
             self.finish(token, reason, flush=bool(mine))
             self.db.execute("DELETE FROM launches WHERE token=?", (token,))
@@ -282,7 +289,7 @@ class Manager:
             return "observing"
         if not row:
             floor = self.db.execute("SELECT floor_ms FROM control WHERE token=?", (token,)).fetchone()[0]
-            if now.uptime < floor:
+            if now.uptime < max(floor, self.control_ms):
                 return "old-baseline"
             sid = uuid4().hex
             self.db.execute(

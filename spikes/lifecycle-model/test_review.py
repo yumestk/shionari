@@ -228,3 +228,54 @@ class Handoff(unittest.TestCase):
                     observer.close()
         self.assertEqual(result, [(1, 5200), (11, 7150)])
         print("crash through 7150ms, revisions and saved ms [5s, each sample]", result)
+
+    def test_grace_independent_of_play_clock(self):
+        self.through(7)
+        self.o.control_ms = 8000
+        self.assertEqual(self.o.poll(self.ticket, lambda row: (EMPTY, None, None)), "defer")
+        self.o.control_ms = 8200
+        self.assertEqual(self.o.poll(self.ticket, lambda row: (EMPTY, sample(7000), None)), "defer")
+        self.tick(8500, EMPTY)
+        self.assertEqual(rows(self.db), [(0, 7000, "job_empty", 7000)])
+
+    def test_no_pre_resume_credit(self):
+        self.through(7)
+        self.w.stop_all()
+        self.o.control_ms = 30000
+        self.ticket = self.o.select(read(self.db, 1), A, lambda: F)
+        self.through(9, 7, who=self.o)
+        self.through(32, 30, who=self.o)
+        self.tick(33000, EMPTY, self.o)
+        self.assertEqual(
+            rows(self.db), [(0, 7000, "manager_closed", 7000), (30000, 32000, "job_empty", 2000)]
+        )
+        print("explicit resume at 30000 rejects cached samples", rows(self.db))
+
+    def test_writer_during_initialization(self):
+        import sqlite3
+
+        with TemporaryDirectory() as folder:
+            path = Path(folder) / "race.sqlite"
+            dbcopy(path)
+            db, legacy = connect(path), connect(path)
+            results = []
+            try:
+                legacy.execute("PRAGMA busy_timeout=0")
+
+                def insert(stmt):
+                    if "CREATE TABLE control" in stmt:
+                        try:
+                            legacy.execute(
+                                "INSERT INTO launches VALUES(1,?,'running',31,310,11,10001)", (S.token,)
+                            )
+                            results.append("inserted")
+                        except sqlite3.OperationalError as exc:
+                            results.append(exc.sqlite_errorcode)
+
+                db.set_trace_callback(insert)
+                initialize(db)
+                self.assertEqual(results, [sqlite3.SQLITE_BUSY])
+                self.assertEqual(db.execute("SELECT count(*) FROM launches").fetchone(), (0,))
+            finally:
+                db.close()
+                legacy.close()

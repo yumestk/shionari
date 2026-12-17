@@ -24,12 +24,15 @@ test_exhaustive_short_traces (test_model.Policy.test_exhaustive_short_traces) ..
 test_missing_is_not_denied_or_zero (test_model.Policy.test_missing_is_not_denied_or_zero) ... ok
 test_relay (test_model.Policy.test_relay) ... ok
 test_release_requires_separate_proof (test_model.Policy.test_release_requires_separate_proof) ... ok
+test_grace_independent_of_play_clock (test_review.Handoff.test_grace_independent_of_play_clock) ... ok
+test_no_pre_resume_credit (test_review.Handoff.test_no_pre_resume_credit) ... ok
 test_occupied_legacy_library (test_review.Handoff.test_occupied_legacy_library) ... ok
 test_opt_in_direct_once (test_review.Handoff.test_opt_in_direct_once) ... ok
 test_per_sample_cost (test_review.Handoff.test_per_sample_cost) ... ok
 test_pre_activation (test_review.Handoff.test_pre_activation) ... ok
 test_stopped_when_start_pending (test_review.Handoff.test_stopped_when_start_pending) ... ok
 test_takeover_clock_before_durable_floor (test_review.Handoff.test_takeover_clock_before_durable_floor) ... ok
+test_writer_during_initialization (test_review.Handoff.test_writer_during_initialization) ... ok
 test_original_rows_and_idle (test_review.History.test_original_rows_and_idle) ... ok
 test_clock_missing_and_fresh_restart (test_review.Review.test_clock_missing_and_fresh_restart) ... ok
 test_late_checkpoint_after_quit (test_review.Review.test_late_checkpoint_after_quit) ... ok
@@ -40,7 +43,7 @@ test_stale_death (test_review.Review.test_stale_death) ... ok
 test_utc_rewind (test_review.Review.test_utc_rewind) ... ok
 
 ----------------------------------------------------------------------
-Ran 40 tests in 0.201s
+Ran 43 tests in 0.237s
 
 OK
 delete aborted after tail update, then retry [(0, 5000, 'interrupted', 5000)]
@@ -58,6 +61,7 @@ writer first [(0, 7000, 'job_empty', 7000)]
 role inversion with identical direct-root input: wrong role would still qualify
 bounded observation streams length=6 checked 15625
 relay ms [whole,root,visible,confirmed A,confirmed B,unknown] [14000, 7000, 4000, 7000, 7000, 0]
+explicit resume at 30000 rejects cached samples [(0, 7000, 'manager_closed', 7000), (30000, 32000, 'job_empty', 2000)]
 crash through 7150ms, revisions and saved ms [5s, each sample] [(1, 5200), (11, 7150)]
 late takeover clock and replay to 7000 [(0, 5000, 'interrupted', 5000), (5000, 7000, 'job_empty', 2000)]
 v7/v8 LF/CRLF copies: original rows unchanged, idle only after release; no ZIP migration
