@@ -30,7 +30,6 @@ type playTimer struct {
 	owner           library.PlayOwner
 	claimed, broken bool
 	last            playSample
-	sessionStart    int64
 	start, sequence int64
 	revision        int64
 	elapsed, saved  time.Duration
@@ -113,7 +112,7 @@ func (s *Service) observePlay(ctx context.Context, run library.Launch, active bo
 		return nil
 	}
 	timer := s.timers[run.Token]
-	if timer != nil && (timer.broken || !active || !now.valid || now.utc < timer.sessionStart) {
+	if timer != nil && (timer.broken || !active || !now.valid || now.utc < timer.last.utc) {
 		var point *library.PlayCheckpoint
 		if !timer.broken {
 			point = timer.checkpoint()
@@ -152,7 +151,6 @@ func (s *Service) observePlay(ctx context.Context, run library.Launch, active bo
 		}, s.ownerGone)
 		if err == nil && ok {
 			timer.claimed = true
-			timer.sessionStart = fresh.utc
 			timer.beginSpan(fresh)
 		}
 		return err

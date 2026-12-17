@@ -116,7 +116,9 @@ func TestPlayClockAndJobLifetime(t *testing.T) {
 	clock.tick(time.Second, time.Second, time.Second) // endpoint is zero, so no credit
 	requireState(t, s, a.ID, Idle)
 	record := playHistory(t, lib, a.ID)
-	if record.Current != nil || len(record.History) != 1 || *record.History[0].EndReason != library.PlayJobEmpty ||
+	if record.Current != nil || len(record.History) != 2 ||
+		*record.History[1].EndReason != library.PlayInterrupted || record.History[1].CreditedMs != 9000 ||
+		*record.History[0].EndReason != library.PlayJobEmpty || record.History[0].CreditedMs != 2000 ||
 		record.SettledMs != 11000 || record.LastPlayedAtUtcMs == nil {
 		t.Fatalf("bad settlement: %+v", record)
 	}

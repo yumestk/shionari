@@ -110,3 +110,22 @@ func TestClaimRejectsOlderClock(t *testing.T) {
 		t.Fatalf("old baseline accepted: %+v", h)
 	}
 }
+
+func TestRollbackPastCheckpoint(t *testing.T) {
+	lib := openTestLibrary(t, t.TempDir())
+	clock := newManualPlayClock()
+	s := playTestService(t, lib, gamePlatform(31, &fakeJob{count: 1}), clock)
+	w := createTestWork(t, lib, "game")
+	startPlayFixture(t, s, w.ID)
+	requireState(t, s, w.ID, Running)
+	clock.advance(t, 6, s)
+	last := clock.point.utc
+	clock.tick(-3*time.Second, time.Second, time.Second)
+	requireState(t, s, w.ID, Running)
+	clock.advance(t, 1, s)
+	s.Close()
+	h := playHistory(t, lib, w.ID)
+	if len(h.History) != 2 || h.SettledMs != 7000 || h.History[1].ConfirmedAtUtcMs != last || h.History[1].CreditedMs != 6000 || h.History[0].StartedAtUtcMs != last-3000 || h.History[0].CreditedMs != 1000 {
+		t.Fatalf("rollback crossed a checkpoint: %+v", h)
+	}
+}
