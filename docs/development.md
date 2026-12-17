@@ -1,6 +1,14 @@
 # macOS 主开发端交接
 
-## 当前交接 · Release Integration QA 02
+## 当前交接 · v0.1 自动验证与合并复审
+
+分支 `codex/verification-harness-01` 基于 `a86af2b`。待验源码及测试为 `e246423d64724fcbff26ad5973257055ff64d1bb`。建议合入远端 main，发布继续等待 Windows 实机验收。应用版本、Schema v8 和 ZIP v1 均未改动。
+
+- 先读[执行指南](verification.md)和[审查记录](qa/verification-01/README.md)。在独立检出执行 `npm --prefix frontend ci` 与 `scripts/verify.sh --release`。macOS 26.4 arm64 的干净归档通过，含 22 个 Node 用例、9 个 Chrome 场景、Go 全仓测试与 race、双目标 vet、生产构建和原生导入重启。[输出](qa/verification-01/checks.log)
+- 本轮修复迟到导入刷新时，另一实例已移除当前作品导致的空白页。Windows 复验用独立合成库，两个窗口共享该测试库。A 的导入未返回时打开已有作品 X 的详情、编辑或关联，B 删除 X，再让 A 导入完成。要求移除提示可见、可返回、编辑草稿仍在且不可保存。返回后只见已提交的作品。自动化通过受控 IPC 保证该顺序。
+- 另验导入期间切页保留新草稿、首页更新与重试、个人档案作品数更新、重开回读。按[清单](windows-acceptance.md)继续原生文件面板、进程和计时、历史库、备份恢复及多实例检查。Windows 当前只有交叉编译和 vet 结果。开发端未修改验收端记录。
+
+## 上一轮 · Release Integration QA 02
 
 产品基线 `f9f8c146184a4cd4cd0222318aa062ea8156c159` 位于 `codex/release-integration-qa-02`。阶段结论为 CONDITIONAL PASS，停在负责人审阅点。Windows x64 已交叉编译，按 [Windows 清单](windows-acceptance.md) 补齐 WebView2、启动与时钟、同库多实例及备份恢复实机验证。运行证据、待验证事项和相同规模的性能复验见 [集成报告](qa/release-integration-02/README.md)。
 

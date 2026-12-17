@@ -1,0 +1,137 @@
+macOS 26.4 arm64 | Node 24.22.1 | Go 1.27.1 | 2026-12-17
+Selected output. Local paths and repeated linker warnings omitted.
+
+8991a0f | git archive | npm --prefix frontend ci | scripts/verify.sh --release | exit 0
+ℹ tests 22
+ℹ pass 22
+ℹ fail 0
+  8 passed (6.0s)
+PASS import and profile refresh
+PASS restart and readback
+Windows amd64 build passed. Windows runtime remains unverified.
+
+e246423 | git archive | npm --prefix frontend ci | scripts/verify.sh --release | exit 0
+> shionari-frontend@0.0.0 test
+> tsc -p tsconfig.tests.json && node --test tests/*.test.ts
+✔ live visual parameters preserve the Phase 5 baseline and cap HD blur (0.698583ms)
+✔ flush batches a drag, serializes new changes behind an older IPC, and waits for the last write (1.739917ms)
+✔ a failed commit stays unsaved, can be retried, and reset writes the defaults (0.401042ms)
+✔ uses a valid HD background, otherwise falls back to the cover and then gradient (1.362917ms)
+✔ a superseded background read cannot publish or request its cover fallback (0.18725ms)
+✔ filters by progress or independent favorite, combines normalized title search (1.143208ms)
+✔ stable recent order uses exact string IDs and name order uses numeric collation (0.632083ms)
+✔ recent play uses settled history and stable ties for unplayed works (0.56925ms)
+✔ homepage uses played works first, fills with newest works, deduplicates IDs and caps at ten (0.128084ms)
+✔ Home and library compare manual days with the local date of automatic play (1.124166ms)
+✔ out-of-order search and detail responses cannot replace the latest result (0.818ms)
+✔ only a ready idle work can start, active and interrupted locks override path changes (0.345208ms)
+✔ cancel and Escape preserve the reservation, explicit confirmation keeps the reviewed snapshot (0.325167ms)
+✔ optional ratings preserve zero and require at most a tenth (0.384417ms)
+✔ civil precision and duration input preserve unknown values (0.084083ms)
+✔ rating order keeps zero ahead of unrated and ties stable (0.406917ms)
+✔ recent order honors manual dates and gives same-day automatic time priority (0.609291ms)
+✔ summary time omits seconds and keeps positive sub-minute values visible (1.014833ms)
+✔ recent play formats the local date across midnight, DST and the year boundary (23.293167ms)
+✔ heat levels are fixed at the specified millisecond boundaries (0.844916ms)
+✔ Monday-first calendar covers every day and positions each month from its actual dates (2.637666ms)
+✔ keyboard moves along columns and rows without entering year padding (0.590333ms)
+ℹ tests 22
+ℹ pass 22
+ℹ fail 0
+> shionari-frontend@0.0.0 build
+> tsc && vite build --mode production
+vite v8.4.0 building client environment for production...
+✓ built in 1.31s
+> shionari-frontend@0.0.0 test:ui
+> playwright test
+  ✓  1 tests/ui/catalog.spec.ts:50:1 › late import keeps the new draft and the committed work (727ms)
+  ✓  2 tests/ui/catalog.spec.ts:61:1 › an older list cannot hide a committed import (469ms)
+  ✓  3 tests/ui/catalog.spec.ts:75:1 › an open empty Home shows the imported work without navigating (347ms)
+  ✓  4 tests/ui/catalog.spec.ts:83:1 › Home retains the old ranking on failure and retries without navigation (407ms)
+  ✓  5 tests/ui/catalog.spec.ts:101:1 › the open profile follows a committed import (372ms)
+  ✓  6 tests/ui/catalog.spec.ts:110:3 › concurrent removal leaves a way back from detail (416ms)
+  ✓  7 tests/ui/catalog.spec.ts:110:3 › concurrent removal leaves a way back from edit (447ms)
+  ✓  8 tests/ui/catalog.spec.ts:110:3 › concurrent removal leaves a way back from associate (482ms)
+  ✓  9 tests/ui/catalog.spec.ts:131:1 › a pending list cannot overwrite a newer work detail (548ms)
+  9 passed (5.6s)
+ok  	github.com/yumestk/shionari	3.089s
+ok  	github.com/yumestk/shionari/internal/backup	4.652s
+ok  	github.com/yumestk/shionari/internal/exe	1.565s
+ok  	github.com/yumestk/shionari/internal/launch	4.405s
+ok  	github.com/yumestk/shionari/internal/library	5.709s
+ok  	github.com/yumestk/shionari/internal/storage	6.689s
+ok  	github.com/yumestk/shionari/internal/vndb	5.032s
+ok  	github.com/yumestk/shionari	3.689s
+ok  	github.com/yumestk/shionari/internal/backup	16.779s
+ok  	github.com/yumestk/shionari/internal/exe	5.489s
+ok  	github.com/yumestk/shionari/internal/launch	4.244s
+ok  	github.com/yumestk/shionari/internal/library	9.690s
+ok  	github.com/yumestk/shionari/internal/storage	4.704s
+ok  	github.com/yumestk/shionari/internal/vndb	6.434s
+> shionari-frontend@0.0.0 test:native
+> node tests/run-native.ts
+vite v8.4.0 building client environment for production...
+✓ built in 78ms
+PASS import and profile refresh
+PASS restart and readback
+Windows amd64 build passed. Windows runtime remains unverified.
+
+Negative | c5c76e7 frontend/src
+  ✘  1 tests/ui/catalog.spec.ts:50:1 › late import keeps the new draft and the committed work (5.6s)
+    Error: expect(locator).toHaveValue(expected) failed
+  1 failed
+
+Negative | 2f9fc70 frontend/src
+  ✘  1 tests/ui/catalog.spec.ts:61:1 › an older list cannot hide a committed import (5.5s)
+  ✘  2 tests/ui/catalog.spec.ts:75:1 › an open empty Home shows the imported work without navigating (5.5s)
+  ✘  3 tests/ui/catalog.spec.ts:83:1 › Home retains the old ranking on failure and retries without navigation (5.4s)
+    Error: expect(locator).toBeVisible() failed
+    Error: expect(locator).toBeVisible() failed
+    Error: expect(locator).toContainText(expected) failed
+  3 failed
+
+Negative | a86af2b frontend/src
+  ✘  6 tests/ui/catalog.spec.ts:110:3 › concurrent removal leaves a way back from detail (5.5s)
+  ✘  7 tests/ui/catalog.spec.ts:110:3 › concurrent removal leaves a way back from edit (5.5s)
+  ✘  8 tests/ui/catalog.spec.ts:110:3 › concurrent removal leaves a way back from associate (5.6s)
+    Error: expect(locator).toBeVisible() failed
+    Error: expect(locator).toBeVisible() failed
+    Error: expect(locator).toBeVisible() failed
+  3 failed
+
+Negative | skip list request guard
+  ✘  1 tests/ui/catalog.spec.ts:61:1 › an older list cannot hide a committed import (5.6s)
+    Error: expect(locator).toBeVisible() failed
+  1 failed
+
+Negative | skip revision retry
+  ✘  1 tests/ui/catalog.spec.ts:131:1 › a pending list cannot overwrite a newer work detail (5.9s)
+    Error: expect(locator).toBeVisible() failed
+  1 failed
+
+Negative | UTC day and synopsis in title search
+✖ filters by progress or independent favorite, combines normalized title search (1.142292ms)
+✖ Home and library compare manual days with the local date of automatic play (0.647083ms)
+
+Negative | launch projection INNER JOIN
+--- FAIL: TestLaunchWorksMatchesListProjection (0.01s)
+
+Negative | no profile event on import
+  code: 'ETIMEDOUT',
+
+Historical v7 and v8 | red-cover
+    legacy_directory_test.go:70: GET covers/e92b107fff88b5ac999bbef31b21f1b6-9e57fc0af81ad71abbff04e34145b1615fd886833ee692dd03e66a50c624fc93.png = 404, SHA-256 b16e15764b8bc06c5c3f9f19bc8b99fa48e7894aa5a6ccdad65da49bbf564793, want 200 and 9e57fc0af81ad71abbff04e34145b1615fd886833ee692dd03e66a50c624fc93
+    legacy_directory_test.go:70: GET covers/66c3694a47ddeae2979566f935068f6e-9e57fc0af81ad71abbff04e34145b1615fd886833ee692dd03e66a50c624fc93.png = 404, SHA-256 b16e15764b8bc06c5c3f9f19bc8b99fa48e7894aa5a6ccdad65da49bbf564793, want 200 and 9e57fc0af81ad71abbff04e34145b1615fd886833ee692dd03e66a50c624fc93
+--- FAIL: TestHistoricalDirectoryAcrossRestart (0.01s)
+    --- FAIL: TestHistoricalDirectoryAcrossRestart/v7 (0.01s)
+    --- FAIL: TestHistoricalDirectoryAcrossRestart/v8 (0.00s)
+
+Historical v7 and v8 | red-personal
+--- FAIL: TestHistoricalDirectoryAcrossRestart (0.01s)
+    --- FAIL: TestHistoricalDirectoryAcrossRestart/v7 (0.01s)
+    --- PASS: TestHistoricalDirectoryAcrossRestart/v8 (0.00s)
+
+Historical v7 and v8 | after
+--- PASS: TestHistoricalDirectoryAcrossRestart (0.01s)
+    --- PASS: TestHistoricalDirectoryAcrossRestart/v7 (0.01s)
+    --- PASS: TestHistoricalDirectoryAcrossRestart/v8 (0.00s)

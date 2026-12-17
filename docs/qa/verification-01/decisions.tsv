@@ -1,0 +1,13 @@
+ts	phase	decision	why	evidence	result
+2026-12-17T13:44:53Z	frame	从集成分支隔离验证	本地 main 已分叉，四个远端引用均与输入相符	a86af2b	保留现有工作区
+2026-12-17T13:51:55Z	baseline	补齐类型检查	Node 直接执行时旧样本缺字段仍通过	frontend/tsconfig.tests.json	样本补齐后通过
+2026-12-17T13:51:55Z	upgrade	直接打开历史目录并重开	恢复 ZIP 用例不能验证启动清理	internal/library/legacy_directory_test.go	误删背景和错误默认评分均被检测
+2026-12-17T13:51:55Z	repro	模拟迟到导入和另一实例删除	列表丢失目标后详情为空，编辑草稿消失	a86af2b, frontend/tests/ui/catalog.spec.ts	修正空 alert 的断言后，旧版只剩两个删除场景失败
+2026-12-17T13:52:46Z	fix	让编辑视图持有作品原值	后台刷新移除当前条目时仍须保留草稿并允许退出	frontend/src/Library.tsx	浏览器六个场景通过
+2026-12-17T13:57:20Z	review	恢复简介对照样本，按作品总数取值	空简介和其他计数都可能掩盖回归	frontend/tests/catalog.test.ts, frontend/tests/native.ts	搜索简介变异被拒绝，浏览器两轮和原生复验通过
+2026-12-17T13:57:20Z	negative	回放旧版并单独移除列表保护、事件与时区处理	证明验收能拒绝各自故障	c5c76e7, 2f9fc70, a86af2b, docs/qa/verification-01/README.md	各项均失败，正常代码通过
+2026-12-17T13:59:06Z	candidate	按提交归档复建并执行完整复验	排除原工作区依赖和残留前端产物	8991a0f, docs/qa/verification-01/checks.log	通过，Windows 仅编译
+2026-12-17T14:01:29Z	independent	独立 Agent 仅替换旧前端后复测	区分产品差异和环境差异	8991a0f, a86af2b	八个场景全绿，旧版详情、编辑、关联三项失败
+2026-12-17T14:01:29Z	revision	补充详情读取比待返回列表更新的场景	仅取消 revision 重读仍通过原八项	frontend/tests/ui/catalog.spec.ts	新用例在变异版失败，还原后三次通过
+2026-12-17T14:03:31Z	final	从最终代码归档重跑完整入口	将独立验证者发现的第九个场景纳入最终结果	e246423, docs/qa/verification-01/checks.log	22 项 Node、9 项 Chrome、原生往返、Go 测试与双目标检查通过
+2026-12-17T14:04:47Z	handoff	先进入归档根目录再用相对路径运行 npm	直接以绝对临时路径作为 npm 前缀时 ci 报缺少 frontend	docs/qa/verification-01/README.md	照文档重放，候选三项通过，旧版三项按预期失败
