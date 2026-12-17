@@ -1,0 +1,215 @@
+# Windows QA schema_eol.py on macOS / baseline
+HEAD c78eceb307d609d0a90638af2932f0be1c88a524
+{"eol": "lf", "sql_sha256": "f327c1776696fe4682f8636a3ff25ba4c68e8cd7ac8f217d17ebf2b1e0e14809", "tests": {"TestRealPhase6BV7BackupMigration": "pass", "TestV8BackupRoundTripsAllPersonalData": "pass", "TestRejectInvalidArchivesBeforeInstallation": "pass", "TestLeaseAndRestoreCrashInSeparateProcesses": "pass"}, "failed_or_skipped": [], "exit": 0}
+personal_test.go:50: 备份数据库的表、索引或约束与 Shionari 不一致。
+store_test.go:629: child did not reach after-commit: "-" <nil>
+{"eol": "crlf", "sql_sha256": "05a28fb7a1c53ea5b134f2ee29dbc14359bef3180ac18bb57524560e1270409e", "tests": {"TestRealPhase6BV7BackupMigration": "fail", "TestV8BackupRoundTripsAllPersonalData": "pass", "TestRejectInvalidArchivesBeforeInstallation": "pass", "TestLeaseAndRestoreCrashInSeparateProcesses": "fail"}, "failed_or_skipped": ["TestRealPhase6BV7BackupMigration", "TestLeaseAndRestoreCrashInSeparateProcesses/forced-exit-after-commit-from-v7", "TestLeaseAndRestoreCrashInSeparateProcesses"], "exit": 1}
+
+# Windows QA schema_eol.py on macOS / candidate
+HEAD 4b12ff5a671d42390d723f41f5051dfa3f8fa959
+{"eol": "lf", "sql_sha256": "f327c1776696fe4682f8636a3ff25ba4c68e8cd7ac8f217d17ebf2b1e0e14809", "tests": {"TestRealPhase6BV7BackupMigration": "pass", "TestV8BackupRoundTripsAllPersonalData": "pass", "TestRejectInvalidArchivesBeforeInstallation": "pass", "TestLeaseAndRestoreCrashInSeparateProcesses": "pass"}, "failed_or_skipped": [], "exit": 0}
+{"eol": "crlf", "sql_sha256": "05a28fb7a1c53ea5b134f2ee29dbc14359bef3180ac18bb57524560e1270409e", "tests": {"TestRealPhase6BV7BackupMigration": "pass", "TestV8BackupRoundTripsAllPersonalData": "pass", "TestRejectInvalidArchivesBeforeInstallation": "pass", "TestLeaseAndRestoreCrashInSeparateProcesses": "pass"}, "failed_or_skipped": [], "exit": 0}
+
+# Independent SQLite experiments / migration definitions, historical directories and quoted values
+7 crlf 13 ['works', 'launch_configs', 'launches', 'play_sessions', 'play_spans', 'launches_require_play_settlement', 'appearance_preferences'] diff after replace 0 works contains both False
+7 mixed 13 ['works', 'launches'] diff after replace 0 works contains both True
+phase6b-v7-directory.zip [('ok',)] True
+8 crlf 16 ['works', 'launch_configs', 'launches', 'play_sessions', 'play_spans', 'launches_require_play_settlement', 'appearance_preferences', 'manual_play_records'] diff after replace 0 works contains both False
+8 mixed 16 ['works', 'launches', 'manual_play_records'] diff after replace 0 works contains both True
+phase6b1-v8-directory.zip [('ok',)] True
+same after replace True same row+column False (("a'b\nc",), 'a') (("a'b\r\nc",), 'a')
+same after replace True same row+column False ((None,), 'a\nb') ((None,), 'a\r\nb')
+same after replace True same row+column True ((None,), 'a') ((None,), 'a')
+
+# Synthetic fixture ZIP SHA-256 and read-only comparison against QA 02 originals
+v7-crlf.zip 5bef894838c7e5f1e0b68c8c3400ef5250954a53baacf784ee9e33537e0215e4 7 tables incl sqlite_sequence, SQL, media, integrity, foreign keys, manifest PASS
+v7-lf.zip 5c4109d76fcd5bca2088925570a03b53a453f387920e56430cee829c59e52498 7 tables incl sqlite_sequence, SQL, media, integrity, foreign keys, manifest PASS
+v8-crlf.zip e93f3a6115f55a73d32bc654d376c72db5637144ba77fcb4b5a04e46d41a15c7 8 tables incl sqlite_sequence, SQL, media, integrity, foreign keys, manifest PASS
+v8-lf.zip 7599a192d8680083e0f6138fea1d47774eb321f656f35bb7822d78fc45b270f8 8 tables incl sqlite_sequence, SQL, media, integrity, foreign keys, manifest PASS
+
+# 246f362 / lf / go test -count=1 -v -overlay (selected)
+    schema_eol_test.go:31: 备份数据库的表、索引或约束与 Shionari 不一致。
+    schema_eol_test.go:50: backup = {Path: Warning:}, 备份数据库的表、索引或约束与 Shionari 不一致。
+    schema_eol_test.go:58: restore = {RollbackPath: Warning:}, 备份数据库的表、索引或约束与 Shionari 不一致。
+    schema_eol_test.go:31: 备份数据库的表、索引或约束与 Shionari 不一致。
+    schema_eol_test.go:50: backup = {Path: Warning:}, 备份数据库的表、索引或约束与 Shionari 不一致。
+    schema_eol_test.go:58: restore = {RollbackPath: Warning:}, 备份数据库的表、索引或约束与 Shionari 不一致。
+        --- PASS: TestHistoricalSchemaLineEndings/v7-lf/import (0.12s)
+        --- PASS: TestHistoricalSchemaLineEndings/v7-lf/create (0.13s)
+        --- PASS: TestHistoricalSchemaLineEndings/v7-lf/rollback (0.20s)
+        --- FAIL: TestHistoricalSchemaLineEndings/v7-crlf/import (0.04s)
+        --- FAIL: TestHistoricalSchemaLineEndings/v7-crlf/create (0.05s)
+        --- FAIL: TestHistoricalSchemaLineEndings/v7-crlf/rollback (0.09s)
+        --- PASS: TestHistoricalSchemaLineEndings/v8-lf/import (0.10s)
+        --- PASS: TestHistoricalSchemaLineEndings/v8-lf/create (0.13s)
+        --- PASS: TestHistoricalSchemaLineEndings/v8-lf/rollback (0.20s)
+        --- FAIL: TestHistoricalSchemaLineEndings/v8-crlf/import (0.05s)
+        --- FAIL: TestHistoricalSchemaLineEndings/v8-crlf/create (0.05s)
+        --- FAIL: TestHistoricalSchemaLineEndings/v8-crlf/rollback (0.09s)
+    --- PASS: TestRejectInvalidArchivesBeforeInstallation/future_schema (0.03s)
+    --- PASS: TestRejectInvalidArchivesBeforeInstallation/changed_index (0.03s)
+    --- PASS: TestRejectInvalidArchivesBeforeInstallation/extra_trigger (0.03s)
+    --- PASS: TestRejectInvalidArchivesBeforeInstallation/changed_check (0.03s)
+
+# 246f362 / crlf / go test -count=1 -v -overlay (selected)
+        --- FAIL: TestHistoricalSchemaLineEndings/v7-lf/import (0.06s)
+        --- FAIL: TestHistoricalSchemaLineEndings/v7-lf/create (0.06s)
+        --- FAIL: TestHistoricalSchemaLineEndings/v7-lf/rollback (0.08s)
+        --- PASS: TestHistoricalSchemaLineEndings/v7-crlf/import (0.13s)
+        --- PASS: TestHistoricalSchemaLineEndings/v7-crlf/create (0.13s)
+        --- PASS: TestHistoricalSchemaLineEndings/v7-crlf/rollback (0.20s)
+        --- FAIL: TestHistoricalSchemaLineEndings/v8-lf/import (0.04s)
+        --- FAIL: TestHistoricalSchemaLineEndings/v8-lf/create (0.05s)
+        --- FAIL: TestHistoricalSchemaLineEndings/v8-lf/rollback (0.09s)
+        --- PASS: TestHistoricalSchemaLineEndings/v8-crlf/import (0.10s)
+        --- PASS: TestHistoricalSchemaLineEndings/v8-crlf/create (0.14s)
+        --- PASS: TestHistoricalSchemaLineEndings/v8-crlf/rollback (0.22s)
+    --- PASS: TestRejectInvalidArchivesBeforeInstallation/future_schema (0.03s)
+    --- PASS: TestRejectInvalidArchivesBeforeInstallation/changed_check (0.03s)
+    --- PASS: TestRejectInvalidArchivesBeforeInstallation/changed_index (0.03s)
+    --- PASS: TestRejectInvalidArchivesBeforeInstallation/extra_trigger (0.03s)
+
+# 246f362 / mixed / go test -count=1 -v -overlay (selected)
+        --- FAIL: TestHistoricalSchemaLineEndings/v7-lf/import (0.06s)
+        --- FAIL: TestHistoricalSchemaLineEndings/v7-lf/create (0.06s)
+        --- FAIL: TestHistoricalSchemaLineEndings/v7-lf/rollback (0.11s)
+        --- FAIL: TestHistoricalSchemaLineEndings/v7-crlf/import (0.04s)
+        --- FAIL: TestHistoricalSchemaLineEndings/v7-crlf/create (0.05s)
+        --- FAIL: TestHistoricalSchemaLineEndings/v7-crlf/rollback (0.10s)
+        --- FAIL: TestHistoricalSchemaLineEndings/v8-lf/import (0.05s)
+        --- FAIL: TestHistoricalSchemaLineEndings/v8-lf/create (0.05s)
+        --- FAIL: TestHistoricalSchemaLineEndings/v8-lf/rollback (0.09s)
+        --- FAIL: TestHistoricalSchemaLineEndings/v8-crlf/import (0.05s)
+        --- FAIL: TestHistoricalSchemaLineEndings/v8-crlf/create (0.05s)
+        --- FAIL: TestHistoricalSchemaLineEndings/v8-crlf/rollback (0.10s)
+    --- PASS: TestRejectInvalidArchivesBeforeInstallation/future_schema (0.03s)
+    --- PASS: TestRejectInvalidArchivesBeforeInstallation/changed_check (0.03s)
+    --- PASS: TestRejectInvalidArchivesBeforeInstallation/changed_index (0.03s)
+    --- PASS: TestRejectInvalidArchivesBeforeInstallation/extra_trigger (0.03s)
+
+# 69bd7ef / lf / go test -count=1 -v -overlay (selected)
+        --- PASS: TestHistoricalSchemaLineEndings/v7-lf/import (0.11s)
+        --- PASS: TestHistoricalSchemaLineEndings/v7-lf/create (0.12s)
+        --- PASS: TestHistoricalSchemaLineEndings/v7-lf/rollback (0.19s)
+        --- PASS: TestHistoricalSchemaLineEndings/v7-crlf/import (0.10s)
+        --- PASS: TestHistoricalSchemaLineEndings/v7-crlf/create (0.12s)
+        --- PASS: TestHistoricalSchemaLineEndings/v7-crlf/rollback (0.18s)
+        --- PASS: TestHistoricalSchemaLineEndings/v8-lf/import (0.10s)
+        --- PASS: TestHistoricalSchemaLineEndings/v8-lf/create (0.12s)
+        --- PASS: TestHistoricalSchemaLineEndings/v8-lf/rollback (0.20s)
+        --- PASS: TestHistoricalSchemaLineEndings/v8-crlf/import (0.09s)
+        --- PASS: TestHistoricalSchemaLineEndings/v8-crlf/create (0.12s)
+        --- PASS: TestHistoricalSchemaLineEndings/v8-crlf/rollback (0.20s)
+    --- PASS: TestRejectInvalidArchivesBeforeInstallation/future_schema (0.02s)
+    --- PASS: TestRejectInvalidArchivesBeforeInstallation/changed_index (0.03s)
+    --- PASS: TestRejectInvalidArchivesBeforeInstallation/changed_check (0.03s)
+    --- PASS: TestRejectInvalidArchivesBeforeInstallation/extra_trigger (0.03s)
+
+# 69bd7ef / crlf / go test -count=1 -v -overlay (selected)
+        --- PASS: TestHistoricalSchemaLineEndings/v7-lf/import (0.11s)
+        --- PASS: TestHistoricalSchemaLineEndings/v7-lf/create (0.13s)
+        --- PASS: TestHistoricalSchemaLineEndings/v7-lf/rollback (0.21s)
+        --- PASS: TestHistoricalSchemaLineEndings/v7-crlf/import (0.11s)
+        --- PASS: TestHistoricalSchemaLineEndings/v7-crlf/create (0.14s)
+        --- PASS: TestHistoricalSchemaLineEndings/v7-crlf/rollback (0.20s)
+        --- PASS: TestHistoricalSchemaLineEndings/v8-lf/import (0.09s)
+        --- PASS: TestHistoricalSchemaLineEndings/v8-lf/create (0.14s)
+        --- PASS: TestHistoricalSchemaLineEndings/v8-lf/rollback (0.23s)
+        --- PASS: TestHistoricalSchemaLineEndings/v8-crlf/import (0.10s)
+        --- PASS: TestHistoricalSchemaLineEndings/v8-crlf/create (0.13s)
+        --- PASS: TestHistoricalSchemaLineEndings/v8-crlf/rollback (0.23s)
+    --- PASS: TestRejectInvalidArchivesBeforeInstallation/future_schema (0.03s)
+    --- PASS: TestRejectInvalidArchivesBeforeInstallation/changed_check (0.03s)
+    --- PASS: TestRejectInvalidArchivesBeforeInstallation/extra_trigger (0.02s)
+    --- PASS: TestRejectInvalidArchivesBeforeInstallation/changed_index (0.03s)
+
+# 69bd7ef / mixed / go test -count=1 -v -overlay (selected)
+        --- PASS: TestHistoricalSchemaLineEndings/v7-lf/import (0.11s)
+        --- PASS: TestHistoricalSchemaLineEndings/v7-lf/create (0.12s)
+        --- PASS: TestHistoricalSchemaLineEndings/v7-lf/rollback (0.22s)
+        --- PASS: TestHistoricalSchemaLineEndings/v7-crlf/import (0.09s)
+        --- PASS: TestHistoricalSchemaLineEndings/v7-crlf/create (0.12s)
+        --- PASS: TestHistoricalSchemaLineEndings/v7-crlf/rollback (0.25s)
+        --- PASS: TestHistoricalSchemaLineEndings/v8-lf/import (0.12s)
+        --- PASS: TestHistoricalSchemaLineEndings/v8-lf/create (0.14s)
+        --- PASS: TestHistoricalSchemaLineEndings/v8-lf/rollback (0.31s)
+        --- PASS: TestHistoricalSchemaLineEndings/v8-crlf/import (0.12s)
+        --- PASS: TestHistoricalSchemaLineEndings/v8-crlf/create (0.16s)
+        --- PASS: TestHistoricalSchemaLineEndings/v8-crlf/rollback (0.39s)
+    --- PASS: TestRejectInvalidArchivesBeforeInstallation/changed_index (0.03s)
+    --- PASS: TestRejectInvalidArchivesBeforeInstallation/future_schema (0.02s)
+    --- PASS: TestRejectInvalidArchivesBeforeInstallation/extra_trigger (0.03s)
+    --- PASS: TestRejectInvalidArchivesBeforeInstallation/changed_check (0.03s)
+
+# 69bd7ef / additional cross-process switches, first open after commit
+lf crlf v8 works LF/CRLF (15, 0)
+lf mixed v7 works LF/CRLF (9, 6)
+lf lf v7 works LF/CRLF (9, 6)
+PASS crlf v7 upgraded by lf then switched builds; hashes and rows unchanged
+crlf lf v8 works LF/CRLF (0, 15)
+crlf mixed v7 works LF/CRLF (6, 9)
+crlf crlf v7 works LF/CRLF (6, 9)
+PASS lf v7 upgraded by crlf then switched builds; hashes and rows unchanged
+
+# Negative control / exact SQL
+        --- FAIL: TestHistoricalSchemaLineEndings/v7-crlf/import (0.04s)
+            schema_eol_test.go:31: 备份数据库的表、索引或约束与 Shionari 不一致。
+        --- FAIL: TestHistoricalSchemaLineEndings/v7-crlf/create (0.05s)
+            schema_eol_test.go:50: backup = {Path: Warning:}, 备份数据库的表、索引或约束与 Shionari 不一致。
+        --- FAIL: TestHistoricalSchemaLineEndings/v7-crlf/rollback (0.10s)
+            schema_eol_test.go:58: restore = {RollbackPath: Warning:}, 备份数据库的表、索引或约束与 Shionari 不一致。
+            schema_eol_test.go:31: 备份数据库的表、索引或约束与 Shionari 不一致。
+            schema_eol_test.go:50: backup = {Path: Warning:}, 备份数据库的表、索引或约束与 Shionari 不一致。
+            schema_eol_test.go:58: restore = {RollbackPath: Warning:}, 备份数据库的表、索引或约束与 Shionari 不一致。
+
+# Negative control / replace every CRLF in SQL
+    --- FAIL: TestSchemaSQLLineEndings/literal (0.00s)
+        schema_test.go:27: expected equality false for "DEFAULT 'a''b\nc'" and "DEFAULT 'a''b\r\nc'" in both directions
+    --- FAIL: TestSchemaSQLLineEndings/double_quote (0.00s)
+    --- FAIL: TestSchemaSQLLineEndings/backtick (0.00s)
+    --- FAIL: TestSchemaSQLLineEndings/bracket (0.00s)
+    --- FAIL: TestSchemaSQLLineEndings/quoted_comment (0.00s)
+    --- FAIL: TestSchemaSQLLineEndings/after_comment (0.00s)
+        schema_test.go:27: expected equality false for "/* ' */ DEFAULT 'a\nb'" and "/* ' */ DEFAULT 'a\r\nb'" in both directions
+ok  	github.com/yumestk/shionari/internal/backup	3.993s
+
+# Negative control / ignore SQL
+    --- FAIL: TestRejectInvalidArchivesBeforeInstallation/changed_check (0.03s)
+        store_test.go:493: invalid ZIP accepted
+    --- FAIL: TestRejectInvalidArchivesBeforeInstallation/changed_index (0.03s)
+        store_test.go:493: invalid ZIP accepted
+
+# Negative control / wrong embedded digest
+    schema_test.go:15: embedded migrations f327c1776696fe4682f8636a3ff25ba4c68e8cd7ac8f217d17ebf2b1e0e14809, expected wrong
+
+# Negative control / GOFLAGS skip rollback (expected nonzero)
+lf f327c1776696fe4682f8636a3ff25ba4c68e8cd7ac8f217d17ebf2b1e0e14809 FAIL TestHistoricalSchemaLineEndings/v7-lf/rollback TestHistoricalSchemaLineEndings/v7-crlf/rollback TestHistoricalSchemaLineEndings/v8-lf/rollback TestHistoricalSchemaLineEndings/v8-crlf/rollback
+crlf 05a28fb7a1c53ea5b134f2ee29dbc14359bef3180ac18bb57524560e1270409e FAIL TestHistoricalSchemaLineEndings/v7-lf/rollback TestHistoricalSchemaLineEndings/v7-crlf/rollback TestHistoricalSchemaLineEndings/v8-lf/rollback TestHistoricalSchemaLineEndings/v8-crlf/rollback
+mixed da5168ae4922597c25f18d4af31e6385497a5faac4e6e3a1eb9461ffc0715b32 FAIL TestHistoricalSchemaLineEndings/v7-lf/rollback TestHistoricalSchemaLineEndings/v7-crlf/rollback TestHistoricalSchemaLineEndings/v8-lf/rollback TestHistoricalSchemaLineEndings/v8-crlf/rollback
+
+# 4b12ff5 / macOS clean git archive / scripts/verify.sh --release / exit 0 (selected)
+ℹ tests 22
+ℹ pass 22
+ℹ fail 0
+ℹ skipped 0
+  9 passed (6.8s)
+ok  	github.com/yumestk/shionari	2.401s
+ok  	github.com/yumestk/shionari/internal/backup	5.050s
+ok  	github.com/yumestk/shionari/internal/exe	1.052s
+ok  	github.com/yumestk/shionari/internal/launch	3.265s
+ok  	github.com/yumestk/shionari/internal/library	4.510s
+ok  	github.com/yumestk/shionari/internal/storage	3.529s
+ok  	github.com/yumestk/shionari/internal/vndb	1.865s
+lf f327c1776696fe4682f8636a3ff25ba4c68e8cd7ac8f217d17ebf2b1e0e14809 PASS
+crlf 05a28fb7a1c53ea5b134f2ee29dbc14359bef3180ac18bb57524560e1270409e PASS
+mixed da5168ae4922597c25f18d4af31e6385497a5faac4e6e3a1eb9461ffc0715b32 PASS
+ok  	github.com/yumestk/shionari	1.975s
+ok  	github.com/yumestk/shionari/internal/backup	24.761s
+ok  	github.com/yumestk/shionari/internal/exe	2.295s
+ok  	github.com/yumestk/shionari/internal/launch	4.918s
+ok  	github.com/yumestk/shionari/internal/library	7.143s
+ok  	github.com/yumestk/shionari/internal/storage	5.264s
+ok  	github.com/yumestk/shionari/internal/vndb	5.926s
+PASS import and profile refresh
+PASS restart and readback
+Windows amd64 build passed. Windows runtime remains unverified.

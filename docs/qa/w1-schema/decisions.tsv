@@ -1,0 +1,11 @@
+ts	phase	decision	why	evidence	result
+2026-12-17T15:42:45Z	baseline	核对 Windows 原始报告并在开发基线复跑脚本	区分平台与检出差异	4de09eb, c78eceb	LF 成功，CRLF 拒绝 v7，强退未到提交点
+2026-12-17T15:42:45Z	compare	逐对象对照真实历史目录与两类迁移	检查同一表包含两种换行及全局替换的误判	docs/qa/w1-schema/README.md	混合行尾落在 works 内，字面量和列名全局替换会误判
+2026-12-17T15:42:45Z	fixture	用历史生产版本创建四份 ZIP	分离数据库来源和当前构建的迁移行尾	db65bc4, a9d42af, internal/backup/testdata	逐表及图片比对通过
+2026-12-17T15:42:45Z	regression	分开验证导入、创建和回退	避免首个失败遮蔽其余链路	internal/backup/schema_eol_test.go	旧实现拒绝相反行尾，混合构建拒绝四份归档
+2026-12-17T15:45:34Z	fix	只比较可信定义允许的行尾位置	全局替换会把字面量或列名误判为相同	internal/storage/schema.go, internal/storage/schema_test.go	三种构建通过，引号内差异、裸 CR 和普通空白仍拒绝
+2026-12-17T15:45:34Z	controls	依次替换为精确比较、全局换行替换和跳过 SQL 比较	确认故障能被不同层的断言捕获	docs/qa/w1-schema/checks.log	依次被历史库、引号和同名约束或索引反例检出
+2026-12-17T15:46:41Z	matrix	在发布入口加入 LF、CRLF 和交替迁移构建	验证 Go 实际嵌入的 SQL 与目标摘要一致，避免三次运行相同输入	scripts/verify-schema.mjs	三组通过，故意提交错误摘要会失败
+2026-12-17T15:49:52Z	restart	切换构建进程完成恢复后首启和回退	直接检查混合历史在待确认阶段的兼容性	docs/qa/w1-schema/checks.log	临时探针修正 macOS 临时目录别名后，两个方向的行、图片、旧库和 ZIP 均核对通过
+2026-12-17T15:49:52Z	audit	逐项检查关键子测试是否执行	独立验证者证明外部 GOFLAGS 可滤掉回退用例但保留父测试	scripts/verify-schema.mjs	过滤回退时三组均失败，正常环境三组均通过
+2026-12-17T15:54:54Z	final	从 4b12ff5 干净归档执行完整发布验证，并复跑 Windows 原脚本	固定源码与验收入口，区分宿主实测和 Windows 交叉编译	docs/qa/w1-schema/checks.log	开发端通过，Windows 实机复验待办，NO-GO 不变

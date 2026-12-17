@@ -1,6 +1,14 @@
 # macOS 主开发端交接
 
-## 当前交接 · v0.1 自动验证与合并复审
+## 当前交接 · W1 历史数据库与备份
+
+待 Windows 实机复验的源码和验证脚本固定为 `codex/w1-schema-compat` 的 `4b12ff5a671d42390d723f41f5051dfa3f8fa959`。基线为 `codex/verification-harness-01` 的 `c78eceb`。Windows 报告 `4de09eb` 的发布判断仍为 **NO-GO**。本次只处理 W1，未改动 W2、W3、计时、迁移或归档格式。
+
+- 按 [W1 复验步骤](qa/w1-schema/README.md#windows-复验) 在独立工作树运行 `node scripts/verify-schema.mjs` 和备份、存储包测试。三组迁移都须通过，原版 v7 提交后强退用例不得跳过。
+- 复测 Windows 历史库创建备份、跨构建预检、确认替换、重启与回退。核对原件摘要、作品、图片、评分和游玩记录。检查同名约束或索引被改的归档在安装前被拒绝。请在 Windows 端记录实际 SHA、环境、结果和遗留项。
+- [根因与实验](qa/w1-schema/README.md) · [开发端输出](qa/w1-schema/checks.log) · [日常验证](verification.md)
+
+## 上一轮 · v0.1 自动验证与合并复审
 
 分支 `codex/verification-harness-01` 基于 `a86af2b`。待验源码及测试为 `e246423d64724fcbff26ad5973257055ff64d1bb`。建议合入远端 main，发布继续等待 Windows 实机验收。应用版本、Schema v8 和 ZIP v1 均未改动。
 
