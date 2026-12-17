@@ -18,12 +18,14 @@ var ErrPlayChanged = errors.New("play session changed")
 type PlayOwner struct {
 	ID    string
 	Token string
+	Epoch int64
 	ProcessIdentity
 }
 
 type PlayCheckpoint struct {
 	PlayOwner
 	Revision, Sequence, Start, Credited, Confirmed int64
+	UptimeMS                                       int64
 }
 
 type PlaySettlement struct {
@@ -72,7 +74,7 @@ func (l *Library) commitPlayChange(tx *sql.Tx, settled bool) error {
 // SyncPlay claims only a still-running reservation. When identity cannot be
 // verified as dead, an existing owner retains its write rights.
 func (l *Library) SyncPlay(ctx context.Context, run Launch, candidate PlayOwner, observe func() (int64, bool), dead func(ProcessIdentity) bool) (bool, error) {
-	if observe != nil && candidate.Token != run.Token {
+	if observe != nil && (candidate.Token != run.Token || candidate.Epoch != run.Epoch || run.Stopped || strictTiming && run.Target.PID == 0) {
 		return false, nil
 	}
 	tx, err := l.db.BeginTx(ctx, nil)
@@ -88,7 +90,7 @@ func (l *Library) SyncPlay(ctx context.Context, run Launch, candidate PlayOwner,
 		return false, err
 	}
 	var owner PlayOwner
-	owner.Token = run.Token
+	owner.Token, owner.Epoch = run.Token, run.Epoch
 	err = tx.QueryRowContext(ctx, `SELECT id, owner_pid, owner_created FROM `+tablePrefix+`play_sessions
 		WHERE work_id=? AND launch_token=? AND closed_at_utc_ms IS NULL`, run.WorkID, run.Token).
 		Scan(&owner.ID, &owner.PID, &owner.Created)
@@ -153,6 +155,19 @@ func savePlay(ctx context.Context, tx *sql.Tx, point PlayCheckpoint) (bool, erro
 	n, err := result.RowsAffected()
 	if err != nil || n == 0 {
 		return false, err
+	}
+	if strictTiming {
+		result, err = tx.ExecContext(ctx, `UPDATE v9_launches SET floor_ms=? WHERE token=? AND epoch=? AND stopped=0 AND target_pid>0 AND floor_ms<?`, point.UptimeMS, point.Token, point.Epoch, point.UptimeMS)
+		if err != nil {
+			return false, err
+		}
+		updated, err := result.RowsAffected()
+		if err != nil {
+			return false, err
+		}
+		if updated != 1 {
+			return false, ErrPlayChanged
+		}
 	}
 	result, err = tx.ExecContext(ctx, `INSERT INTO `+tablePrefix+`play_spans (session_id,sequence,start_utc_ms,credited_ms) VALUES(?,?,?,?)
 		ON CONFLICT(session_id,sequence) DO UPDATE SET credited_ms=excluded.credited_ms

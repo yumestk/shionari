@@ -19,11 +19,14 @@ type ProcessIdentity struct {
 }
 
 type Launch struct {
-	WorkID string
-	Token  string
-	Phase  string
-	Owner  ProcessIdentity
-	Root   ProcessIdentity
+	WorkID         string
+	Token          string
+	Phase          string
+	Owner          ProcessIdentity
+	Root           ProcessIdentity
+	Stopped        bool
+	Epoch, FloorMS int64
+	Target         PlayBinding
 }
 
 type LaunchWork struct {
@@ -156,11 +159,21 @@ func (l *Library) Launches(ctx context.Context) ([]Launch, error) {
 // ErrLaunchChanged also covers a reservation already released by another observer.
 var ErrLaunchChanged = errors.New("launch reservation changed")
 
-const launchColumns = "CAST(work_id AS TEXT), token, phase, owner_pid, owner_created, root_pid, root_created"
+var launchColumns = func() string {
+	const columns = "CAST(work_id AS TEXT), token, phase, owner_pid, owner_created, root_pid, root_created"
+	if strictTiming {
+		return columns + ", stopped, epoch, floor_ms, target_pid, target_created, target_image, target_scope"
+	}
+	return columns
+}()
 
 func scanLaunch(row interface{ Scan(...any) error }) (Launch, error) {
 	var run Launch
-	err := row.Scan(&run.WorkID, &run.Token, &run.Phase, &run.Owner.PID, &run.Owner.Created, &run.Root.PID, &run.Root.Created)
+	fields := []any{&run.WorkID, &run.Token, &run.Phase, &run.Owner.PID, &run.Owner.Created, &run.Root.PID, &run.Root.Created}
+	if strictTiming {
+		fields = append(fields, &run.Stopped, &run.Epoch, &run.FloorMS, &run.Target.PID, &run.Target.Created, &run.Target.Image, &run.Target.Scope)
+	}
+	err := row.Scan(fields...)
 	return run, err
 }
 
@@ -209,6 +222,16 @@ func (l *Library) CheckAndReleaseLaunch(ctx context.Context, workID string, chec
 }
 
 func endAndDeleteLaunch(ctx context.Context, tx *sql.Tx, run Launch, end PlaySettlement) (bool, error) {
+	if strictTiming {
+		var epoch int64
+		err := tx.QueryRowContext(ctx, "SELECT epoch FROM v9_launches WHERE token=?", run.Token).Scan(&epoch)
+		if errors.Is(err, sql.ErrNoRows) || err == nil && epoch != run.Epoch {
+			return false, ErrLaunchChanged
+		}
+		if err != nil {
+			return false, err
+		}
+	}
 	settled, err := finishPlay(ctx, tx, run.Token, end)
 	if err != nil {
 		return false, err

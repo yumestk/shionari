@@ -1,8 +1,6 @@
 package library
 
 import (
-	"github.com/yumestk/shionari/internal/storage"
-
 	"context"
 	"database/sql"
 	"encoding/json"
@@ -12,6 +10,8 @@ import (
 	"strings"
 	"time"
 	"unicode/utf8"
+
+	"github.com/yumestk/shionari/internal/storage"
 )
 
 const tablePrefix = storage.TablePrefix
