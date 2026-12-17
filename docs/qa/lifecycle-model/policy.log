@@ -1,0 +1,15 @@
+test_authority_and_preference (test_model.Policy.test_authority_and_preference) ... ok
+test_clock_edges (test_model.Policy.test_clock_edges) ... ok
+test_close_does_not_grant_quit (test_model.Policy.test_close_does_not_grant_quit) ... ok
+test_exhaustive_short_traces (test_model.Policy.test_exhaustive_short_traces) ... ok
+test_missing_is_not_denied_or_zero (test_model.Policy.test_missing_is_not_denied_or_zero) ... ok
+test_relay (test_model.Policy.test_relay) ... ok
+test_release_requires_separate_proof (test_model.Policy.test_release_requires_separate_proof) ... ok
+
+----------------------------------------------------------------------
+Ran 7 tests in 0.033s
+
+OK
+role inversion with identical direct-root input: wrong role would still qualify
+bounded observation streams length=6 checked 15625
+relay ms [whole,root,visible,confirmed A,confirmed B,unknown] [14000, 7000, 4000, 7000, 7000, 0]
