@@ -7,3 +7,7 @@ ts	phase	decision	why	evidence	result
 2026-12-17T16:27:18Z	policy	拒绝把镜像匹配当成角色证明	同一程序、路径和配置可在运行时改变角色，自动规则会接受错选	policy.log	NOT VERIFIED
 2026-12-17T16:29:16Z	sqlite	把零成员收尾优先留给当前写者，在锁外等候后重查	合作写者保存 7000 ms，无响应时仅保留 5000 ms，1500 ms 为实验值	ledger.log	VERIFIED
 2026-12-17T16:29:16Z	sqlite	每次恢复新开会话，缺名时留占位	两次模拟崩溃留下 0、5000、5000 ms，未从离线间隙补记	ledger.log	VERIFIED
+2026-12-17T16:30:37Z	harness	把排列测试的元组转为字符串再求首个控制事件	初版断言自身抛出异常，修正后 24 种顺序通过，独立退出场景仍失败	quit-red.log	VERIFIED
+2026-12-17T16:30:37Z	fault	否决按 token 无条件提交本地尾段	另一实例已换目标，旧写者的失效会话令退出事务回滚	quit-red.log	NOT VERIFIED
+2026-12-17T16:31:13Z	fault	退出只提交仍属于本实例且 SID 匹配的尾段	换目标后顺利停止两方写入，回滚和丢应答均未重放	faults.log	VERIFIED
+2026-12-17T16:31:13Z	fault	要求隔离已经打开数据库的旧写者	直接模拟旧 SQL，停计后仍能插入会话，单靠应用逻辑不成立	faults.log	NOT VERIFIED

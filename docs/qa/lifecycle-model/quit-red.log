@@ -1,0 +1,27 @@
+test_atomic_release_rollback (test_faults.Faults.test_atomic_release_rollback) ... ok
+test_duplicate_and_stale_checkpoint (test_faults.Faults.test_duplicate_and_stale_checkpoint) ... ok
+test_failed_checkpoint_and_repeated_cas (test_faults.Faults.test_failed_checkpoint_and_repeated_cas) ... ok
+test_failed_stop_leaves_window_and_permissions (test_faults.Faults.test_failed_stop_leaves_window_and_permissions) ... ok
+test_identical_images_different_works_and_legacy_bypass (test_faults.Faults.test_identical_images_different_works_and_legacy_bypass) ... ok
+test_rebind_cannot_block_quit (test_faults.Faults.test_rebind_cannot_block_quit) ... FAIL
+test_relaunch_aba (test_faults.Faults.test_relaunch_aba) ... ok
+test_stop_switch_order (test_faults.Faults.test_stop_switch_order) ... ok
+test_unacknowledged_commit (test_faults.Faults.test_unacknowledged_commit) ... ok
+
+======================================================================
+FAIL: test_rebind_cannot_block_quit (test_faults.Faults.test_rebind_cannot_block_quit)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "spikes/lifecycle-model/test_faults.py", line 36, in test_rebind_cannot_block_quit
+    self.assertTrue(self.w.stop_all())
+    ~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^
+AssertionError: False is not true
+
+----------------------------------------------------------------------
+Ran 9 tests in 0.094s
+
+FAILED (failures=1)
+delete aborted after tail update, then retry [(0, 5000, 'interrupted', 5000)]
+negative control: unguarded v8-style INSERT succeeded after global stop
+24 transaction orders, final absolute credits and frequencies {5000: 18, 10000: 6}
+committed but acknowledgement lost [(0, 5000, 'interrupted', 5000), (6000, 11000, 'job_empty', 5000)]

@@ -143,7 +143,10 @@ class Manager:
 
     def finish(self, token, reason, *, flush=False):
         timer = self.pending.pop(token, None)
-        if flush and timer:
+        if flush and timer and self.db.execute(
+                """SELECT 1 FROM play_sessions WHERE launch_token=? AND id=? AND owner_pid=?
+                   AND owner_created=? AND closed_at_utc_ms IS NULL""",
+                (token,timer.sid,*self.identity)).fetchone():
             self.save(token, timer)
         self.db.execute("""UPDATE play_sessions SET closed_at_utc_ms=last_confirmed_at_utc_ms,
                         end_reason=? WHERE launch_token=? AND closed_at_utc_ms IS NULL""", (reason,token))
