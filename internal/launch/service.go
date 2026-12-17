@@ -65,13 +65,14 @@ type Service struct {
 	done   chan struct{}
 
 	// Close waits for already accepted launches. They do not inherit IPC cancellation.
-	life    sync.RWMutex
-	closing bool
-	mu      sync.Mutex
-	jobs    map[string]job
-	view    map[string]observation
-	clock   playClock
-	timers  map[string]*playTimer
+	life        sync.RWMutex
+	closing     bool
+	mu          sync.Mutex
+	jobs        map[string]job
+	view        map[string]observation
+	clock       playClock
+	latestClock playSample
+	timers      map[string]*playTimer
 }
 
 type observation struct {

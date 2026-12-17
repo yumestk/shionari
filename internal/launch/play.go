@@ -21,7 +21,7 @@ const (
 type playSample struct {
 	utc           int64
 	uptime, awake time.Duration
-	valid         bool
+	valid, stale  bool
 }
 
 type playClock func() playSample
@@ -30,6 +30,7 @@ type playTimer struct {
 	owner           library.PlayOwner
 	claimed, broken bool
 	last            playSample
+	sessionStart    int64
 	start, sequence int64
 	revision        int64
 	elapsed, saved  time.Duration
@@ -53,7 +54,7 @@ func uninterruptedPlay(previous, current playSample) bool {
 	elapsed := current.uptime - previous.uptime
 	awake := current.awake - previous.awake
 	wall := time.Duration(current.utc-previous.utc) * time.Millisecond
-	return elapsed >= 0 && elapsed <= playMaximumGap && awake >= 0 &&
+	return elapsed > 0 && elapsed <= playMaximumGap && awake > 0 &&
 		within(elapsed-awake, playSleepTolerance) && wall >= 0 && within(wall-elapsed, playWallTolerance)
 }
 
@@ -85,6 +86,9 @@ func (s *Service) savePlay(ctx context.Context, timer *playTimer) error {
 
 // advancePlay is called only after a fresh positive Job observation.
 func (s *Service) advancePlay(ctx context.Context, timer *playTimer, now playSample) error {
+	if now.uptime <= timer.last.uptime || now.awake <= timer.last.awake {
+		return nil
+	}
 	if !uninterruptedPlay(timer.last, now) {
 		if err := s.savePlay(ctx, timer); err != nil {
 			return err
@@ -105,8 +109,11 @@ func (s *Service) observePlay(ctx context.Context, run library.Launch, active bo
 	if s.clock == nil {
 		return nil
 	}
+	if active && now.stale {
+		return nil
+	}
 	timer := s.timers[run.Token]
-	if timer != nil && (timer.broken || !active || !now.valid) {
+	if timer != nil && (timer.broken || !active || !now.valid || now.utc < timer.sessionStart) {
 		var point *library.PlayCheckpoint
 		if !timer.broken {
 			point = timer.checkpoint()
@@ -145,6 +152,7 @@ func (s *Service) observePlay(ctx context.Context, run library.Launch, active bo
 		}, s.ownerGone)
 		if err == nil && ok {
 			timer.claimed = true
+			timer.sessionStart = fresh.utc
 			timer.beginSpan(fresh)
 		}
 		return err
@@ -154,16 +162,20 @@ func (s *Service) observePlay(ctx context.Context, run library.Launch, active bo
 
 func (s *Service) ownerGone(owner library.ProcessIdentity) bool { return s.os.liveness(owner) == gone }
 
+func (timer *playTimer) canEndAt(now playSample) bool {
+	return timer.claimed && !timer.broken && now.valid && now.utc >= timer.last.utc
+}
+
 func (s *Service) playEnd(token, reason string, now playSample) library.PlaySettlement {
 	end := library.PlaySettlement{Reason: reason}
 	if reason == library.PlayJobEmpty {
 		if s.os != nil {
 			end.OwnerGone = s.ownerGone
 		}
-		if now.valid {
-			end.At = &now.utc
-		}
 		if timer := s.timers[token]; timer != nil {
+			if timer.canEndAt(now) {
+				end.At = &now.utc
+			}
 			end.Point = timer.checkpoint()
 		}
 	}
@@ -171,10 +183,18 @@ func (s *Service) playEnd(token, reason string, now playSample) library.PlaySett
 }
 
 func (s *Service) samplePlay() playSample {
-	if s.clock != nil {
-		return s.clock()
+	if s.clock == nil {
+		return playSample{}
 	}
-	return playSample{}
+	now := s.clock()
+	if !now.valid {
+		return playSample{}
+	}
+	if now.uptime < s.latestClock.uptime || now.awake < s.latestClock.awake {
+		return playSample{stale: true}
+	}
+	s.latestClock = now
+	return now
 }
 
 // Flush only this instance's sessions before releasing its Job handles.
@@ -202,7 +222,7 @@ func (s *Service) closePlay(ctx context.Context) error {
 		}
 		reason := library.PlayInterrupted
 		var at *int64
-		if observed.state == Running && now.valid && !timer.broken {
+		if observed.state == Running && timer.canEndAt(now) {
 			reason, at = library.PlayManagerClosed, &now.utc
 			result = errors.Join(result, s.advancePlay(ctx, timer, now))
 			if timer.broken {
