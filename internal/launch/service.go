@@ -46,6 +46,7 @@ const (
 
 type job interface {
 	active(library.ProcessIdentity) (uint32, error)
+	member(library.ProcessIdentity) (bool, error)
 	close()
 }
 
@@ -65,14 +66,15 @@ type Service struct {
 	done   chan struct{}
 
 	// Close waits for already accepted launches. They do not inherit IPC cancellation.
-	life        sync.RWMutex
-	closing     bool
-	mu          sync.Mutex
-	jobs        map[string]job
-	view        map[string]observation
-	clock       playClock
-	latestClock playSample
-	timers      map[string]*playTimer
+	life            sync.RWMutex
+	closing         bool
+	mu              sync.Mutex
+	jobs            map[string]job
+	view            map[string]observation
+	clock           playClock
+	latestClock     playSample
+	confirmedTarget func(library.Launch) playTarget
+	timers          map[string]*playTimer
 }
 
 type observation struct {
@@ -274,12 +276,12 @@ func (s *Service) refresh(ctx context.Context) (map[string]observation, error) {
 }
 
 func (s *Service) observe(ctx context.Context, run library.Launch) observation {
-	result := s.checkLaunch(run)
+	result, target := s.checkPlay(run)
 	now := s.samplePlay()
 	result.playClockUnavailable = result.state == Running && s.clock != nil && !now.valid
 	if result.state != Idle {
 		if run.Phase == "running" || s.timers[run.Token] != nil {
-			logPlayError(s.observePlay(ctx, run, result.state == Running, now))
+			logPlayError(s.observePlay(ctx, run, target, now))
 		}
 		return result
 	}

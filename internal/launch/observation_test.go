@@ -125,7 +125,9 @@ func TestRollbackPastCheckpoint(t *testing.T) {
 	clock.advance(t, 1, s)
 	s.Close()
 	h := playHistory(t, lib, w.ID)
-	if len(h.History) != 2 || h.SettledMs != 7000 || h.History[1].ConfirmedAtUtcMs != last || h.History[1].CreditedMs != 6000 || h.History[0].StartedAtUtcMs != last-3000 || h.History[0].CreditedMs != 1000 {
+	if len(h.History) != 2 || h.SettledMs != 7000 ||
+		h.History[1].ConfirmedAtUtcMs != last || h.History[1].CreditedMs != 6000 ||
+		h.History[0].StartedAtUtcMs != last-3000 || h.History[0].CreditedMs != 1000 {
 		t.Fatalf("rollback crossed a checkpoint: %+v", h)
 	}
 }

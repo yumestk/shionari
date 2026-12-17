@@ -116,22 +116,30 @@ func (windowsPlatform) liveness(identity library.ProcessIdentity) identityState 
 	return state
 }
 
+func (j windowsJob) member(want library.ProcessIdentity) (bool, error) {
+	handle, state := openIdentity(want)
+	switch state {
+	case gone:
+		return false, nil
+	case unknown:
+		return false, errors.New("cannot verify process identity")
+	}
+	defer windows.CloseHandle(handle)
+	var member int32
+	ok, _, code := isInJob.Call(uintptr(handle), uintptr(j), uintptr(unsafe.Pointer(&member)))
+	if ok == 0 {
+		return false, code
+	}
+	if member == 0 {
+		return false, errors.New("process is not in the recorded Job")
+	}
+	return true, nil
+}
+
 func (j windowsJob) active(root library.ProcessIdentity) (uint32, error) {
 	if root.PID != 0 {
-		handle, state := openIdentity(root)
-		switch state {
-		case unknown:
-			return 0, errors.New("cannot verify initial process identity")
-		case alive:
-			var member int32
-			ok, _, code := isInJob.Call(uintptr(handle), uintptr(j), uintptr(unsafe.Pointer(&member)))
-			windows.CloseHandle(handle)
-			if ok == 0 {
-				return 0, code
-			}
-			if member == 0 {
-				return 0, errors.New("initial process is not in the recorded Job")
-			}
+		if _, err := j.member(root); err != nil {
+			return 0, err
 		}
 	}
 	var info jobAccounting

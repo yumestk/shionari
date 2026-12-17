@@ -30,16 +30,16 @@ func recoveryKey(run library.Launch) string {
 
 // checkLaunch performs read-only OS observations. The caller holds s.mu.
 // It can retain a query HANDLE for subsequent observation of the same Job.
-func (s *Service) checkLaunch(run library.Launch) observation {
+func (s *Service) checkLaunch(run library.Launch) (observation, job) {
 	if s.os == nil {
-		return interrupted("请在 Windows 上重新检查启动占位。")
+		return interrupted("请在 Windows 上重新检查启动占位。"), nil
 	}
 	if run.Phase == "starting" || run.Phase == "assigned" {
 		switch s.os.liveness(run.Owner) {
 		case alive:
-			return observation{state: Starting}
+			return observation{state: Starting}, nil
 		case unknown:
-			return interrupted("无法确认原启动者已经退出。请先关闭原 Shionari 实例，再重新检查。")
+			return interrupted("无法确认原启动者已经退出。请先关闭原 Shionari 实例，再重新检查。"), nil
 		}
 	}
 	current := s.jobs[run.Token]
@@ -50,7 +50,7 @@ func (s *Service) checkLaunch(run library.Launch) observation {
 		case errors.Is(err, errJobMissing):
 			missing = true
 		case err != nil:
-			return interrupted("无法可靠打开原 Job。请用原 Windows 账号重新检查。")
+			return interrupted("无法可靠打开原 Job。请用原 Windows 账号重新检查。"), nil
 		default:
 			current = opened
 			s.jobs[run.Token] = opened
@@ -59,30 +59,30 @@ func (s *Service) checkLaunch(run library.Launch) observation {
 	if current != nil {
 		active, err := current.active(run.Root)
 		if err != nil {
-			return interrupted("无法可靠查询原 Job 或核对初始进程身份。请重新检查。")
+			return interrupted("无法可靠查询原 Job 或核对初始进程身份。请重新检查。"), nil
 		}
 		if active > 0 {
 			if run.Phase == "running" {
-				return observation{state: Running}
+				return observation{state: Running}, current
 			}
-			return interrupted("原 Job 仍有活动成员，初始进程可能还在挂起。请先退出游戏及启动器，必要时重启 Windows。")
+			return interrupted("原 Job 仍有活动成员，初始进程可能还在挂起。请先退出游戏及启动器，必要时重启 Windows。"), nil
 		}
 	}
 	if run.Root.PID == 0 {
 		return observation{state: Interrupted, recoveryKey: recoveryKey(run), restart: true,
-			detail: "初始进程身份未写入，可能有 Job 外的挂起进程。请先重启 Windows，再确认游戏与启动器已退出。"}
+			detail: "初始进程身份未写入，可能有 Job 外的挂起进程。请先重启 Windows，再确认游戏与启动器已退出。"}, nil
 	}
 	switch s.os.liveness(run.Root) {
 	case alive:
-		return interrupted("已知初始进程仍存活，暂时不能解除占位。请先退出游戏与启动器，必要时重启 Windows。")
+		return interrupted("已知初始进程仍存活，暂时不能解除占位。请先退出游戏与启动器，必要时重启 Windows。"), nil
 	case unknown:
-		return interrupted("无法确认已知初始进程的身份或是否已经退出。请在原 Windows 账号下重新检查。")
+		return interrupted("无法确认已知初始进程的身份或是否已经退出。请在原 Windows 账号下重新检查。"), nil
 	}
 	if !missing {
-		return observation{state: Idle}
+		return observation{state: Idle}, nil
 	}
 	return observation{state: Interrupted, recoveryKey: recoveryKey(run),
-		detail: "原 Job 已不可按名称打开。初始进程已不在，但仍可能有未被跟踪的后代。确认游戏及启动器已退出后，可人工解除占位。"}
+		detail: "原 Job 已不可按名称打开。初始进程已不在，但仍可能有未被跟踪的后代。确认游戏及启动器已退出后，可人工解除占位。"}, nil
 }
 
 // Recover releases a reservation only after a fresh guarded check. It never launches
@@ -107,7 +107,7 @@ func (s *Service) Recover(ctx context.Context, workID, expected string, confirme
 		if expected == "" || expected != recoveryKey(run) {
 			return library.PlaySettlement{}, library.ErrLaunchChanged
 		}
-		result := s.checkLaunch(run)
+		result, _ := s.checkLaunch(run)
 		token = run.Token
 		if result.state == Idle {
 			reason = ReleaseJobEmpty

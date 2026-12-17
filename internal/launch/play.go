@@ -28,6 +28,7 @@ type playClock func() playSample
 
 type playTimer struct {
 	owner           library.PlayOwner
+	target          playTarget
 	claimed, broken bool
 	last            playSample
 	start, sequence int64
@@ -83,7 +84,6 @@ func (s *Service) savePlay(ctx context.Context, timer *playTimer) error {
 	return nil
 }
 
-// advancePlay is called only after a fresh positive Job observation.
 func (s *Service) advancePlay(ctx context.Context, timer *playTimer, now playSample) error {
 	if now.uptime <= timer.last.uptime || now.awake <= timer.last.awake {
 		return nil
@@ -104,27 +104,23 @@ func (s *Service) advancePlay(ctx context.Context, timer *playTimer, now playSam
 }
 
 // observePlay runs under the same lock as Job observation, without a new poller.
-func (s *Service) observePlay(ctx context.Context, run library.Launch, active bool, now playSample) error {
+func (s *Service) observePlay(ctx context.Context, run library.Launch, target playTarget, now playSample) error {
 	if s.clock == nil {
 		return nil
 	}
-	if active && now.stale {
+	timer := s.timers[run.Token]
+	if now.stale && timer != nil && timer.target == target {
 		return nil
 	}
-	timer := s.timers[run.Token]
-	if timer != nil && (timer.broken || !active || !now.valid || now.utc < timer.last.utc) {
-		var point *library.PlayCheckpoint
-		if !timer.broken {
-			point = timer.checkpoint()
-		}
-		if err := s.lib.CloseOwnedPlay(ctx, timer.owner, library.PlayInterrupted, nil, point); err != nil {
+	if timer != nil && (timer.broken || timer.target != target || !now.valid || now.utc < timer.last.utc) {
+		if err := s.lib.CloseOwnedPlay(ctx, timer.owner, library.PlayInterrupted, nil, timer.checkpoint()); err != nil {
 			timer.broken = true
 			return err
 		}
 		delete(s.timers, run.Token)
 		timer = nil
 	}
-	if !active || !now.valid {
+	if target.token == "" || !now.valid {
 		_, err := s.lib.SyncPlay(ctx, run, library.PlayOwner{}, nil, s.ownerGone)
 		return err
 	}
@@ -135,7 +131,10 @@ func (s *Service) observePlay(ctx context.Context, run library.Launch, active bo
 		}
 		var id [16]byte
 		rand.Read(id[:])
-		timer = &playTimer{owner: library.PlayOwner{ID: hex.EncodeToString(id[:]), Token: run.Token, ProcessIdentity: owner}}
+		timer = &playTimer{
+			target: target,
+			owner:  library.PlayOwner{ID: hex.EncodeToString(id[:]), Token: run.Token, ProcessIdentity: owner},
+		}
 		s.timers[run.Token] = timer
 	}
 	if !timer.claimed {
@@ -143,7 +142,7 @@ func (s *Service) observePlay(ctx context.Context, run library.Launch, active bo
 		ok, err := s.lib.SyncPlay(ctx, run, timer.owner, func() (int64, bool) {
 			// The old owner's final checkpoint may have happened after our
 			// first observation. Take a new baseline under the write lock.
-			if s.checkLaunch(run).state != Running {
+			if _, current := s.checkPlay(run); current != target {
 				return 0, false
 			}
 			fresh = s.samplePlay()
@@ -209,7 +208,7 @@ func (s *Service) closePlay(ctx context.Context) error {
 			continue
 		}
 		seen[run.Token] = true
-		observed := s.checkLaunch(run)
+		observed, target := s.checkPlay(run)
 		now := s.samplePlay()
 		if observed.state == Idle {
 			err := s.lib.ReleaseObservedLaunch(ctx, run, s.playEnd(run.Token, library.PlayJobEmpty, now))
@@ -220,7 +219,7 @@ func (s *Service) closePlay(ctx context.Context) error {
 		}
 		reason := library.PlayInterrupted
 		var at *int64
-		if observed.state == Running && timer.canEndAt(now) {
+		if timer.target == target && timer.canEndAt(now) {
 			reason, at = library.PlayManagerClosed, &now.utc
 			result = errors.Join(result, s.advancePlay(ctx, timer, now))
 			if timer.broken {

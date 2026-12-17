@@ -136,8 +136,31 @@ func TestNativeTreeAndIsolation(t *testing.T) {
 	waitUntil(t, "root launcher exits", func() bool { return (windowsPlatform{}).liveness(rootA) == gone })
 	waitCount(t, a, rootA, 1)
 	waitCount(t, b, rootB, 1)
+	leafHandle, err := windows.OpenProcess(windows.PROCESS_QUERY_LIMITED_INFORMATION, false, uint32(leafA.PID))
+	if err != nil {
+		t.Fatal(err)
+	}
+	leaf, err := processIdentity(leafHandle, uint32(leafA.PID))
+	windows.CloseHandle(leafHandle)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if member, err := a.member(leaf); !member || err != nil {
+		t.Fatal("launcher exit lost the child", err)
+	}
+	if member, err := b.member(leaf); member || err == nil {
+		t.Fatal("another Job accepted the child", err)
+	}
+	stale := leaf
+	stale.Created++
+	if member, err := a.member(stale); member || err != nil {
+		t.Fatal("same PID, different creation time", err)
+	}
 	release(t, dir, int(rootA.PID))
 	waitCount(t, a, rootA, 0)
+	if member, err := a.member(leaf); member || err != nil {
+		t.Fatal("exited process still eligible", err)
+	}
 	waitCount(t, b, rootB, 1)
 	release(t, dir, int(rootB.PID))
 	waitCount(t, b, rootB, 0)

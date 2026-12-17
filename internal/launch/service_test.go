@@ -45,10 +45,16 @@ func (f fakePlatform) open(token string) (job, error) {
 }
 
 type fakeJob struct {
-	mu     sync.Mutex
-	count  uint32
-	closed int
-	fault  error
+	liveMember library.ProcessIdentity
+	memberErr  error
+	mu         sync.Mutex
+	count      uint32
+	closed     int
+	fault      error
+}
+
+func (j *fakeJob) member(p library.ProcessIdentity) (bool, error) {
+	return j.liveMember == p, j.memberErr
 }
 
 func (j *fakeJob) active(library.ProcessIdentity) (uint32, error) {
