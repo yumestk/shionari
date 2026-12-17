@@ -4,3 +4,4 @@
 /frontend/dist/
 /frontend/node_modules/
 /*_windows_*.syso
+/frontend/test-results/

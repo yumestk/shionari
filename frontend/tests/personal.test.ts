@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import { selectWorks } from "../src/catalog.ts";
+import { work } from "./work.ts";
 import { civilLabel, durationMinutes, latestManual, localDate, ratingTenths } from "../src/personal.ts";
 
 test("optional ratings preserve zero and require at most a tenth", () => {
@@ -23,10 +24,10 @@ test("civil precision and duration input preserve unknown values", () => {
 
 test("rating order keeps zero ahead of unrated and ties stable", () => {
   const works = [
-    { id: "1", personalRating: null, createdAtUtcMs: 5 },
-    { id: "2", personalRating: 0, createdAtUtcMs: 1 },
-    { id: "3", personalRating: 83, createdAtUtcMs: 1 },
-    { id: "4", personalRating: 83, createdAtUtcMs: 2 },
+    { ...work, id: "1", personalRating: null, createdAtUtcMs: 5 },
+    { ...work, id: "2", personalRating: 0, createdAtUtcMs: 1 },
+    { ...work, id: "3", personalRating: 83, createdAtUtcMs: 1 },
+    { ...work, id: "4", personalRating: 83, createdAtUtcMs: 2 },
   ];
   assert.deepEqual(selectWorks(works, "", "all", "rating").map(work => work.id), ["4", "3", "2", "1"]);
 });
@@ -36,10 +37,10 @@ test("recent order honors manual dates and gives same-day automatic time priorit
   assert.equal(localDate(stamp), "2025-08-16");
   assert.equal(latestManual(stamp, "2025-08-16"), null);
   const works = [
-    { id: "1", lastManualDate: "2025-08-16", lastPlayedAtUtcMs: null, createdAtUtcMs: 5 },
-    { id: "2", lastManualDate: null, lastPlayedAtUtcMs: stamp, createdAtUtcMs: 1 },
-    { id: "3", lastManualDate: "2025-08-17", lastPlayedAtUtcMs: null, createdAtUtcMs: 1 },
-    { id: "4", lastManualDate: null, lastPlayedAtUtcMs: null, historicalMs: 3600000, createdAtUtcMs: 9 },
+    { ...work, id: "1", lastManualDate: "2025-08-16", lastPlayedAtUtcMs: null, createdAtUtcMs: 5 },
+    { ...work, id: "2", lastManualDate: null, lastPlayedAtUtcMs: stamp, createdAtUtcMs: 1 },
+    { ...work, id: "3", lastManualDate: "2025-08-17", lastPlayedAtUtcMs: null, createdAtUtcMs: 1 },
+    { ...work, id: "4", lastManualDate: null, lastPlayedAtUtcMs: null, historicalMs: 3600000, createdAtUtcMs: 9 },
   ];
   assert.deepEqual(selectWorks(works, "", "all", "played").map(work => work.id), ["3", "2", "1", "4"]);
 });

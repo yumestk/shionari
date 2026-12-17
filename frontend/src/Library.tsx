@@ -36,7 +36,10 @@ function LaunchControl({ state, title, start, recheck, recover, busy, detailed =
   </div>;
 }
 
-type View = { kind: "grid" | "add" } | { kind: "detail" | "edit" | "associate"; id: string };
+type View =
+  | { kind: "grid" | "add" }
+  | { kind: "detail" | "associate"; id: string }
+  | { kind: "edit"; original: WorkSummary };
 
 export type LibraryRequest = { kind: "add" } | { kind: "detail" | "edit"; id: string };
 
@@ -65,7 +68,10 @@ export function Library({ visible, request, onImportSaved }: {
   const handledRequest = useRef<LibraryRequest | undefined>(undefined);
   const heading = useRef<HTMLHeadingElement>(null);
   const confirmation = useRef<HTMLDialogElement>(null);
-  const selected = "id" in view ? list.find((work) => work.id === view.id) : undefined;
+  const selectedId = view.kind === "edit" ? view.original.id : "id" in view ? view.id : undefined;
+  const current = selectedId === undefined ? undefined : list.find((work) => work.id === selectedId);
+  const removed = selectedId !== undefined && !current;
+  const selected = current ?? (view.kind === "edit" ? view.original : undefined);
   const sortable = sort === "played" ? list.map((work) => {
     const current = launchStates[work.id];
     return current ? { ...work, lastPlayedAtUtcMs: current.lastPlayedAtUtcMs } : work;
@@ -144,8 +150,9 @@ export function Library({ visible, request, onImportSaved }: {
 
   function open(id: string, kind: "detail" | "edit") {
     void run(async () => {
-      put(await Native.GetWork(id));
-      show({ kind, id });
+      const work = await Native.GetWork(id);
+      put(work);
+      show(kind === "edit" ? { kind, original: work } : { kind, id });
     }, "无法读取作品，请重试。");
   }
 
@@ -270,7 +277,7 @@ export function Library({ visible, request, onImportSaved }: {
             <span aria-hidden="true">＋</span> 添加作品
           </PrimaryButton>
         </div>
-      </div> : view.kind !== "detail" && <div className="page-heading">
+      </div> : (view.kind !== "detail" || removed) && <div className="page-heading">
         <h2 ref={heading} id="library-heading" tabIndex={-1}>{title}</h2>
       </div>}
       <p role="status" className="feedback">{status}</p>
@@ -279,6 +286,11 @@ export function Library({ visible, request, onImportSaved }: {
         <button type="button" onClick={() => void refreshLaunches()}>重试运行状态</button>
       </div>}
       {view.kind !== "edit" && <p role="alert" className="feedback">{error?.message}</p>}
+
+      {removed && <div className="row">
+        <p role="alert">这部作品已移除。</p>
+        <button type="button" onClick={backToGrid}>返回游戏库</button>
+      </div>}
 
       {view.kind === "grid" && (
         <>
@@ -333,7 +345,7 @@ export function Library({ visible, request, onImportSaved }: {
       )}
 
       {view.kind === "edit" && selected && (
-        <WorkForm key={selected.id} work={selected} error={error} busy={busy} save={save}
+        <WorkForm key={selected.id} work={selected} error={error} busy={busy} removed={removed} save={save}
           pathLocked={launchPresentation(launchStates[selected.id]).locked}
           cancel={() => show({ kind: "detail", id: selected.id })}>
           <fieldset className="edit-media">
@@ -368,7 +380,7 @@ export function Library({ visible, request, onImportSaved }: {
         <WorkDetail key={selected.id} work={selected} busy={busy} headingRef={heading} saved={put}
           running={launchStates[selected.id]?.state === "running"}
           clockUnavailable={launchStates[selected.id]?.playClockUnavailable === true}
-          back={backToGrid} edit={() => show({ kind: "edit", id: selected.id })} favorite={() => toggleFavorite(selected)}>
+          back={backToGrid} edit={() => show({ kind: "edit", original: selected })} favorite={() => toggleFavorite(selected)}>
           <LaunchControl state={launchStates[selected.id]} title={selected.title} start={() => start(selected)}
             recheck={() => void refreshLaunches()} recover={showRecovery} busy={busy || Boolean(launchError)} detailed />
         </WorkDetail>

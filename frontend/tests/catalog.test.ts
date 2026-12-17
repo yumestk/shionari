@@ -2,10 +2,10 @@ import assert from "node:assert/strict";
 import test from "node:test";
 import { recentWorks, selectWorks } from "../src/catalog.ts";
 import type { WorkSummary } from "../bindings/github.com/yumestk/shionari/internal/library/models.ts";
+import { work as common } from "./work.ts";
 
-const common = { launchPath: null, synopsis: "other", coverRef: null, backgroundRef: null, vndb: null, createdAtUtcMs: 12, lastPlayedAtUtcMs: null };
 const works: WorkSummary[] = [
-  { ...common, id: "9007199254740992", title: "Alpha 10", progress: "playing", favorite: false },
+  { ...common, id: "9007199254740992", title: "Alpha 10", synopsis: "other", progress: "playing", favorite: false },
   { ...common, id: "9007199254740993", title: "Ａlpha 2", progress: "unplayed", favorite: true },
   { ...common, id: "3", title: "潮鳴り", progress: "completed", favorite: false, createdAtUtcMs: 13 },
   { ...common, id: "4", title: "同じ海", progress: "on_hold", favorite: true, createdAtUtcMs: 11 },
@@ -49,4 +49,25 @@ test("homepage uses played works first, fills with newest works, deduplicates ID
     ["1", "2", "12", "11", "10", "9", "8", "7", "6", "5"]);
   assert.equal(recentWorks(added)[0].id, "12");
   assert.deepEqual(recentWorks([]), []);
+});
+
+test("Home and library compare manual days with the local date of automatic play", (t) => {
+  const previous = process.env.TZ;
+  t.after(() => {
+    if (previous === undefined) delete process.env.TZ;
+    else process.env.TZ = previous;
+  });
+  const items = [
+    { ...common, id: "1", lastPlayedAtUtcMs: Date.parse("2026-12-31T18:00Z") },
+    { ...common, id: "2", lastManualDate: "2027-01-01" },
+    { ...common, id: "3", lastPlayedAtUtcMs: Date.parse("2026-12-31T23:00Z") },
+  ];
+  for (const [zone, expected] of [
+    ["Asia/Shanghai", ["3", "1", "2"]],
+    ["America/New_York", ["2", "3", "1"]],
+  ] as const) {
+    process.env.TZ = zone;
+    assert.deepEqual(recentWorks(items).map(item => item.id), expected, zone);
+    assert.deepEqual(selectWorks(items, "", "all", "played").map(item => item.id), expected, zone);
+  }
 });

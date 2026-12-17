@@ -11,7 +11,7 @@ export function problem(error: unknown, fallback: string) {
   return { message: fallback };
 }
 
-export function WorkForm({ work, busy, error, save, cancel, children, saveLabel, cancelLabel, pathChanged, pathLocked }: {
+export function WorkForm({ work, busy, removed, error, save, cancel, children, saveLabel, cancelLabel, pathChanged, pathLocked }: {
   work?: Partial<WorkInput>;
   children?: ReactNode;
   saveLabel?: string;
@@ -19,6 +19,7 @@ export function WorkForm({ work, busy, error, save, cancel, children, saveLabel,
   pathChanged?: () => void;
   pathLocked?: boolean;
   busy: boolean;
+  removed?: boolean;
   error?: { message: string; field?: string };
   save: (input: WorkInput) => void;
   cancel: () => void;
@@ -59,7 +60,7 @@ export function WorkForm({ work, busy, error, save, cancel, children, saveLabel,
 
   return (
     <form className="work-form" ref={formRef} aria-labelledby="library-heading" onSubmit={submit} noValidate>
-      <fieldset disabled={busy}>
+      <fieldset disabled={busy || removed}>
         <legend>作品档案</legend>
         <div className="field">
           <label htmlFor="title">作品名称（必填）</label>

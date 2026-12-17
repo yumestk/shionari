@@ -3,7 +3,10 @@ import test from "node:test";
 import { confirmedRecovery, launchPresentation } from "../src/launchState.ts";
 
 test("only a ready idle work can start, active and interrupted locks override path changes", () => {
-  const status = { workId: "1", state: "idle", installation: "ready", detail: "", recoveryKey: "", recoveryRequiresRestart: false };
+  const status = {
+    workId: "1", state: "idle", installation: "ready", detail: "", recoveryKey: "", recoveryRequiresRestart: false,
+    lastPlayedAtUtcMs: null, playClockUnavailable: false,
+  };
   assert.equal(launchPresentation(status).canStart, true);
   assert.equal(launchPresentation().canStart, false);
   for (const installation of ["unconfigured", "invalid", "unsupported"]) {
