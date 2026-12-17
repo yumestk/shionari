@@ -55,7 +55,9 @@ for (const mode of ["lf", "crlf", "mixed"]) {
     const sha = digest.digest("hex");
     const options = {
       cwd: root, encoding: "utf8",
-      env: { ...process.env, GOWORK: "off", SHIONARI_DATA_DIR: join(dir, "data"),
+      // Go can prefer a logical PWD (e.g. /var) to the physical cwd used
+      // for the overlay keys (/private/var). Both paths must match exactly.
+      env: { ...process.env, PWD: root, GOWORK: "off", GOFLAGS: "", SHIONARI_DATA_DIR: join(dir, "data"),
         SHIONARI_TEST_INTERCHANGE: phase7 ? dir : "" },
     };
     const result = spawnSync("go", [
