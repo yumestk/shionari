@@ -11,6 +11,14 @@ import (
 // MatchesSchema checks SQL definitions before using any application table
 // in an untrusted database. In particular, extra triggers and views are rejected.
 func MatchesSchema(ctx context.Context, db *sql.DB, version int) error {
+	return matchesSchema(ctx, db, version)
+}
+
+type schemaReader interface {
+	QueryContext(context.Context, string, ...any) (*sql.Rows, error)
+}
+
+func matchesSchema(ctx context.Context, db schemaReader, version int) error {
 	if version < 1 || version > SchemaVersion() {
 		return fmt.Errorf("unsupported schema version %d", version)
 	}
@@ -38,7 +46,7 @@ func MatchesSchema(ctx context.Context, db *sql.DB, version int) error {
 	return nil
 }
 
-func schemaObjects(ctx context.Context, db *sql.DB) ([][4]string, error) {
+func schemaObjects(ctx context.Context, db schemaReader) ([][4]string, error) {
 	rows, err := db.QueryContext(ctx, "SELECT type,name,tbl_name,coalesce(sql,'') FROM sqlite_schema ORDER BY type,name")
 	if err != nil {
 		return nil, err

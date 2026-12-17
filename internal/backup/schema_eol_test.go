@@ -8,7 +8,6 @@ import (
 	"testing"
 
 	"github.com/yumestk/shionari/internal/library"
-	"github.com/yumestk/shionari/internal/storage"
 )
 
 //go:embed testdata/v?-*.zip
@@ -91,7 +90,12 @@ func restart(t *testing.T, s Store) fixture {
 		t.Fatal(err)
 	}
 	s.Active = active
-	db, err := storage.Open(t.Context(), filepath.Join(active, DatabaseName))
+	lease, err := OpenLease(s.Root)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer lease.Close()
+	db, err := s.OpenLibrary(t.Context(), lease)
 	if err != nil {
 		t.Fatal(err)
 	}

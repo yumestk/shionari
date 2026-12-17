@@ -9,6 +9,15 @@ import (
 	"testing"
 )
 
+func openHistoricalFixture(ctx context.Context, path string) (*sql.DB, error) {
+	if Phase7 {
+		if err := MigrateSnapshot(ctx, path); err != nil {
+			return nil, err
+		}
+	}
+	return Open(ctx, path)
+}
+
 func TestUpgradePhase1Database(t *testing.T) {
 	ctx := context.Background()
 	path := filepath.Join(t.TempDir(), "Phase 1.sqlite")
@@ -30,14 +39,14 @@ func TestUpgradePhase1Database(t *testing.T) {
 		t.Fatal(err)
 	}
 
-	db, err := Open(ctx, path)
+	db, err := openHistoricalFixture(ctx, path)
 	if err != nil {
 		t.Fatal(err)
 	}
 	defer db.Close()
 	rows, err := db.Query(`
 		SELECT id, title, created_at_utc_ms, synopsis, progress, favorite, cover_ref, exe_path
-		FROM works LEFT JOIN launch_configs ON work_id = id ORDER BY id
+		FROM ` + TablePrefix + `works LEFT JOIN ` + TablePrefix + `launch_configs ON work_id = id ORDER BY id
 	`)
 	if err != nil {
 		t.Fatal(err)
@@ -68,7 +77,7 @@ func TestUpgradePhase1Database(t *testing.T) {
 		t.Fatalf("unexpected legacy rows: %v", rows.Err())
 	}
 	var next int64
-	if err := db.QueryRow("INSERT INTO works (title, created_at_utc_ms) VALUES ('new', 126) RETURNING id").Scan(&next); err != nil || next != 16 {
+	if err := db.QueryRow("INSERT INTO " + TablePrefix + "works (title, created_at_utc_ms) VALUES ('new', 126) RETURNING id").Scan(&next); err != nil || next != 16 {
 		t.Fatalf("next ID = %d, %v; want 16", next, err)
 	}
 }
@@ -92,7 +101,7 @@ func TestUpgradePhase2Database(t *testing.T) {
 	if err := legacy.Close(); err != nil {
 		t.Fatal(err)
 	}
-	db, err := Open(ctx, path)
+	db, err := openHistoricalFixture(ctx, path)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -101,7 +110,7 @@ func TestUpgradePhase2Database(t *testing.T) {
 	var before string
 	if err := db.QueryRow(`
 		SELECT id||'|'||title||'|'||created_at_utc_ms||'|'||synopsis||'|'||progress||'|'||favorite||'|'||cover_ref||'|'||exe_path||'|'||COALESCE(vndb_id,'-')
-		FROM works JOIN launch_configs ON work_id=id
+		FROM ` + TablePrefix + `works JOIN ` + TablePrefix + `launch_configs ON work_id=id
 	`).Scan(&before); err != nil {
 		t.Fatal(err)
 	}
@@ -131,7 +140,7 @@ func TestUpgradePhase3Database(t *testing.T) {
 	if err != nil || closeErr != nil {
 		t.Fatalf("prepare v3: %v %v", err, closeErr)
 	}
-	db, err := Open(ctx, path)
+	db, err := openHistoricalFixture(ctx, path)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -139,13 +148,13 @@ func TestUpgradePhase3Database(t *testing.T) {
 	var content string
 	err = db.QueryRow(`
 		SELECT id||'|'||title||'|'||synopsis||'|'||progress||'|'||favorite||'|'||cover_ref||'|'||vndb_id||'|'||exe_path
-		FROM works JOIN launch_configs ON id=work_id
+		FROM ` + TablePrefix + `works JOIN ` + TablePrefix + `launch_configs ON id=work_id
 	`).Scan(&content)
 	if err != nil || content != `23|旧档案|简介|playing|1|covers/old.png|v4|C:\作品\game.exe` {
 		t.Fatalf("legacy data: %q %v", content, err)
 	}
 	var count, version int
-	if err := db.QueryRow("SELECT COUNT(*) FROM launches").Scan(&count); err != nil || count != 0 {
+	if err := db.QueryRow("SELECT COUNT(*) FROM " + TablePrefix + "launches").Scan(&count); err != nil || count != 0 {
 		t.Fatalf("launches = %d %v", count, err)
 	}
 	if err := db.QueryRow("PRAGMA user_version").Scan(&version); err != nil || version != SchemaVersion() {
@@ -171,7 +180,7 @@ func TestUpgradePhase4Database(t *testing.T) {
 	if err != nil || closeErr != nil {
 		t.Fatalf("prepare v4: %v %v", err, closeErr)
 	}
-	db, err := Open(ctx, path)
+	db, err := openHistoricalFixture(ctx, path)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -181,8 +190,8 @@ func TestUpgradePhase4Database(t *testing.T) {
 	err = db.QueryRow(`
 		SELECT w.id||'|'||w.title||'|'||w.progress||'|'||w.favorite||'|'||w.cover_ref||'|'||w.vndb_id||'|'||
 		c.exe_path||'|'||l.token||'|'||l.phase||'|'||l.owner_pid||'|'||l.owner_created||'|'||l.root_pid||'|'||l.root_created,
-		(SELECT COUNT(*) FROM play_sessions) + (SELECT COUNT(*) FROM play_spans)
-		FROM works w JOIN launches l ON l.work_id=w.id JOIN launch_configs c ON c.work_id=w.id
+		(SELECT COUNT(*) FROM `+TablePrefix+`play_sessions) + (SELECT COUNT(*) FROM `+TablePrefix+`play_spans)
+		FROM `+TablePrefix+`works w JOIN `+TablePrefix+`launches l ON l.work_id=w.id JOIN `+TablePrefix+`launch_configs c ON c.work_id=w.id
 	`).Scan(&preserved, &recorded)
 	if err != nil || preserved != `23|旧档案|playing|1|covers/old.png|v4|C:\作品\game.exe|abcdef0123456789abcdef0123456789|running|100|101|102|103` || recorded != 0 {
 		t.Fatalf("v4 row changed or invented time: %q %d %v", preserved, recorded, err)
@@ -206,7 +215,7 @@ func TestUpgradePhase5Background(t *testing.T) {
 	if closeErr := old.Close(); err != nil || closeErr != nil {
 		t.Fatal(err, closeErr)
 	}
-	db, err := Open(ctx, path)
+	db, err := openHistoricalFixture(ctx, path)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -217,8 +226,8 @@ func TestUpgradePhase5Background(t *testing.T) {
 	if err := db.QueryRow("PRAGMA user_version").Scan(&version); err != nil || version != SchemaVersion() {
 		t.Fatal(version, err)
 	}
-	err = db.QueryRow(`SELECT title,cover_ref,vndb_id,background_ref,credited_ms FROM works
-		JOIN play_sessions ON work_id=works.id JOIN play_spans ON session_id=play_sessions.id WHERE works.id=25`).
+	err = db.QueryRow(`SELECT title,cover_ref,vndb_id,background_ref,credited_ms FROM `+TablePrefix+`works w
+		JOIN `+TablePrefix+`play_sessions s ON work_id=w.id JOIN `+TablePrefix+`play_spans ON session_id=s.id WHERE w.id=25`).
 		Scan(&title, &cover, &id, &background, &credit)
 	if err != nil || title != "旧档案" || cover != "covers/keep.png" || id != "v2" || background != nil || credit != 1000 {
 		t.Fatalf("migration changed existing data: %s %s %s %v %d %v", title, cover, id, background, credit, err)
@@ -250,7 +259,7 @@ func TestOpenFailurePreservesExistingDatabase(t *testing.T) {
 			if _, err := old.Exec(fmt.Sprintf("INSERT INTO works(id,title,created_at_utc_ms) VALUES(41,'旧档案',1); PRAGMA user_version=%d;", scenario.version) + scenario.extra); err != nil {
 				t.Fatal(err)
 			}
-			db, err := Open(t.Context(), path)
+			db, err := openHistoricalFixture(t.Context(), path)
 			if db != nil || err == nil || !strings.Contains(err.Error(), scenario.failure) {
 				t.Fatalf("Open = %v, %v", db, err)
 			}
@@ -291,7 +300,7 @@ func TestWriteLockRecoversAfterOtherConnectionCloses(t *testing.T) {
 		t.Fatal(err)
 	}
 	defer tx.Rollback()
-	const insert = "INSERT INTO works(title,created_at_utc_ms) VALUES(?,1)"
+	const insert = "INSERT INTO " + TablePrefix + "works(title,created_at_utc_ms) VALUES(?,1)"
 	if _, err := tx.Exec(insert, "first"); err != nil {
 		t.Fatal(err)
 	}
@@ -308,7 +317,7 @@ func TestWriteLockRecoversAfterOtherConnectionCloses(t *testing.T) {
 		t.Fatal(err)
 	}
 	var titles string
-	if err := second.QueryRow("SELECT group_concat(title, ',' ORDER BY id) FROM works").Scan(&titles); err != nil || titles != "first,second" {
+	if err := second.QueryRow("SELECT group_concat(title, ',' ORDER BY id) FROM " + TablePrefix + "works").Scan(&titles); err != nil || titles != "first,second" {
 		t.Fatal(titles, err)
 	}
 }

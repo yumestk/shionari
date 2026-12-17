@@ -271,6 +271,10 @@ func (s Store) Create(ctx context.Context, db *sql.DB, dst Destination, overwrit
 }
 
 func (s Store) snapshot(ctx context.Context, guard *sql.Tx, dst Destination, overwrite bool) (Result, error) {
+	return s.snapshotVersion(ctx, guard, dst, overwrite, storage.SchemaVersion())
+}
+
+func (s Store) snapshotVersion(ctx context.Context, guard *sql.Tx, dst Destination, overwrite bool, version int) (Result, error) {
 	if err := dst.verify(overwrite); err != nil {
 		return Result{}, err
 	}
@@ -298,7 +302,13 @@ func (s Store) snapshot(ctx context.Context, guard *sql.Tx, dst Destination, ove
 	if err := errors.Join(err, src.Close()); err != nil {
 		return Result{}, err
 	}
-	data, err := databaseCatalog(ctx, snapshot, storage.SchemaVersion())
+	if version < oldestSchema {
+		if err := storage.PrepareRollbackSnapshot(ctx, snapshot); err != nil {
+			return Result{}, err
+		}
+		version = 8
+	}
+	data, err := databaseCatalog(ctx, snapshot, version)
 	if err != nil {
 		return Result{}, err
 	}
@@ -361,7 +371,7 @@ func (s Store) writeArchive(ctx context.Context, f *os.File, snapshot string, co
 	}
 	z := zip.NewWriter(&limitedWriter{w: f, left: maxZIP})
 	m := Manifest{FormatVersion: FormatVersion, CreatedAt: time.Now().UTC(), AppVersion: s.Version,
-		SchemaVersion: storage.SchemaVersion(), Works: counts.works, Sessions: counts.sessions,
+		SchemaVersion: counts.version, Works: counts.works, Sessions: counts.sessions,
 		Covers: counts.covers, Backgrounds: counts.backgrounds, Resources: len(counts.refs)}
 	left := int64(maxExpanded - maxManifest)
 	add := func(name string, r io.Reader) error {

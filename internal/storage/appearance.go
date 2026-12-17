@@ -34,7 +34,7 @@ func ReadAppearance(ctx context.Context, db *sql.DB) (Appearance, error) {
 	p := DefaultAppearance()
 	var blur, brightness sql.NullInt64
 	var motion sql.NullString
-	err := db.QueryRowContext(ctx, "SELECT blur, brightness, motion FROM appearance_preferences WHERE id=1").
+	err := db.QueryRowContext(ctx, "SELECT blur, brightness, motion FROM "+TablePrefix+"appearance_preferences WHERE id=1").
 		Scan(&blur, &brightness, &motion)
 	if err != nil && !errors.Is(err, sql.ErrNoRows) {
 		return p, err
@@ -55,7 +55,7 @@ func SaveAppearance(ctx context.Context, db *sql.DB, p Appearance) error {
 	if !p.valid() {
 		return ErrInvalidAppearance
 	}
-	_, err := db.ExecContext(ctx, `INSERT INTO appearance_preferences (id, blur, brightness, motion)
+	_, err := db.ExecContext(ctx, `INSERT INTO `+TablePrefix+`appearance_preferences (id, blur, brightness, motion)
 		VALUES (1, ?, ?, ?) ON CONFLICT (id) DO UPDATE SET blur=excluded.blur,
 		brightness=excluded.brightness, motion=excluded.motion`, p.Blur, p.Brightness, p.Motion)
 	return err

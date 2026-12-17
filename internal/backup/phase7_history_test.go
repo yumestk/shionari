@@ -1,51 +1,15 @@
+//go:build !phase7qa
+
 package backup
 
 import (
-	"database/sql"
 	"os"
 	"path/filepath"
-	"reflect"
 	"strings"
 	"testing"
 
 	"github.com/yumestk/shionari/internal/storage"
 )
-
-func phase7Rows(t *testing.T, db *sql.DB, prefix string) map[string][][]any {
-	t.Helper()
-	result := make(map[string][][]any)
-	read := func(name, query string, args ...any) {
-		rows, err := db.Query(query, args...)
-		phase7OK(t, err)
-		defer rows.Close()
-		columns, err := rows.Columns()
-		phase7OK(t, err)
-		for rows.Next() {
-			row, dest := make([]any, len(columns)), make([]any, len(columns))
-			for i := range row {
-				dest[i] = &row[i]
-			}
-			phase7OK(t, rows.Scan(dest...))
-			result[name] = append(result[name], row)
-		}
-		phase7OK(t, rows.Err())
-	}
-	for _, name := range phase7Tables {
-		read(name, "SELECT * FROM "+prefix+name+" ORDER BY 1,2")
-	}
-	read("sqlite_sequence", "SELECT substr(name,?),seq FROM sqlite_sequence ORDER BY name", len(prefix)+1)
-	return result
-}
-
-func phase7CheckRows(t *testing.T, db *sql.DB, prefix string, want map[string][][]any) {
-	t.Helper()
-	phase7Value(t, db, "PRAGMA integrity_check", "ok")
-	phase7Value(t, db, "SELECT count(*) FROM pragma_foreign_key_check", int64(0))
-	got := phase7Rows(t, db, prefix)
-	if !reflect.DeepEqual(got, want) {
-		t.Fatalf("changed rows\ngot %v\nwant %v", got, want)
-	}
-}
 
 func phase7Export(t *testing.T, f fixture) string {
 	t.Helper()
@@ -82,6 +46,16 @@ func TestPhase7History(t *testing.T) {
 			f, _ := restoreAndRestart(t, newFixture(t), original)
 			checkHistory(t, f, name[:2])
 			before := phase7Rows(t, f.db, "")
+			if dir := os.Getenv("SHIONARI_TEST_INTERCHANGE"); dir != "" {
+				t.Run("candidate_rollback", func(t *testing.T) {
+					recovered, _ := restoreAndRestart(t, newFixture(t), filepath.Join(dir, name+".zip"))
+					checkHistory(t, recovered, name[:2])
+					phase7CheckRows(t, recovered.db, "", before)
+					if _, err := recovered.s.Preview(t.Context(), filepath.Join(dir, "native-"+name+".zip")); err == nil || !strings.Contains(err.Error(), "不支持此备份格式") {
+						t.Fatal("W1 did not reject v9", err)
+					}
+				})
+			}
 			f.zip = filepath.Join(t.TempDir(), "pre.zip")
 			phase7OK(t, phase7Upgrade(ctx, f, phase7DDL(phase7Tables)))
 			phase7CheckRows(t, f.db, "v9_", before)

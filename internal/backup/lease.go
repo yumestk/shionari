@@ -47,6 +47,7 @@ func OpenLease(root string) (*Lease, error) {
 func (l *Lease) Valid() bool { return l.valid }
 
 func (l *Lease) Close() error {
+	l.valid = false
 	return errors.Join(l.users.Close(), l.gate.Close())
 }
 

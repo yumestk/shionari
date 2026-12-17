@@ -26,7 +26,7 @@ func TestAppearanceUpgradesAndPersists(t *testing.T) {
 		t.Fatal(err)
 	}
 
-	db, err := Open(ctx, path)
+	db, err := openHistoricalFixture(ctx, path)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -39,7 +39,7 @@ func TestAppearanceUpgradesAndPersists(t *testing.T) {
 	}
 	assertPreferences(Appearance{Blur: 50, Brightness: 70, Motion: "system"})
 	var title string
-	if err := db.QueryRowContext(ctx, "SELECT title FROM works WHERE id=42").Scan(&title); err != nil || title != "既存作品" {
+	if err := db.QueryRowContext(ctx, "SELECT title FROM "+TablePrefix+"works WHERE id=42").Scan(&title); err != nil || title != "既存作品" {
 		t.Fatalf("migration changed work: %q %v", title, err)
 	}
 
@@ -66,7 +66,7 @@ func TestAppearanceUpgradesAndPersists(t *testing.T) {
 			t.Fatalf("invalid %+v returned %v", invalid, err)
 		}
 	}
-	if _, err := db.ExecContext(ctx, "CREATE TRIGGER fail_appearance BEFORE UPDATE ON appearance_preferences BEGIN SELECT RAISE(ABORT, 'fixture'); END"); err != nil {
+	if _, err := db.ExecContext(ctx, "CREATE TRIGGER fail_appearance BEFORE UPDATE ON "+TablePrefix+"appearance_preferences BEGIN SELECT RAISE(ABORT, 'fixture'); END"); err != nil {
 		t.Fatal(err)
 	}
 	if err := SaveAppearance(ctx, db, DefaultAppearance()); err == nil {
@@ -74,7 +74,7 @@ func TestAppearanceUpgradesAndPersists(t *testing.T) {
 	}
 	assertPreferences(saved)
 	if _, err := db.ExecContext(ctx, `DROP TRIGGER fail_appearance; PRAGMA ignore_check_constraints=ON;
-		UPDATE appearance_preferences SET blur=101, brightness=25, motion='obsolete'`); err != nil {
+		UPDATE `+TablePrefix+`appearance_preferences SET blur=101, brightness=25, motion='obsolete'`); err != nil {
 		t.Fatal(err)
 	}
 	assertPreferences(Appearance{Blur: 50, Brightness: 25, Motion: "system"})

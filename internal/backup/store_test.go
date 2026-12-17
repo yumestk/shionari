@@ -9,6 +9,7 @@ import (
 	"encoding/hex"
 	"encoding/json"
 	"errors"
+	"fmt"
 	"image"
 	"image/color"
 	"image/png"
@@ -24,6 +25,8 @@ import (
 	"github.com/yumestk/shionari/internal/library"
 	"github.com/yumestk/shionari/internal/storage"
 )
+
+const prefix = storage.TablePrefix
 
 type fixture struct {
 	s        Store
@@ -77,9 +80,9 @@ func newFixture(t *testing.T) fixture {
 	}
 	// Feed only concluded, persisted intervals, including one spanning midnight.
 	start := time.Date(2026, 12, 10, 23, 59, 0, 0, time.UTC).UnixMilli()
-	_, err = db.Exec(`INSERT INTO play_sessions VALUES('fixture-a',1,'fixture-launch',1,1,?,?,?,'job_empty',0),
+	_, err = db.Exec(`INSERT INTO `+prefix+`play_sessions VALUES('fixture-a',1,'fixture-launch',1,1,?,?,?,'job_empty',0),
 		('fixture-b',2,'fixture-launch',1,1,?,?,?,'interrupted',0);
-		INSERT INTO play_spans VALUES('fixture-a',1,?,120000),('fixture-b',1,?,1000);`,
+		INSERT INTO `+prefix+`play_spans VALUES('fixture-a',1,?,120000),('fixture-b',1,?,1000);`,
 		start, start+120000, start+120000, start+300000, start+301000, start+301000, start, start+300000)
 	if err != nil {
 		t.Fatal(err)
@@ -138,7 +141,7 @@ func title(t *testing.T, dir string) string {
 	}
 	defer db.Close()
 	var title string
-	if err := db.QueryRow("SELECT title FROM works WHERE id=1").Scan(&title); err != nil {
+	if err := db.QueryRow("SELECT title FROM " + prefix + "works WHERE id=1").Scan(&title); err != nil {
 		t.Fatal(err)
 	}
 	return title
@@ -289,7 +292,7 @@ func TestMaintenanceRejectsOccupiedAndTamperedStage(t *testing.T) {
 	f := newFixture(t)
 	create(t, f, false)
 	stage := preview(t, f)
-	if _, err := f.db.Exec(`INSERT INTO launches(work_id,token,phase,owner_pid,owner_created)
+	if _, err := f.db.Exec(`INSERT INTO ` + prefix + `launches(work_id,token,phase,owner_pid,owner_created)
 		VALUES(1,'aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa','blocked',1,1)`); err != nil {
 		t.Fatal(err)
 	}
@@ -303,13 +306,13 @@ func TestMaintenanceRejectsOccupiedAndTamperedStage(t *testing.T) {
 	if _, err := f.s.Restore(t.Context(), f.db, stage); !errors.Is(err, ErrRunning) {
 		t.Fatal(err)
 	}
-	if _, err := f.db.Exec("DELETE FROM launches; UPDATE play_sessions SET closed_at_utc_ms=NULL,end_reason=NULL WHERE id='fixture-a'"); err != nil {
+	if _, err := f.db.Exec("DELETE FROM " + prefix + "launches; UPDATE " + prefix + "play_sessions SET closed_at_utc_ms=NULL,end_reason=NULL WHERE id='fixture-a'"); err != nil {
 		t.Fatal(err)
 	}
 	if _, err := f.s.Create(t.Context(), f.db, dst, false); !errors.Is(err, ErrRunning) {
 		t.Fatal(err)
 	}
-	if _, err := f.db.Exec("UPDATE play_sessions SET closed_at_utc_ms=last_confirmed_at_utc_ms,end_reason='job_empty' WHERE id='fixture-a'"); err != nil {
+	if _, err := f.db.Exec("UPDATE " + prefix + "play_sessions SET closed_at_utc_ms=last_confirmed_at_utc_ms,end_reason='job_empty' WHERE id='fixture-a'"); err != nil {
 		t.Fatal(err)
 	}
 	if err := os.WriteFile(filepath.Join(stage.dir, DatabaseName+"-wal"), []byte("unverified"), 0600); err != nil {
@@ -425,7 +428,7 @@ func TestRejectInvalidArchivesBeforeInstallation(t *testing.T) {
 			return x
 		},
 		"future manifest schema": func(_ *testing.T, x []zipItem) []zipItem {
-			x[len(x)-1].data = bytes.Replace(x[len(x)-1].data, []byte(`"schemaVersion":8`), []byte(`"schemaVersion":99`), 1)
+			x[len(x)-1].data = bytes.Replace(x[len(x)-1].data, []byte(fmt.Sprintf(`"schemaVersion":%d`, storage.SchemaVersion())), []byte(`"schemaVersion":99`), 1)
 			return x
 		},
 		"missing resource": func(_ *testing.T, x []zipItem) []zipItem { return append(x[:1:1], x[2:]...) },
@@ -444,32 +447,32 @@ func TestRejectInvalidArchivesBeforeInstallation(t *testing.T) {
 			return x
 		},
 		"foreign key": func(t *testing.T, x []zipItem) []zipItem {
-			patchDB(t, x, "PRAGMA foreign_keys=OFF; UPDATE launch_configs SET work_id=987 WHERE work_id=1")
+			patchDB(t, x, "PRAGMA foreign_keys=OFF; UPDATE "+prefix+"launch_configs SET work_id=987 WHERE work_id=1")
 			return x
 		},
 		"wrong schema":  func(t *testing.T, x []zipItem) []zipItem { patchDB(t, x, "DROP INDEX works_cover_ref"); return x },
 		"future schema": func(t *testing.T, x []zipItem) []zipItem { patchDB(t, x, "PRAGMA user_version=99"); return x },
 		"business constraints": func(t *testing.T, x []zipItem) []zipItem {
-			patchDB(t, x, "UPDATE works SET title=char(9) WHERE id=1")
+			patchDB(t, x, "UPDATE "+prefix+"works SET title=char(9) WHERE id=1")
 			return x
 		},
 		"unsafe reference": func(t *testing.T, x []zipItem) []zipItem {
-			patchDB(t, x, "UPDATE works SET cover_ref='../outside.png' WHERE id=1")
+			patchDB(t, x, "UPDATE "+prefix+"works SET cover_ref='../outside.png' WHERE id=1")
 			return x
 		},
 		"changed check": func(t *testing.T, x []zipItem) []zipItem {
 			patchDB(t, x, `PRAGMA writable_schema=ON;
 				UPDATE sqlite_schema SET sql=replace(sql,'blur BETWEEN 0 AND 100','blur BETWEEN 0 AND 105')
-				WHERE name='appearance_preferences';
+				WHERE name='`+prefix+`appearance_preferences';
 				PRAGMA writable_schema=OFF;`)
 			return x
 		},
 		"changed index": func(t *testing.T, x []zipItem) []zipItem {
-			patchDB(t, x, "DROP INDEX play_sessions_history; CREATE INDEX play_sessions_history ON play_sessions(work_id, started_at_utc_ms ASC)")
+			patchDB(t, x, "DROP INDEX play_sessions_history; CREATE INDEX play_sessions_history ON "+prefix+"play_sessions(work_id, started_at_utc_ms ASC)")
 			return x
 		},
 		"extra trigger": func(t *testing.T, x []zipItem) []zipItem {
-			patchDB(t, x, "CREATE TRIGGER extras AFTER INSERT ON works BEGIN SELECT 1; END")
+			patchDB(t, x, "CREATE TRIGGER extras AFTER INSERT ON "+prefix+"works BEGIN SELECT 1; END")
 			return x
 		},
 		"path traversal":         func(_ *testing.T, x []zipItem) []zipItem { x[1].name = "../outside.png"; return x },

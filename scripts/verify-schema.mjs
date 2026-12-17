@@ -2,11 +2,15 @@ import { createHash } from "node:crypto";
 import { spawnSync } from "node:child_process";
 import { mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
-import { join, resolve } from "node:path";
+import { join } from "node:path";
+import { fileURLToPath } from "node:url";
 
-const root = resolve(import.meta.dirname, "..");
+const phase7 = process.argv[2] === "--phase7";
+if (process.argv.length !== (phase7 ? 3 : 2)) throw new Error("usage: node scripts/verify-schema.mjs [--phase7]");
+const root = fileURLToPath(new URL("../", import.meta.url));
 const migrations = join(root, "internal/storage/migrations");
-const files = readdirSync(migrations).filter(name => name.endsWith(".sql")).sort();
+const files = readdirSync(migrations).filter(name => name.endsWith(".sql") && (phase7 || name !== "009_timing.sql")).sort();
+const histories = ["v7-lf", "v7-crlf", "v8-lf", "v8-crlf"];
 const tests = [
   "TestHistoricalSchemaLineEndings",
   "TestRealPhase6BV7BackupMigration",
@@ -14,7 +18,23 @@ const tests = [
   "TestRejectInvalidArchivesBeforeInstallation",
   "TestLeaseAndRestoreCrashInSeparateProcesses",
   "TestSchemaSQLLineEndings",
+  ...(phase7 ? ["TestPhase7History", "TestPhase7Cutover"] : []),
 ];
+
+function passedRun(label, result, pending) {
+  if (result.error) throw result.error;
+  for (const line of result.stdout.trim().split("\n")) {
+    if (!line) continue;
+    const event = JSON.parse(line);
+    if (event.Action === "pass") pending.delete(event.Test);
+    if (event.Action === "skip") pending.add(event.Test);
+    if (event.Action === "fail" || event.Output?.includes(".go:")) {
+      console.error(label, event.Output?.trim() ?? event.Test ?? event.Package);
+    }
+  }
+  if (result.stderr) process.stderr.write(result.stderr);
+  return result.status === 0 && pending.size === 0;
+}
 
 for (const mode of ["lf", "crlf", "mixed"]) {
   const dir = mkdtempSync(join(tmpdir(), "shionari-schema-"));
@@ -33,16 +53,20 @@ for (const mode of ["lf", "crlf", "mixed"]) {
     const overlay = join(dir, "overlay.json");
     writeFileSync(overlay, JSON.stringify({ Replace }));
     const sha = digest.digest("hex");
+    const options = {
+      cwd: root, encoding: "utf8",
+      env: { ...process.env, GOWORK: "off", SHIONARI_DATA_DIR: join(dir, "data"),
+        SHIONARI_TEST_INTERCHANGE: phase7 ? dir : "" },
+    };
     const result = spawnSync("go", [
-      "test", "-json", "-count=1", "-overlay", overlay, "-run", "^(" + tests.join("|") + ")$",
+      "test", ...(phase7 ? ["-tags=phase7qa"] : []), "-json", "-count=1", "-overlay", overlay, "-run", "^(" + tests.join("|") + ")$",
       "./internal/backup", "./internal/storage",
     ], {
-      cwd: root, encoding: "utf8",
-      env: { ...process.env, GOWORK: "off", SHIONARI_DATA_DIR: join(dir, "data"), SHIONARI_TEST_SQL_SHA256: sha },
+      ...options, env: { ...options.env, SHIONARI_TEST_SQL_SHA256: sha },
     });
-    if (result.error) throw result.error;
     const pending = new Set(tests);
-    for (const history of ["v7-lf", "v7-crlf", "v8-lf", "v8-crlf"]) {
+    for (const history of histories) {
+      if (phase7) pending.add(`TestPhase7History/${history}`);
       for (const step of ["import", "create", "rollback"]) {
         pending.add(`TestHistoricalSchemaLineEndings/${history}/${step}`);
       }
@@ -52,17 +76,14 @@ for (const mode of ["lf", "crlf", "mixed"]) {
       pending.add(`TestRejectInvalidArchivesBeforeInstallation/${change}`);
     }
     pending.add("TestSchemaSQLLineEndings/literal");
-    for (const line of result.stdout.trim().split("\n")) {
-      if (!line) continue;
-      const event = JSON.parse(line);
-      if (event.Action === "pass") pending.delete(event.Test);
-      if (event.Action === "skip") pending.add(event.Test);
-      if (event.Action === "fail" || event.Output?.includes(".go:")) {
-        console.error(mode, event.Output?.trim() ?? event.Test ?? event.Package);
-      }
+    let passed = passedRun(mode, result, pending);
+    if (passed && phase7) {
+      for (const history of histories) pending.add(`TestPhase7History/${history}/candidate_rollback`);
+      const w1 = spawnSync("go", [
+        "test", "-json", "-count=1", "-run", "^TestPhase7History$", "./internal/backup",
+      ], options);
+      passed = passedRun(mode + " W1", w1, pending);
     }
-    if (result.stderr) process.stderr.write(result.stderr);
-    const passed = result.status === 0 && pending.size === 0;
     console.log(mode, sha, passed ? "PASS" : "FAIL", ...pending);
     if (!passed) process.exitCode = 1;
   } finally {

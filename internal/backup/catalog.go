@@ -21,6 +21,7 @@ import (
 var ErrRunning = errors.New("仍有启动占位、活动游戏或待恢复会话。请关闭游戏并处理跟踪状态后重试。")
 
 type catalog struct {
+	version                              int
 	works, sessions, covers, backgrounds int
 	refs                                 map[string]bool
 }
@@ -30,11 +31,28 @@ func resourceName(ref string) (string, string, bool) {
 }
 
 func checkIdle(ctx context.Context, tx *sql.Tx) (int, error) {
+	return checkIdleAt(ctx, tx, storage.SchemaVersion())
+}
+
+func tablePrefix(version int) string {
+	if version >= 9 {
+		return storage.TablePrefix
+	}
+	return ""
+}
+
+func checkIdleAt(ctx context.Context, tx *sql.Tx, version int) (int, error) {
+	prefix := tablePrefix(version)
+	query := "SELECT (SELECT count(*) FROM " + prefix + "works), 0"
+	if version >= 4 {
+		query += " OR EXISTS(SELECT 1 FROM " + prefix + "launches)"
+	}
+	if version >= 5 {
+		query += " OR EXISTS(SELECT 1 FROM " + prefix + "play_sessions WHERE closed_at_utc_ms IS NULL)"
+	}
 	var count int
 	var occupied bool
-	err := tx.QueryRowContext(ctx, `SELECT (SELECT count(*) FROM works),
-		EXISTS(SELECT 1 FROM launches) OR EXISTS(SELECT 1 FROM play_sessions WHERE closed_at_utc_ms IS NULL)`).
-		Scan(&count, &occupied)
+	err := tx.QueryRowContext(ctx, query).Scan(&count, &occupied)
 	if err == nil && occupied {
 		return 0, ErrRunning
 	}
@@ -98,19 +116,20 @@ func databaseCatalog(ctx context.Context, path string, expectedVersion int) (cat
 	if err != nil || broken {
 		return catalog{}, errors.Join(err, errors.New("备份数据库外键校验失败。"))
 	}
+	prefix := tablePrefix(version)
 	var weird bool
 	var sessions int
 	// Limits match the valid date/duration arithmetic used by play summaries.
 	// Historical session identity is retained but no open session is accepted.
 	if err := db.QueryRowContext(ctx, `SELECT
-		(SELECT count(*) FROM play_sessions),
-		EXISTS(SELECT 1 FROM launches)
-		OR EXISTS(SELECT 1 FROM play_sessions WHERE closed_at_utc_ms IS NULL OR length(id)=0
+		(SELECT count(*) FROM `+prefix+`play_sessions),
+		EXISTS(SELECT 1 FROM `+prefix+`launches)
+		OR EXISTS(SELECT 1 FROM `+prefix+`play_sessions WHERE closed_at_utc_ms IS NULL OR length(id)=0
 			OR abs(started_at_utc_ms)>8640000000000000 OR abs(last_confirmed_at_utc_ms)>8640000000000000
 			OR abs(closed_at_utc_ms)>8640000000000000)
-		OR EXISTS(SELECT 1 FROM play_spans WHERE start_utc_ms < -62135596800000
+		OR EXISTS(SELECT 1 FROM `+prefix+`play_spans WHERE start_utc_ms < -62135596800000
 			OR start_utc_ms > 253402300799999 OR credited_ms > 253402300799999-start_utc_ms)
-		OR (SELECT coalesce(sum(credited_ms),0) FROM play_spans)>9007199254740991`).Scan(&sessions, &weird); err != nil {
+		OR (SELECT coalesce(sum(credited_ms),0) FROM `+prefix+`play_spans)>9007199254740991`).Scan(&sessions, &weird); err != nil {
 		return catalog{}, err
 	}
 	if weird {
@@ -120,9 +139,9 @@ func databaseCatalog(ctx context.Context, path string, expectedVersion int) (cat
 	if version >= 8 {
 		var credit int64
 		if err := db.QueryRowContext(ctx, `SELECT
-			(SELECT coalesce(sum(credited_ms),0) FROM play_spans) +
-			(SELECT coalesce(sum(credited_ms),0) FROM manual_play_records) +
-			(SELECT coalesce(sum(historical_play_ms),0) FROM works)`).Scan(&credit); err != nil {
+			(SELECT coalesce(sum(credited_ms),0) FROM `+prefix+`play_spans) +
+			(SELECT coalesce(sum(credited_ms),0) FROM `+prefix+`manual_play_records) +
+			(SELECT coalesce(sum(historical_play_ms),0) FROM `+prefix+`works)`).Scan(&credit); err != nil {
 			return catalog{}, err
 		}
 		if credit > library.MaxPlayTotalMS {
@@ -132,12 +151,12 @@ func databaseCatalog(ctx context.Context, path string, expectedVersion int) (cat
 
 	rows, err := db.QueryContext(ctx, `SELECT w.id,w.title,w.synopsis,c.exe_path,w.vndb_id,w.vndb_original_title,
 		w.vndb_released,w.vndb_aliases,w.vndb_developers,w.cover_ref,w.background_ref
-		FROM works w LEFT JOIN launch_configs c ON c.work_id=w.id`)
+		FROM `+prefix+`works w LEFT JOIN `+prefix+`launch_configs c ON c.work_id=w.id`)
 	if err != nil {
 		return catalog{}, err
 	}
 	defer rows.Close()
-	result := catalog{sessions: sessions, refs: make(map[string]bool)}
+	result := catalog{version: version, sessions: sessions, refs: make(map[string]bool)}
 	covers, backgrounds := make(map[string]bool), make(map[string]bool)
 	for rows.Next() {
 		var id int64
