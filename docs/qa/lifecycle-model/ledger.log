@@ -1,0 +1,23 @@
+test_crash_recovery (test_ledger.Ledger.test_crash_recovery) ... ok
+test_discontinuity (test_ledger.Ledger.test_discontinuity) ... ok
+test_helper (test_ledger.Ledger.test_helper) ... ok
+test_hide_stop_and_fence (test_ledger.Ledger.test_hide_stop_and_fence) ... ok
+test_invalid_pin (test_ledger.Ledger.test_invalid_pin) ... ok
+test_no_steal_or_switch_by_old_ticket (test_ledger.Ledger.test_no_steal_or_switch_by_old_ticket) ... ok
+test_observer_first (test_ledger.Ledger.test_observer_first) ... ok
+test_racing_claims (test_ledger.Ledger.test_racing_claims) ... ok
+test_unresponsive_writer (test_ledger.Ledger.test_unresponsive_writer) ... ok
+test_writer_first (test_ledger.Ledger.test_writer_first) ... ok
+
+----------------------------------------------------------------------
+Ran 10 tests in 0.039s
+
+OK
+double crash, no Job name, successor rejected [(0, 0, 'interrupted', 0), (30000, 35000, 'interrupted', 5000), (80000, 85000, 'interrupted', 5000)]
+span start and absolute ms after sleep, wall jump and gap [(0, 1000), (2000, 1000), (8000, 1000), (12000, 1000)]
+helper alone 11000 ms [(0, 7000, 'interrupted', 7000)]
+hidden through 11s, quit, second observer [(0, 11000, 'manager_closed', 11000)]
+observer first with cooperative writer [(0, 7000, 'job_empty', 7000)]
+independent connections racing, open rows 1
+unresponsive writer after grace [(0, 5000, 'interrupted', 5000)]
+writer first [(0, 7000, 'job_empty', 7000)]

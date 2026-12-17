@@ -5,3 +5,5 @@ ts	phase	decision	why	evidence	result
 2026-12-17T16:25:43Z	control	排除在 v8 上偷偷加表	正式 MatchesSchema 拒绝额外对象	baseline.log	VERIFIED
 2026-12-17T16:27:18Z	policy	用两种角色解释同一接力，核对区间和总数	只看总数会漏掉根与末级长度恰好相等的错记	policy.log	VERIFIED
 2026-12-17T16:27:18Z	policy	拒绝把镜像匹配当成角色证明	同一程序、路径和配置可在运行时改变角色，自动规则会接受错选	policy.log	NOT VERIFIED
+2026-12-17T16:29:16Z	sqlite	把零成员收尾优先留给当前写者，在锁外等候后重查	合作写者保存 7000 ms，无响应时仅保留 5000 ms，1500 ms 为实验值	ledger.log	VERIFIED
+2026-12-17T16:29:16Z	sqlite	每次恢复新开会话，缺名时留占位	两次模拟崩溃留下 0、5000、5000 ms，未从离线间隙补记	ledger.log	VERIFIED
