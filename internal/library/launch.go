@@ -35,9 +35,9 @@ type LaunchWork struct {
 // ListLaunchWorks supplies the fields needed for the launch status snapshot.
 func (l *Library) ListLaunchWorks(ctx context.Context) ([]LaunchWork, error) {
 	rows, err := l.db.QueryContext(ctx, `
-		SELECT CAST(works.id AS TEXT), launch_configs.exe_path, `+lastPlayedSelect+`
-		FROM works LEFT JOIN launch_configs ON launch_configs.work_id = works.id
-		ORDER BY created_at_utc_ms DESC, works.id DESC`)
+		SELECT CAST(`+tablePrefix+`works.id AS TEXT), `+tablePrefix+`launch_configs.exe_path, `+lastPlayedSelect+`
+		FROM `+tablePrefix+`works LEFT JOIN `+tablePrefix+`launch_configs ON `+tablePrefix+`launch_configs.work_id = `+tablePrefix+`works.id
+		ORDER BY created_at_utc_ms DESC, `+tablePrefix+`works.id DESC`)
 	if err != nil {
 		return nil, err
 	}
@@ -56,7 +56,7 @@ func (l *Library) ListLaunchWorks(ctx context.Context) ([]LaunchWork, error) {
 
 func launchOccupied(ctx context.Context, tx *sql.Tx, id int64) (bool, error) {
 	var locked bool
-	err := tx.QueryRowContext(ctx, "SELECT EXISTS(SELECT 1 FROM launches WHERE work_id = ?) OR EXISTS(SELECT 1 FROM play_sessions WHERE work_id = ? AND closed_at_utc_ms IS NULL)", id, id).Scan(&locked)
+	err := tx.QueryRowContext(ctx, "SELECT EXISTS(SELECT 1 FROM "+tablePrefix+"launches WHERE work_id = ?) OR EXISTS(SELECT 1 FROM "+tablePrefix+"play_sessions WHERE work_id = ? AND closed_at_utc_ms IS NULL)", id, id).Scan(&locked)
 	return locked, err
 }
 
@@ -77,7 +77,7 @@ func (l *Library) ReserveLaunch(ctx context.Context, workID string, owner Proces
 
 	var path sql.NullString
 	err = tx.QueryRowContext(ctx, `
-		SELECT exe_path FROM works LEFT JOIN launch_configs ON work_id = works.id WHERE works.id = ?
+		SELECT exe_path FROM `+tablePrefix+`works LEFT JOIN `+tablePrefix+`launch_configs ON work_id = `+tablePrefix+`works.id WHERE `+tablePrefix+`works.id = ?
 	`, id).Scan(&path)
 	if errors.Is(err, sql.ErrNoRows) {
 		return Launch{}, "", ErrWorkNotFound
@@ -99,7 +99,7 @@ func (l *Library) ReserveLaunch(ctx context.Context, workID string, owner Proces
 	rand.Read(random[:])
 	run := Launch{WorkID: workID, Token: hex.EncodeToString(random[:]), Phase: "starting", Owner: owner}
 	if _, err := tx.ExecContext(ctx, `
-		INSERT INTO launches (work_id,token,phase,owner_pid,owner_created) VALUES(?,?,'starting',?,?)
+		INSERT INTO `+tablePrefix+`launches (work_id,token,phase,owner_pid,owner_created) VALUES(?,?,'starting',?,?)
 	`, id, run.Token, owner.PID, owner.Created); err != nil {
 		return Launch{}, "", err
 	}
@@ -108,16 +108,16 @@ func (l *Library) ReserveLaunch(ctx context.Context, workID string, owner Proces
 
 func (l *Library) PrepareLaunch(ctx context.Context, token string, root ProcessIdentity) error {
 	return expectWork(l.db.ExecContext(ctx, `
-		UPDATE launches SET phase='assigned', root_pid=?, root_created=? WHERE token=? AND phase='starting'
+		UPDATE `+tablePrefix+`launches SET phase='assigned', root_pid=?, root_created=? WHERE token=? AND phase='starting'
 	`, root.PID, root.Created, token))
 }
 
 func (l *Library) ActivateLaunch(ctx context.Context, token string) error {
-	return expectWork(l.db.ExecContext(ctx, `UPDATE launches SET phase='running' WHERE token=? AND phase='assigned'`, token))
+	return expectWork(l.db.ExecContext(ctx, `UPDATE `+tablePrefix+`launches SET phase='running' WHERE token=? AND phase='assigned'`, token))
 }
 
 func (l *Library) BlockLaunch(ctx context.Context, token string) error {
-	return expectWork(l.db.ExecContext(ctx, `UPDATE launches SET phase='blocked' WHERE token=?`, token))
+	return expectWork(l.db.ExecContext(ctx, `UPDATE `+tablePrefix+`launches SET phase='blocked' WHERE token=?`, token))
 }
 
 func (l *Library) ReleaseLaunch(ctx context.Context, token string) error {
@@ -130,14 +130,14 @@ func (l *Library) ReleaseLaunch(ctx context.Context, token string) error {
 	if err != nil {
 		return err
 	}
-	if _, err := tx.ExecContext(ctx, `DELETE FROM launches WHERE token=?`, token); err != nil {
+	if _, err := tx.ExecContext(ctx, `DELETE FROM `+tablePrefix+`launches WHERE token=?`, token); err != nil {
 		return err
 	}
 	return l.commitPlayChange(tx, settled)
 }
 
 func (l *Library) Launches(ctx context.Context) ([]Launch, error) {
-	rows, err := l.db.QueryContext(ctx, "SELECT "+launchColumns+" FROM launches ORDER BY work_id")
+	rows, err := l.db.QueryContext(ctx, "SELECT "+launchColumns+" FROM "+tablePrefix+"launches ORDER BY work_id")
 	if err != nil {
 		return nil, err
 	}
@@ -190,7 +190,7 @@ func (l *Library) CheckAndReleaseLaunch(ctx context.Context, workID string, chec
 		return err
 	}
 	defer tx.Rollback()
-	run, err := scanLaunch(tx.QueryRowContext(ctx, "SELECT "+launchColumns+" FROM launches WHERE work_id=?", id))
+	run, err := scanLaunch(tx.QueryRowContext(ctx, "SELECT "+launchColumns+" FROM "+tablePrefix+"launches WHERE work_id=?", id))
 	if errors.Is(err, sql.ErrNoRows) {
 		return ErrLaunchChanged
 	}
@@ -213,7 +213,7 @@ func endAndDeleteLaunch(ctx context.Context, tx *sql.Tx, run Launch, end PlaySet
 	if err != nil {
 		return false, err
 	}
-	result, err := tx.ExecContext(ctx, `DELETE FROM launches
+	result, err := tx.ExecContext(ctx, `DELETE FROM `+tablePrefix+`launches
 		WHERE work_id=? AND token=? AND phase=? AND owner_pid=? AND owner_created=? AND root_pid=? AND root_created=?`,
 		run.WorkID, run.Token, run.Phase, run.Owner.PID, run.Owner.Created, run.Root.PID, run.Root.Created)
 	if err != nil {

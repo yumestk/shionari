@@ -85,7 +85,7 @@ func TestPersonalArchivePersistenceAndValidation(t *testing.T) {
 		t.Fatal(err)
 	}
 	var remaining int
-	if err := db.QueryRow("SELECT count(*) FROM manual_play_records").Scan(&remaining); err != nil || remaining != 0 {
+	if err := db.QueryRow("SELECT count(*) FROM " + tablePrefix + "manual_play_records").Scan(&remaining); err != nil || remaining != 0 {
 		t.Fatal(remaining, err)
 	}
 	if got, err := lib.PlayHistory(ctx, work.ID); err != nil || got.TotalMs != 0 || len(got.Manual) != 0 {
@@ -161,7 +161,7 @@ func TestMixedPersonalArchiveTotalsAndCalendar(t *testing.T) {
 		t.Fatal(got)
 	}
 	var count int
-	err = db.QueryRow("SELECT count(*) FROM play_sessions").Scan(&count)
+	err = db.QueryRow("SELECT count(*) FROM " + tablePrefix + "play_sessions").Scan(&count)
 	if err != nil || count != 1 {
 		t.Fatal(count, err)
 	}

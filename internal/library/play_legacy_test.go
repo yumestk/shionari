@@ -1,3 +1,5 @@
+//go:build !phase7qa
+
 package library_test
 
 import (

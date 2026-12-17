@@ -210,7 +210,7 @@ func TestProfileReconciliationAgainstFixedCivilDayTotals(t *testing.T) {
 		t.Fatal(err)
 	}
 	// End the uncredited open session before deleting the work.
-	if _, err := db.Exec("DELETE FROM play_sessions WHERE id = 'open-unsettled'"); err != nil {
+	if _, err := db.Exec("DELETE FROM " + tablePrefix + "play_sessions WHERE id = 'open-unsettled'"); err != nil {
 		t.Fatal(err)
 	}
 	if err := lib.Delete(ctx, b.ID); err != nil {

@@ -12,6 +12,8 @@ import (
 	"github.com/yumestk/shionari/internal/storage"
 )
 
+const tablePrefix = storage.TablePrefix
+
 func TestWorksAcrossRestart(t *testing.T) {
 	ctx := context.Background()
 	file := filepath.Join(t.TempDir(), "潮鳴り #1.sqlite")
@@ -82,7 +84,7 @@ func TestInvalidInputsAndRollback(t *testing.T) {
 		}
 	}
 
-	_, err = db.Exec(`CREATE TRIGGER reject_config BEFORE INSERT ON launch_configs
+	_, err = db.Exec(`CREATE TRIGGER reject_config BEFORE INSERT ON ` + tablePrefix + `launch_configs
 		BEGIN SELECT RAISE(ABORT, 'rejected config'); END`)
 	if err != nil {
 		t.Fatal(err)
@@ -133,7 +135,7 @@ func TestWorksCRUD(t *testing.T) {
 			t.Fatalf("invalid progress: %v", err)
 		}
 	}
-	if _, err := db.Exec(`CREATE TRIGGER reject_path BEFORE UPDATE ON launch_configs
+	if _, err := db.Exec(`CREATE TRIGGER reject_path BEFORE UPDATE ON ` + tablePrefix + `launch_configs
 		BEGIN SELECT RAISE(ABORT, 'test write failure'); END`); err != nil {
 		t.Fatal(err)
 	}
@@ -176,7 +178,7 @@ func TestWorksCRUD(t *testing.T) {
 		t.Fatalf("deleted work lookup: %v", err)
 	}
 	var configs int
-	if err := db.QueryRow("SELECT COUNT(*) FROM launch_configs").Scan(&configs); err != nil || configs != 0 {
+	if err := db.QueryRow("SELECT COUNT(*) FROM " + tablePrefix + "launch_configs").Scan(&configs); err != nil || configs != 0 {
 		t.Fatalf("retained configurations = %d, %v", configs, err)
 	}
 	if content, err := os.ReadFile(path); err != nil || string(content) != "user original" {
@@ -193,14 +195,14 @@ func TestLaunchWorksMatchesListProjection(t *testing.T) {
 	}
 	defer db.Close()
 	_, err = db.Exec(`
-		INSERT INTO works (id,title,created_at_utc_ms) VALUES (1,'none',100),(2,'manual',200),(3,'automatic',200);
-		INSERT INTO launch_configs VALUES(3,'C:\Games\潮鳴り.exe');
-		INSERT INTO manual_play_records(work_id,played_date,credited_ms) VALUES(2,'2025-12-31',60000);
-		INSERT INTO play_sessions VALUES
+		INSERT INTO ` + tablePrefix + `works (id,title,created_at_utc_ms) VALUES (1,'none',100),(2,'manual',200),(3,'automatic',200);
+		INSERT INTO ` + tablePrefix + `launch_configs VALUES(3,'C:\Games\潮鳴り.exe');
+		INSERT INTO ` + tablePrefix + `manual_play_records(work_id,played_date,credited_ms) VALUES(2,'2025-12-31',60000);
+		INSERT INTO ` + tablePrefix + `play_sessions VALUES
 			('settled',3,'token',1,1,100,200,200,'job_empty',1),
 			('empty',3,'token',1,1,201,250,250,'job_empty',0),
 			('open',3,'token',1,1,300,400,NULL,NULL,1);
-		INSERT INTO play_spans VALUES ('settled',1,100,100),('open',1,300,100);
+		INSERT INTO ` + tablePrefix + `play_spans VALUES ('settled',1,100,100),('open',1,300,100);
 	`)
 	if err != nil {
 		t.Fatal(err)

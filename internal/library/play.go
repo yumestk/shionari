@@ -80,7 +80,7 @@ func (l *Library) SyncPlay(ctx context.Context, run Launch, candidate PlayOwner,
 		return false, err
 	}
 	defer tx.Rollback()
-	current, err := scanLaunch(tx.QueryRowContext(ctx, "SELECT "+launchColumns+" FROM launches WHERE work_id=?", run.WorkID))
+	current, err := scanLaunch(tx.QueryRowContext(ctx, "SELECT "+launchColumns+" FROM "+tablePrefix+"launches WHERE work_id=?", run.WorkID))
 	if errors.Is(err, sql.ErrNoRows) || (err == nil && current != run) {
 		return false, nil
 	}
@@ -89,7 +89,7 @@ func (l *Library) SyncPlay(ctx context.Context, run Launch, candidate PlayOwner,
 	}
 	var owner PlayOwner
 	owner.Token = run.Token
-	err = tx.QueryRowContext(ctx, `SELECT id, owner_pid, owner_created FROM play_sessions
+	err = tx.QueryRowContext(ctx, `SELECT id, owner_pid, owner_created FROM `+tablePrefix+`play_sessions
 		WHERE work_id=? AND launch_token=? AND closed_at_utc_ms IS NULL`, run.WorkID, run.Token).
 		Scan(&owner.ID, &owner.PID, &owner.Created)
 	var settled bool
@@ -115,7 +115,7 @@ func (l *Library) SyncPlay(ctx context.Context, run Launch, candidate PlayOwner,
 	if !active {
 		return false, l.commitPlayChange(tx, settled)
 	}
-	_, err = tx.ExecContext(ctx, `INSERT INTO play_sessions
+	_, err = tx.ExecContext(ctx, `INSERT INTO `+tablePrefix+`play_sessions
 		(id,work_id,launch_token,owner_pid,owner_created,started_at_utc_ms,last_confirmed_at_utc_ms)
 		VALUES(?,?,?,?,?,?,?)`, candidate.ID, run.WorkID, run.Token, candidate.PID, candidate.Created, at, at)
 	if err != nil {
@@ -144,7 +144,7 @@ func (l *Library) CheckpointPlay(ctx context.Context, point PlayCheckpoint) erro
 }
 
 func savePlay(ctx context.Context, tx *sql.Tx, point PlayCheckpoint) (bool, error) {
-	result, err := tx.ExecContext(ctx, `UPDATE play_sessions SET revision=revision+1,last_confirmed_at_utc_ms=?
+	result, err := tx.ExecContext(ctx, `UPDATE `+tablePrefix+`play_sessions SET revision=revision+1,last_confirmed_at_utc_ms=?
 		WHERE id=? AND launch_token=? AND owner_pid=? AND owner_created=? AND revision=? AND closed_at_utc_ms IS NULL`,
 		point.Confirmed, point.ID, point.Token, point.PID, point.Created, point.Revision)
 	if err != nil {
@@ -154,9 +154,9 @@ func savePlay(ctx context.Context, tx *sql.Tx, point PlayCheckpoint) (bool, erro
 	if err != nil || n == 0 {
 		return false, err
 	}
-	result, err = tx.ExecContext(ctx, `INSERT INTO play_spans (session_id,sequence,start_utc_ms,credited_ms) VALUES(?,?,?,?)
+	result, err = tx.ExecContext(ctx, `INSERT INTO `+tablePrefix+`play_spans (session_id,sequence,start_utc_ms,credited_ms) VALUES(?,?,?,?)
 		ON CONFLICT(session_id,sequence) DO UPDATE SET credited_ms=excluded.credited_ms
-		WHERE play_spans.start_utc_ms=excluded.start_utc_ms AND play_spans.credited_ms<excluded.credited_ms`,
+		WHERE `+tablePrefix+`play_spans.start_utc_ms=excluded.start_utc_ms AND `+tablePrefix+`play_spans.credited_ms<excluded.credited_ms`,
 		point.ID, point.Sequence, point.Start, point.Credited)
 	if err != nil {
 		return false, err
@@ -179,7 +179,7 @@ func (l *Library) CloseOwnedPlay(ctx context.Context, owner PlayOwner, reason st
 			return err
 		}
 	}
-	result, err := tx.ExecContext(ctx, `UPDATE play_sessions SET closed_at_utc_ms=max(COALESCE(?,last_confirmed_at_utc_ms),last_confirmed_at_utc_ms),end_reason=?
+	result, err := tx.ExecContext(ctx, `UPDATE `+tablePrefix+`play_sessions SET closed_at_utc_ms=max(COALESCE(?,last_confirmed_at_utc_ms),last_confirmed_at_utc_ms),end_reason=?
 		WHERE id=? AND launch_token=? AND owner_pid=? AND owner_created=? AND closed_at_utc_ms IS NULL`,
 		at, reason, owner.ID, owner.Token, owner.PID, owner.Created)
 	if err != nil {
@@ -195,7 +195,7 @@ func (l *Library) CloseOwnedPlay(ctx context.Context, owner PlayOwner, reason st
 func finishPlay(ctx context.Context, tx *sql.Tx, token string, end PlaySettlement) (bool, error) {
 	if end.Reason == PlayJobEmpty && end.OwnerGone != nil {
 		var owner ProcessIdentity
-		err := tx.QueryRowContext(ctx, `SELECT owner_pid,owner_created FROM play_sessions
+		err := tx.QueryRowContext(ctx, `SELECT owner_pid,owner_created FROM `+tablePrefix+`play_sessions
 			WHERE launch_token=? AND closed_at_utc_ms IS NULL`, token).Scan(&owner.PID, &owner.Created)
 		if errors.Is(err, sql.ErrNoRows) {
 			return false, nil
@@ -213,7 +213,7 @@ func finishPlay(ctx context.Context, tx *sql.Tx, token string, end PlaySettlemen
 			return false, err
 		}
 	}
-	result, err := tx.ExecContext(ctx, `UPDATE play_sessions SET closed_at_utc_ms=max(COALESCE(?,last_confirmed_at_utc_ms),last_confirmed_at_utc_ms),end_reason=?
+	result, err := tx.ExecContext(ctx, `UPDATE `+tablePrefix+`play_sessions SET closed_at_utc_ms=max(COALESCE(?,last_confirmed_at_utc_ms),last_confirmed_at_utc_ms),end_reason=?
 		WHERE launch_token=? AND closed_at_utc_ms IS NULL`, end.At, end.Reason, token)
 	if err != nil {
 		return false, err
@@ -234,7 +234,7 @@ func (l *Library) PlayHistory(ctx context.Context, workID string) (PlayHistory, 
 	defer tx.Rollback()
 	rows, err := tx.QueryContext(ctx, `SELECT s.id,s.started_at_utc_ms,s.last_confirmed_at_utc_ms,
 		s.closed_at_utc_ms,s.end_reason,COALESCE(SUM(p.credited_ms),0), MIN(p.start_utc_ms)
-		FROM play_sessions s LEFT JOIN play_spans p ON p.session_id=s.id WHERE s.work_id=?
+		FROM `+tablePrefix+`play_sessions s LEFT JOIN `+tablePrefix+`play_spans p ON p.session_id=s.id WHERE s.work_id=?
 		GROUP BY s.id ORDER BY s.started_at_utc_ms DESC,s.rowid DESC`, id)
 	if err != nil {
 		return PlayHistory{}, err

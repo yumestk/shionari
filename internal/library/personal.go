@@ -72,7 +72,7 @@ func (l *Library) SavePersonal(ctx context.Context, workID string, input Persona
 		return WorkSummary{}, err
 	}
 	defer tx.Rollback()
-	result, err := tx.ExecContext(ctx, "UPDATE works SET personal_rating=?, completed_date=?, historical_play_ms=? WHERE id=?",
+	result, err := tx.ExecContext(ctx, "UPDATE "+tablePrefix+"works SET personal_rating=?, completed_date=?, historical_play_ms=? WHERE id=?",
 		input.Rating, input.CompletedDate, credit, id)
 	if err := requireChanged(result, err); err != nil {
 		return WorkSummary{}, err
@@ -109,14 +109,14 @@ func (l *Library) SaveManualPlay(ctx context.Context, workID, recordID string, i
 		return err
 	}
 	if recordID == "" {
-		return l.changeManual(ctx, `INSERT INTO manual_play_records(work_id, played_date, credited_ms)
-			SELECT id, ?, ? FROM works WHERE id=?`, input.Date, input.Minutes*minuteMS, id)
+		return l.changeManual(ctx, `INSERT INTO `+tablePrefix+`manual_play_records(work_id, played_date, credited_ms)
+			SELECT id, ?, ? FROM `+tablePrefix+`works WHERE id=?`, input.Date, input.Minutes*minuteMS, id)
 	}
 	record, err := parseID(recordID)
 	if err != nil {
 		return err
 	}
-	return l.changeManual(ctx, "UPDATE manual_play_records SET played_date=?, credited_ms=? WHERE work_id=? AND id=?",
+	return l.changeManual(ctx, "UPDATE "+tablePrefix+"manual_play_records SET played_date=?, credited_ms=? WHERE work_id=? AND id=?",
 		input.Date, input.Minutes*minuteMS, id, record)
 }
 
@@ -129,7 +129,7 @@ func (l *Library) DeleteManualPlay(ctx context.Context, workID, recordID string)
 	if err != nil {
 		return err
 	}
-	return l.changeManual(ctx, "DELETE FROM manual_play_records WHERE work_id=? AND id=?", id, record)
+	return l.changeManual(ctx, "DELETE FROM "+tablePrefix+"manual_play_records WHERE work_id=? AND id=?", id, record)
 }
 
 func (l *Library) changeManual(ctx context.Context, query string, args ...any) error {
@@ -145,12 +145,12 @@ func (l *Library) changeManual(ctx context.Context, query string, args ...any) e
 }
 
 func (p *PlayHistory) readManual(ctx context.Context, tx *sql.Tx, id int64) error {
-	if err := tx.QueryRowContext(ctx, "SELECT historical_play_ms FROM works WHERE id=?", id).Scan(&p.HistoricalMs); err != nil {
+	if err := tx.QueryRowContext(ctx, "SELECT historical_play_ms FROM "+tablePrefix+"works WHERE id=?", id).Scan(&p.HistoricalMs); err != nil {
 		if !errors.Is(err, sql.ErrNoRows) {
 			return err
 		}
 	}
-	rows, err := tx.QueryContext(ctx, "SELECT id, played_date, credited_ms FROM manual_play_records WHERE work_id=? ORDER BY played_date DESC, id DESC", id)
+	rows, err := tx.QueryContext(ctx, "SELECT id, played_date, credited_ms FROM "+tablePrefix+"manual_play_records WHERE work_id=? ORDER BY played_date DESC, id DESC", id)
 	if err != nil {
 		return err
 	}

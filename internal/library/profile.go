@@ -71,7 +71,7 @@ func (l *Library) Profile(ctx context.Context, year int, zone *time.Location, no
 		return Profile{}, err
 	}
 	defer tx.Rollback()
-	if err := tx.QueryRowContext(ctx, `SELECT COUNT(*), COUNT(*) FILTER (WHERE progress='completed') FROM works`).
+	if err := tx.QueryRowContext(ctx, `SELECT COUNT(*), COUNT(*) FILTER (WHERE progress='completed') FROM `+tablePrefix+`works`).
 		Scan(&result.WorkCount, &result.CompletedCount); err != nil {
 		return Profile{}, err
 	}
@@ -92,8 +92,8 @@ type dayCredits struct {
 func (p *Profile) readSpans(ctx context.Context, tx *sql.Tx, zone *time.Location) error {
 	rows, err := tx.QueryContext(ctx, `
 		SELECT w.id, w.title, p.start_utc_ms, p.credited_ms
-		FROM play_sessions s JOIN play_spans p ON p.session_id=s.id
-		JOIN works w ON w.id=s.work_id WHERE s.closed_at_utc_ms IS NOT NULL
+		FROM `+tablePrefix+`play_sessions s JOIN `+tablePrefix+`play_spans p ON p.session_id=s.id
+		JOIN `+tablePrefix+`works w ON w.id=s.work_id WHERE s.closed_at_utc_ms IS NOT NULL
 	`)
 	if err != nil {
 		return err
@@ -186,11 +186,11 @@ func creditDay(days map[string]*dayCredits, date, workID, title string, ms int64
 }
 
 func (p *Profile) readManualDays(ctx context.Context, tx *sql.Tx, years map[int]bool, days map[string]*dayCredits) error {
-	if err := tx.QueryRowContext(ctx, "SELECT COALESCE(SUM(historical_play_ms),0) FROM works").Scan(&p.HistoricalMs); err != nil {
+	if err := tx.QueryRowContext(ctx, "SELECT COALESCE(SUM(historical_play_ms),0) FROM "+tablePrefix+"works").Scan(&p.HistoricalMs); err != nil {
 		return err
 	}
 	rows, err := tx.QueryContext(ctx, `SELECT m.played_date, m.credited_ms, w.id, w.title
-		FROM manual_play_records m JOIN works w ON w.id=m.work_id`)
+		FROM `+tablePrefix+`manual_play_records m JOIN `+tablePrefix+`works w ON w.id=m.work_id`)
 	if err != nil {
 		return err
 	}
@@ -227,12 +227,12 @@ func (p *Profile) readRecent(ctx context.Context, tx *sql.Tx, zone *time.Locatio
 	rows, err := tx.QueryContext(ctx, `
 		WITH recent AS (
 			SELECT s.id, s.work_id, s.last_confirmed_at_utc_ms, s.rowid AS ordinal
-			FROM play_sessions s WHERE s.closed_at_utc_ms IS NOT NULL
-			AND EXISTS (SELECT 1 FROM play_spans p WHERE p.session_id=s.id)
+			FROM `+tablePrefix+`play_sessions s WHERE s.closed_at_utc_ms IS NOT NULL
+			AND EXISTS (SELECT 1 FROM `+tablePrefix+`play_spans p WHERE p.session_id=s.id)
 			ORDER BY s.last_confirmed_at_utc_ms DESC, s.rowid DESC LIMIT 5
 		)
 		SELECT r.id, w.id, w.title, w.cover_ref, r.last_confirmed_at_utc_ms, SUM(p.credited_ms)
-		FROM recent r JOIN works w ON w.id=r.work_id JOIN play_spans p ON p.session_id=r.id
+		FROM recent r JOIN `+tablePrefix+`works w ON w.id=r.work_id JOIN `+tablePrefix+`play_spans p ON p.session_id=r.id
 		GROUP BY r.id ORDER BY r.last_confirmed_at_utc_ms DESC, r.ordinal DESC
 	`)
 	if err != nil {
@@ -252,7 +252,7 @@ func (p *Profile) readRecent(ctx context.Context, tx *sql.Tx, zone *time.Locatio
 		return err
 	}
 	manual, err := tx.QueryContext(ctx, `SELECT m.id,w.id,w.title,w.cover_ref,m.played_date,m.credited_ms
-		FROM manual_play_records m JOIN works w ON w.id=m.work_id ORDER BY m.played_date DESC,m.id DESC LIMIT 5`)
+		FROM `+tablePrefix+`manual_play_records m JOIN `+tablePrefix+`works w ON w.id=m.work_id ORDER BY m.played_date DESC,m.id DESC LIMIT 5`)
 	if err != nil {
 		return err
 	}

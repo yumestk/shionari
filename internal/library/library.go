@@ -1,6 +1,8 @@
 package library
 
 import (
+	"github.com/yumestk/shionari/internal/storage"
+
 	"context"
 	"database/sql"
 	"encoding/json"
@@ -11,6 +13,8 @@ import (
 	"time"
 	"unicode/utf8"
 )
+
+const tablePrefix = storage.TablePrefix
 
 type Library struct {
 	db            *sql.DB
@@ -107,7 +111,7 @@ func (l *Library) CreateImported(ctx context.Context, input WorkInput, metadata 
 
 	var id int64
 	err = tx.QueryRowContext(ctx, `
-		INSERT INTO works (title, synopsis, progress, favorite, created_at_utc_ms)
+		INSERT INTO `+tablePrefix+`works (title, synopsis, progress, favorite, created_at_utc_ms)
 		VALUES (?, ?, ?, ?, ?) RETURNING id
 	`, input.Title, input.Synopsis, input.Progress, input.Favorite, now).Scan(&id)
 	if err != nil {
@@ -157,7 +161,7 @@ func (l *Library) Update(ctx context.Context, workID string, input WorkInput) (W
 		}
 	}
 	if err := expectWork(tx.ExecContext(ctx, `
-		UPDATE works SET title = ?, synopsis = ?, progress = ?, favorite = ? WHERE id = ?
+		UPDATE `+tablePrefix+`works SET title = ?, synopsis = ?, progress = ?, favorite = ? WHERE id = ?
 	`, input.Title, input.Synopsis, input.Progress, input.Favorite, id)); err != nil {
 		return WorkSummary{}, err
 	}
@@ -175,11 +179,11 @@ func (l *Library) Update(ctx context.Context, workID string, input WorkInput) (W
 
 func saveLaunchPath(ctx context.Context, tx *sql.Tx, id int64, path *string) error {
 	if path == nil {
-		_, err := tx.ExecContext(ctx, "DELETE FROM launch_configs WHERE work_id = ?", id)
+		_, err := tx.ExecContext(ctx, "DELETE FROM "+tablePrefix+"launch_configs WHERE work_id = ?", id)
 		return err
 	}
 	_, err := tx.ExecContext(ctx, `
-		INSERT INTO launch_configs (work_id, exe_path) VALUES (?, ?)
+		INSERT INTO `+tablePrefix+`launch_configs (work_id, exe_path) VALUES (?, ?)
 		ON CONFLICT(work_id) DO UPDATE SET exe_path = excluded.exe_path
 	`, id, *path)
 	return err
@@ -195,7 +199,7 @@ func (l *Library) SetFavorite(ctx context.Context, workID string, favorite bool)
 		return WorkSummary{}, err
 	}
 	defer tx.Rollback()
-	if err := expectWork(tx.ExecContext(ctx, "UPDATE works SET favorite = ? WHERE id = ?", favorite, id)); err != nil {
+	if err := expectWork(tx.ExecContext(ctx, "UPDATE "+tablePrefix+"works SET favorite = ? WHERE id = ?", favorite, id)); err != nil {
 		return WorkSummary{}, err
 	}
 	work, err := getWork(ctx, tx, id)
@@ -213,20 +217,20 @@ func (l *Library) Get(ctx context.Context, workID string) (WorkSummary, error) {
 	return getWork(ctx, l.db, id)
 }
 
-const lastPlayedSelect = `(SELECT MAX(s.last_confirmed_at_utc_ms) FROM play_sessions s
-		 WHERE s.work_id=works.id AND s.closed_at_utc_ms IS NOT NULL
-		   AND EXISTS(SELECT 1 FROM play_spans p WHERE p.session_id=s.id))`
+const lastPlayedSelect = `(SELECT MAX(s.last_confirmed_at_utc_ms) FROM ` + tablePrefix + `play_sessions s
+		 WHERE s.work_id=` + tablePrefix + `works.id AND s.closed_at_utc_ms IS NOT NULL
+		   AND EXISTS(SELECT 1 FROM ` + tablePrefix + `play_spans p WHERE p.session_id=s.id))`
 
 const workSelect = `
-	SELECT works.id, title, synopsis, launch_configs.exe_path, progress, favorite, cover_ref, background_ref, created_at_utc_ms,
+	SELECT ` + tablePrefix + `works.id, title, synopsis, ` + tablePrefix + `launch_configs.exe_path, progress, favorite, cover_ref, background_ref, created_at_utc_ms,
         vndb_id, vndb_original_title, vndb_aliases, vndb_developers, vndb_released,
 		` + lastPlayedSelect + `,
 		personal_rating, completed_date, historical_play_ms,
-		(SELECT max(m.played_date) FROM manual_play_records m WHERE m.work_id=works.id)
-	FROM works LEFT JOIN launch_configs ON launch_configs.work_id = works.id`
+		(SELECT max(m.played_date) FROM ` + tablePrefix + `manual_play_records m WHERE m.work_id=` + tablePrefix + `works.id)
+	FROM ` + tablePrefix + `works LEFT JOIN ` + tablePrefix + `launch_configs ON ` + tablePrefix + `launch_configs.work_id = ` + tablePrefix + `works.id`
 
 func (l *Library) List(ctx context.Context) ([]WorkSummary, error) {
-	rows, err := l.db.QueryContext(ctx, workSelect+` ORDER BY created_at_utc_ms DESC, works.id DESC`)
+	rows, err := l.db.QueryContext(ctx, workSelect+` ORDER BY created_at_utc_ms DESC, `+tablePrefix+`works.id DESC`)
 	if err != nil {
 		return nil, err
 	}
@@ -246,7 +250,7 @@ func (l *Library) List(ctx context.Context) ([]WorkSummary, error) {
 func getWork(ctx context.Context, db interface {
 	QueryRowContext(context.Context, string, ...any) *sql.Row
 }, id int64) (WorkSummary, error) {
-	return scanWork(db.QueryRowContext(ctx, workSelect+" WHERE works.id = ?", id))
+	return scanWork(db.QueryRowContext(ctx, workSelect+" WHERE "+tablePrefix+"works.id = ?", id))
 }
 
 func scanWork(row interface{ Scan(...any) error }) (WorkSummary, error) {

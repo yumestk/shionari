@@ -92,8 +92,8 @@ func TestManagedCoverLifecycleAndRollback(t *testing.T) {
 
 	// This deferred foreign key allows the SQLite UPDATE to succeed and fails COMMIT.
 	if _, err := db.Exec(`
-		CREATE TABLE failed_cover_commit (id INTEGER REFERENCES works(id) DEFERRABLE INITIALLY DEFERRED);
-		CREATE TRIGGER fail_cover_commit AFTER UPDATE OF cover_ref ON works
+		CREATE TABLE failed_cover_commit (id INTEGER REFERENCES ` + tablePrefix + `works(id) DEFERRABLE INITIALLY DEFERRED);
+		CREATE TRIGGER fail_cover_commit AFTER UPDATE OF cover_ref ON ` + tablePrefix + `works
 		BEGIN INSERT INTO failed_cover_commit VALUES (-1); END;
 	`); err != nil {
 		t.Fatal(err)

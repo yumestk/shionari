@@ -224,7 +224,7 @@ func (l *Library) changeImage(ctx context.Context, workID string, column imageCo
 			l.pruneAfterChange(ctx, stored)
 		}
 	}()
-	if err := tx.QueryRowContext(ctx, "SELECT "+string(column)+", background_ref FROM works WHERE id = ?", id).Scan(&old, &paired); err != nil {
+	if err := tx.QueryRowContext(ctx, "SELECT "+string(column)+", background_ref FROM "+tablePrefix+"works WHERE id = ?", id).Scan(&old, &paired); err != nil {
 		if errors.Is(err, sql.ErrNoRows) {
 			err = ErrWorkNotFound
 		}
@@ -247,7 +247,7 @@ func (l *Library) changeImage(ctx context.Context, workID string, column imageCo
 		if locked {
 			return WorkSummary{}, ErrLaunchOccupied
 		}
-		if _, err := tx.ExecContext(ctx, "DELETE FROM works WHERE id = ?", id); err != nil {
+		if _, err := tx.ExecContext(ctx, "DELETE FROM "+tablePrefix+"works WHERE id = ?", id); err != nil {
 			return WorkSummary{}, err
 		}
 		return WorkSummary{}, tx.Commit()
@@ -264,7 +264,7 @@ func (l *Library) changeImage(ctx context.Context, workID string, column imageCo
 		}
 		stored = ref
 	}
-	if _, err := tx.ExecContext(ctx, "UPDATE works SET "+string(column)+" = ? WHERE id = ?", ref, id); err != nil {
+	if _, err := tx.ExecContext(ctx, "UPDATE "+tablePrefix+"works SET "+string(column)+" = ? WHERE id = ?", ref, id); err != nil {
 		return WorkSummary{}, err
 	}
 	work, err = getWork(ctx, tx, id)
@@ -322,7 +322,7 @@ func (l *Library) pruneCovers(ctx context.Context, names ...string) error {
 			continue
 		}
 		var inUse bool
-		if err := tx.QueryRowContext(ctx, "SELECT EXISTS (SELECT 1 FROM works WHERE cover_ref = ? OR background_ref = ?)", "covers/"+name, "covers/"+name).Scan(&inUse); err != nil {
+		if err := tx.QueryRowContext(ctx, "SELECT EXISTS (SELECT 1 FROM "+tablePrefix+"works WHERE cover_ref = ? OR background_ref = ?)", "covers/"+name, "covers/"+name).Scan(&inUse); err != nil {
 			return err
 		}
 		if inUse {
@@ -358,7 +358,7 @@ func (l *Library) ServeCover(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	var inUse bool
-	err := l.db.QueryRowContext(r.Context(), "SELECT EXISTS (SELECT 1 FROM works WHERE cover_ref = ? OR background_ref = ?)", "covers/"+name, "covers/"+name).Scan(&inUse)
+	err := l.db.QueryRowContext(r.Context(), "SELECT EXISTS (SELECT 1 FROM "+tablePrefix+"works WHERE cover_ref = ? OR background_ref = ?)", "covers/"+name, "covers/"+name).Scan(&inUse)
 	if err != nil || !inUse {
 		http.NotFound(w, r)
 		return

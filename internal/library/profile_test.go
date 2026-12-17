@@ -39,13 +39,13 @@ func seedProfileSession(t *testing.T, db *sql.DB, workID, id, reason string, con
 	if len(spans) > 0 {
 		start = spans[0].start.UnixMilli()
 	}
-	if _, err := db.Exec(`INSERT INTO play_sessions(id,work_id,launch_token,owner_pid,owner_created,
+	if _, err := db.Exec(`INSERT INTO `+tablePrefix+`play_sessions(id,work_id,launch_token,owner_pid,owner_created,
 		started_at_utc_ms,last_confirmed_at_utc_ms,closed_at_utc_ms,end_reason) VALUES(?,?,?,1,1,?,?,?,?)`,
 		id, workID, id, start, confirmed.UnixMilli(), closed, end); err != nil {
 		t.Fatal(err)
 	}
 	for i, span := range spans {
-		if _, err := db.Exec(`INSERT INTO play_spans VALUES(?,?,?,?)`, id, i+1, span.start.UnixMilli(), span.ms); err != nil {
+		if _, err := db.Exec(`INSERT INTO `+tablePrefix+`play_spans VALUES(?,?,?,?)`, id, i+1, span.start.UnixMilli(), span.ms); err != nil {
 			t.Fatal(err)
 		}
 	}
@@ -214,7 +214,7 @@ func TestProfileSettlementListenerFiresOnlyAfterCommit(t *testing.T) {
 			t.Fatalf("listener ran before committed credit: %+v %v", profile, err)
 		}
 	})
-	if _, err := db.Exec(`CREATE TRIGGER fail_finish BEFORE UPDATE OF closed_at_utc_ms ON play_sessions BEGIN SELECT RAISE(ABORT, 'fixture error'); END`); err != nil {
+	if _, err := db.Exec(`CREATE TRIGGER fail_finish BEFORE UPDATE OF closed_at_utc_ms ON ` + tablePrefix + `play_sessions BEGIN SELECT RAISE(ABORT, 'fixture error'); END`); err != nil {
 		t.Fatal(err)
 	}
 	if err := lib.CloseOwnedPlay(ctx, owner, library.PlayInterrupted, nil, nil); err == nil || calls != 0 {

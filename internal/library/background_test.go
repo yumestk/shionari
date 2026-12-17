@@ -66,7 +66,7 @@ func TestManagedBackgroundLifecycle(t *testing.T) {
 	if _, err := lib.SetBackground(ctx, work.ID, filepath.Join(dir, "missing.png")); err == nil {
 		t.Fatal("accepted missing source")
 	}
-	if _, err := db.Exec(`CREATE TRIGGER reject_backdrop BEFORE UPDATE OF background_ref ON works
+	if _, err := db.Exec(`CREATE TRIGGER reject_backdrop BEFORE UPDATE OF background_ref ON ` + tablePrefix + `works
 		BEGIN SELECT RAISE(ABORT,'reject background write'); END`); err != nil {
 		t.Fatal(err)
 	}

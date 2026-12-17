@@ -56,7 +56,7 @@ func setMetadata(ctx context.Context, tx *sql.Tx, id int64, value VNDBMetadata, 
 		return err
 	}
 	return expectWork(tx.ExecContext(ctx, `
-		UPDATE works SET vndb_id = ?, vndb_original_title = ?, vndb_aliases = ?, vndb_developers = ?,
+		UPDATE `+tablePrefix+`works SET vndb_id = ?, vndb_original_title = ?, vndb_aliases = ?, vndb_developers = ?,
 			vndb_released = ?, title = COALESCE(?, title), synopsis = COALESCE(?, synopsis)
 		WHERE id = ?`, value.ID, value.OriginalTitle, string(aliases), string(developers), value.Released, title, synopsis, id))
 }
