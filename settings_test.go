@@ -12,6 +12,11 @@ import (
 func TestSettingsUseActualDataDirectory(t *testing.T) {
 	dir := t.TempDir()
 	t.Setenv("SHIONARI_DATA_DIR", dir)
+	if storage.Phase7 {
+		if err := os.WriteFile(filepath.Join(dir, ".shionari-phase7-qa"), []byte("synthetic"), 0600); err != nil {
+			t.Fatal(err)
+		}
+	}
 	resolved, err := dataDirectory()
 	if err != nil || resolved != dir {
 		t.Fatalf("data directory: %q %v", resolved, err)

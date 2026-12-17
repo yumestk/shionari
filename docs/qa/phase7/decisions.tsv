@@ -4,3 +4,8 @@ ts	phase	decision	why	evidence	result
 2026-12-17T17:01:24Z	7B	用两条独立连接核对结算顺序与启动凭据	回退时钟曾让结束早于确认，旧 token 曾可申请新写权	7f39a93:internal/library/play_race_test.go	修复后 race 通过
 2026-12-17T17:01:24Z	7B	淘汰单靠附加数据库保存停止意图	W1 不读取附加表，事务提交后仍可激活旧占位并写入 5000 ms	internal/library/play_legacy_test.go	负对照成立
 2026-12-17T17:02:21Z	7B	提交 v9 候选设计，不启用	版本号无法拦截已连接旧版，只改计时表仍存在外键级联路径	schema-proposal.md	独立预验通过，待负责人审阅
+2026-12-17T17:11:11Z	7A	按已确认目标的现场证据计时，保留 v8 对照	同一助手场景严格模式只记目标的 7 秒	b4882d6:internal/launch/target_test.go	第一轮 race 通过
+2026-12-17T17:11:12Z	7B	负责人批准七表迁移，全部门槛通过后启用	默认保持 v8，隔离候选单独编译	dbe9912:internal/storage/phase7.go	候选开发中
+2026-12-17T17:11:12Z	7B	绑定停计与启动代次，写点同步持久时钟下界	跨连接抢写、换目标和停止须原子化	770a30b:internal/library/authority_test.go	候选迁移 overlay 已通过
+2026-12-17T17:11:12Z	review	回派复核发现的时钟、解除和目标采样问题	单次 uptime 跳变污染新作，已知子进程仍在时能解锁，末次取时可越过目标退出	b4882d6:internal/launch	待修复和复验
+2026-12-17T17:11:12Z	7C	停止计时后仍禁重复启动，去掉等待检查点提示	有占位时可能没有可计时的会话	frontend/tests/ui/catalog.spec.ts	Chrome 先失败，修复后 10 项通过

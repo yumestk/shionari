@@ -37,6 +37,9 @@ func run() error {
 	service := &App{kana: vndb.New(nil)}
 	ctx := context.Background()
 	dataDir, err := dataDirectory()
+	if storage.Phase7 && err != nil {
+		return err
+	}
 	service.dataDir = dataDir
 	if err == nil {
 		err = os.MkdirAll(dataDir, 0700)
@@ -123,6 +126,9 @@ func run() error {
 }
 
 func dataDirectory() (string, error) {
+	if storage.Phase7 {
+		return phase7Directory(os.Getenv("SHIONARI_DATA_DIR"))
+	}
 	if override := os.Getenv("SHIONARI_DATA_DIR"); override != "" {
 		return filepath.Abs(override)
 	}
