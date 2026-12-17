@@ -1,6 +1,6 @@
 # 如何复跑与质疑结果
 
-[建议](README.md) · [原始计划](plan.md) · [审计表](decisions.tsv) · [Go 对照输出](baseline.log) · [最终模型输出](checks.log)
+[建议](README.md) · [原始计划](plan.md) · [审计表](decisions.tsv) · [Go 对照输出](baseline.log) · [最终模型输出](checks.log) · [干净导出复核](clean.log)
 
 macOS arm64，Go 1.27.1，Python 3.14.6，Python SQLite 3.53.4。Go 使用项目的 modernc.org/sqlite。模型可用 Python 3.11+ 和支持 STRICT 的 SQLite 运行，用到的都是标准库。以下命令从研究分支仓库根执行。无需启动 Shionari、Windows 程序或服务。
 

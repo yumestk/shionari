@@ -20,3 +20,6 @@ ts	phase	decision	why	evidence	result
 2026-12-17T16:35:50Z	cost	保留约五秒检查点为起点	每样本写入缩短尾损，但样例成功更新数从 1 次升到 11 次，未测磁盘成本	checks.log	VERIFIED
 2026-12-17T16:38:53Z	challenge	复核宽限、恢复授权与建表时序	无计时时钟会跳过等待，旧快照能越过恢复，旧占位能插入检查和建表之间	guard-red.log	NOT VERIFIED
 2026-12-17T16:38:53Z	guards	调度单调时间独立于计时样本，恢复下界取授权与检查点较晚者，初始化使用同一写事务	三个定向回归通过，事务结束后的旧写者仍不受控	checks.log	VERIFIED
+2026-12-17T16:43:18Z	harness	校验 Go 测试名称并固定子进程物理工作路径	干净副本的 /var 与 /private/var 路径差异曾让 Go 报无测试的 PASS，脚本拒绝后统一 PWD	clean.log	VERIFIED
+2026-12-17T16:43:18Z	audit	从干净导出重跑并对比全部模型输出，在检出中复核指定 QA 对象	除耗时外输出逐行相同，Go 具体用例与三项变异检查均实际执行	clean.log	VERIFIED
+2026-12-17T16:43:18Z	limits	保留 Windows 样本、代次证明和正式迁移为验收门槛	合成模型和历史夹具不能证明实机兼容或升级可发布	README.md	INCONCLUSIVE

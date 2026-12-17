@@ -61,7 +61,7 @@ def control(tmp):
             "./internal/launch",
         ],
         cwd=ROOT,
-        env=dict(os.environ, LAB_FIXTURE=str(fixture), GOWORK="off"),
+        env=dict(os.environ, LAB_FIXTURE=str(fixture), GOWORK="off", PWD=str(ROOT)),
         stdout=subprocess.PIPE,
         check=False,
         text=True,
