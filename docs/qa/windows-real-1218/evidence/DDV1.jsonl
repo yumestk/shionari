@@ -1,0 +1,10 @@
+{"t": 1, "event": "attached", "offset_ms": 4, "verified": true, "profile_checks": 9}
+{"t": 13, "event": "observe", "dead": false, "windows": [], "children": 0, "job": null, "ledger": []}
+{"t": 1231, "event": "observe", "dead": false, "windows": [[0, false, 645, 508]], "children": 0, "job": null, "ledger": []}
+{"t": 2008, "event": "observe", "dead": false, "windows": [[0, false, 1029, 796]], "children": 0, "job": null, "ledger": []}
+{"t": 44448, "event": "manual-check"}
+{"t": 102491, "event": "observe", "dead": false, "windows": [], "children": 0, "job": null, "ledger": []}
+{"t": 102594, "event": "observe", "dead": true, "windows": [], "children": 0, "job": null, "ledger": []}
+{"t": 102594, "event": "exit", "life_ms": 102544, "exit_code": "0x0"}
+{"t": 109621, "event": "followup", "descendants": 0, "alive": 0, "samples": 936, "max_gap_ms": 149}
+{"t": 109621, "event": "done"}

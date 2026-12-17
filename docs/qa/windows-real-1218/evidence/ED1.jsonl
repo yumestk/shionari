@@ -1,0 +1,6 @@
+{"t": 1, "event": "attached", "offset_ms": 133, "verified": true, "profile_checks": 9}
+{"t": 12, "event": "observe", "dead": false, "windows": [], "children": 0, "job": null, "ledger": []}
+{"t": 121, "event": "observe", "dead": true, "windows": [], "children": 0, "job": null, "ledger": []}
+{"t": 124, "event": "exit", "life_ms": 160}
+{"t": 7176, "event": "followup", "descendants": 0, "alive": 0, "samples": 72, "max_gap_ms": 120}
+{"t": 7178, "event": "done"}

@@ -1,0 +1,10 @@
+{"t": 0, "event": "attached", "offset_ms": 52, "verified": true, "profile_checks": 9}
+{"t": 10, "event": "observe", "dead": false, "windows": [], "children": 0, "job": 1, "ledger": [[19, 19, null, 0]]}
+{"t": 684, "event": "observe", "dead": false, "windows": [[0, false, 806, 629]], "children": 0, "job": 1, "ledger": [[19, 19, null, 0]]}
+{"t": 801, "event": "observe", "dead": false, "windows": [], "children": 0, "job": 1, "ledger": [[19, 19, null, 0]]}
+{"t": 904, "event": "observe", "dead": true, "windows": [], "children": 0, "job": 0, "ledger": [[19, 19, null, 0]]}
+{"t": 904, "event": "exit", "life_ms": 845, "exit_code": "0xc0000005"}
+{"t": 1414, "event": "observe", "dead": true, "windows": [], "children": 0, "job": -1, "ledger": [[19, 786, "job_empty", 766]]}
+{"t": 7932, "event": "followup", "descendants": 0, "alive": 0, "samples": 77, "max_gap_ms": 117}
+{"t": 9859, "event": "restart", "stable": true, "reservations": 0}
+{"t": 9909, "event": "done"}

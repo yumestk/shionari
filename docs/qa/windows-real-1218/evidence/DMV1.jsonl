@@ -1,0 +1,20 @@
+{"t": 1, "event": "attached", "offset_ms": 46, "verified": true, "profile_checks": 9}
+{"t": 33, "event": "observe", "dead": false, "windows": [], "children": 0, "job": 1, "ledger": [[47, 47, null, 0]]}
+{"t": 1258, "event": "observe", "dead": false, "windows": [[0, false, 645, 508]], "children": 0, "job": 1, "ledger": [[47, 47, null, 0]]}
+{"t": 1920, "event": "observe", "dead": false, "windows": [[0, false, 1029, 796]], "children": 0, "job": 1, "ledger": [[47, 47, null, 0]]}
+{"t": 5310, "event": "observe", "dead": false, "windows": [[0, false, 1029, 796]], "children": 0, "job": 1, "ledger": [[47, 5328, null, 5280]]}
+{"t": 10546, "event": "observe", "dead": false, "windows": [[0, false, 1029, 796]], "children": 0, "job": 1, "ledger": [[47, 10528, null, 10481]]}
+{"t": 15800, "event": "observe", "dead": false, "windows": [[0, false, 1029, 796]], "children": 0, "job": 1, "ledger": [[47, 15728, null, 15681]]}
+{"t": 20996, "event": "observe", "dead": false, "windows": [[0, false, 1029, 796]], "children": 0, "job": 1, "ledger": [[47, 20929, null, 20881]]}
+{"t": 26247, "event": "observe", "dead": false, "windows": [[0, false, 1029, 796]], "children": 0, "job": 1, "ledger": [[47, 26129, null, 26081]]}
+{"t": 31334, "event": "observe", "dead": false, "windows": [[0, false, 1029, 796]], "children": 0, "job": 1, "ledger": [[47, 31329, null, 31282]]}
+{"t": 36598, "event": "observe", "dead": false, "windows": [[0, false, 1029, 796]], "children": 0, "job": 1, "ledger": [[47, 36529, null, 36481]]}
+{"t": 38487, "event": "manual-check"}
+{"t": 41724, "event": "observe", "dead": false, "windows": [[0, false, 1029, 796]], "children": 0, "job": 1, "ledger": [[47, 41728, null, 41681]]}
+{"t": 46940, "event": "observe", "dead": false, "windows": [[0, false, 1029, 796]], "children": 0, "job": 1, "ledger": [[47, 46928, null, 46881]]}
+{"t": 48206, "event": "observe", "dead": true, "windows": [], "children": 0, "job": 0, "ledger": [[47, 46928, null, 46881]]}
+{"t": 48207, "event": "exit", "life_ms": 48244, "exit_code": "0x0"}
+{"t": 48934, "event": "observe", "dead": true, "windows": [], "children": 0, "job": -1, "ledger": [[47, 48229, "job_empty", 48181]]}
+{"t": 55293, "event": "followup", "descendants": 0, "alive": 0, "samples": 469, "max_gap_ms": 166}
+{"t": 57193, "event": "restart", "stable": true, "reservations": 0}
+{"t": 57246, "event": "done"}

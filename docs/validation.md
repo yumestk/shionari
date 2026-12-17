@@ -1,5 +1,13 @@
 # Windows 验收交接
 
+## W2 / W3 真实作品入口 · 2026-12-18
+
+独立分支 `codex/windows-real-lifecycle-1218`，研究起点 `489da25`，产品仍为 `a86af2b`。仅测隔离副本到标题菜单。见[兼容性矩阵与建议](qa/windows-real-1218/README.md)、[方法](qa/windows-real-1218/method.md)、[逐例事件](qa/windows-real-1218/evidence/)和[离线校验](qa/windows-real-1218/verify.py)。
+
+- D、E 在可见桌面达到标题，入口持续持有游戏窗口，正常结束分别少记 63、506 ms。未观察到独立启动器或常驻助手。现有证据支持 v0.1 暂缓通用计时目标设置。保留前轮合成反例，不推算兼容率。
+- W2 在 E 复现。关窗结清 58,201 ms，重开同一游戏进程仍活，原 Job 错误 2，时长未续，游戏退出再开仍留占位。优先处理关窗与明确退出。
+- W3 增补失败启动。D 私有桌面只出现 Direct3D 失败提示，拒绝重试后退出码 0，已入账 26,048 ms。F 可见桌面直启和管理器启动同码异常，后者记 766 ms。请区分进程运行与有效游玩，不以 job_empty 推断已进入游戏。
+
 ## W2 / W3 专项研究 · Windows x64 · 2026-12-17
 
 承接 `4de09eb`，独立研究分支 `codex/windows-lifecycle-research-w2-w3`。仅研究，没有修复生产版或调整 ADR。W1 仍由 macOS 开发端处理。[判断与待决](qa/windows-lifecycle/README.md) · [平台与源码边界](qa/windows-lifecycle/mechanisms.md) · [复核步骤](qa/windows-lifecycle/reproduce.md) · [原始证据](qa/windows-lifecycle/evidence/replay.jsonl)

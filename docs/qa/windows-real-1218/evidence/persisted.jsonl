@@ -1,0 +1,5 @@
+{"case": "DM1", "sessions": [["job_empty", 26049, 26699, 1, 26048]], "launches": [], "quick_check": "ok"}
+{"case": "DMV1", "sessions": [["job_empty", 48182, 48832, 1, 48181]], "launches": [], "quick_check": "ok"}
+{"case": "EMV1", "sessions": [["job_empty", 61166, 61816, 1, 61166]], "launches": [], "quick_check": "ok"}
+{"case": "EMV2", "sessions": [["manager_closed", 58201, 58201, 1, 58201]], "launches": ["running"], "quick_check": "ok"}
+{"case": "FMV1", "sessions": [["job_empty", 767, 1416, 1, 766]], "launches": [], "quick_check": "ok"}

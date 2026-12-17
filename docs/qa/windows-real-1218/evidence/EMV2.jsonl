@@ -1,0 +1,24 @@
+{"t": 1, "event": "attached", "offset_ms": 67, "verified": true, "profile_checks": 9}
+{"t": 14, "event": "observe", "dead": false, "windows": [], "children": 0, "job": 1, "ledger": [[41, 41, null, 0]]}
+{"t": 1348, "event": "observe", "dead": false, "windows": [[0, false, 1030, 605]], "children": 0, "job": 1, "ledger": [[41, 41, null, 0]]}
+{"t": 5496, "event": "observe", "dead": false, "windows": [[0, false, 1030, 605]], "children": 0, "job": 1, "ledger": [[41, 5458, null, 5417]]}
+{"t": 10658, "event": "observe", "dead": false, "windows": [[0, false, 1030, 605]], "children": 0, "job": 1, "ledger": [[41, 10659, null, 10618]]}
+{"t": 15842, "event": "observe", "dead": false, "windows": [[0, false, 1030, 605]], "children": 0, "job": 1, "ledger": [[41, 15858, null, 15818]]}
+{"t": 21057, "event": "observe", "dead": false, "windows": [[0, false, 1030, 605]], "children": 0, "job": 1, "ledger": [[41, 21059, null, 21018]]}
+{"t": 26277, "event": "observe", "dead": false, "windows": [[0, false, 1030, 605]], "children": 0, "job": 1, "ledger": [[41, 26258, null, 26218]]}
+{"t": 31508, "event": "observe", "dead": false, "windows": [[0, false, 1030, 605]], "children": 0, "job": 1, "ledger": [[41, 31458, null, 31417]]}
+{"t": 36649, "event": "observe", "dead": false, "windows": [[0, false, 1030, 605]], "children": 0, "job": 1, "ledger": [[41, 36658, null, 36617]]}
+{"t": 41904, "event": "observe", "dead": false, "windows": [[0, false, 1030, 605]], "children": 0, "job": 1, "ledger": [[41, 41858, null, 41817]]}
+{"t": 47045, "event": "observe", "dead": false, "windows": [[0, false, 1030, 605]], "children": 0, "job": 1, "ledger": [[41, 47058, null, 47018]]}
+{"t": 52263, "event": "observe", "dead": false, "windows": [[0, false, 1030, 605]], "children": 0, "job": 1, "ledger": [[41, 52258, null, 52217]]}
+{"t": 57450, "event": "observe", "dead": false, "windows": [[0, false, 1030, 605]], "children": 0, "job": 1, "ledger": [[41, 57458, null, 57418]]}
+{"t": 58158, "event": "before-close"}
+{"t": 58245, "event": "closed", "reason": "manager_closed", "credit": 58201, "error": 2, "still_live": true}
+{"t": 58988, "event": "reopened", "error": 2, "still_live": true, "stable": true}
+{"t": 59102, "event": "observe", "dead": false, "windows": [[0, false, 1030, 605]], "children": 0, "job": null, "ledger": [[41, 58242, "manager_closed", 58201]]}
+{"t": 78726, "event": "manual-check"}
+{"t": 90860, "event": "observe", "dead": true, "windows": [], "children": 0, "job": null, "ledger": [[41, 58242, "manager_closed", 58201]]}
+{"t": 90860, "event": "exit", "life_ms": 90903, "exit_code": "0x0"}
+{"t": 97950, "event": "followup", "descendants": 0, "alive": 0, "samples": 831, "max_gap_ms": 941}
+{"t": 99735, "event": "restart", "stable": true, "reservations": 1}
+{"t": 99787, "event": "done"}
