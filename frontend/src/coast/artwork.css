@@ -1,0 +1,60 @@
+.coast-art, .coast-print, .print-lettering {
+  display: block;
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  border-radius: inherit;
+  pointer-events: none;
+}
+.coast-art {
+  --tide-art: url("./art/tide-wide.jpg");
+  --amber-art: url("./art/amber-wide.jpg");
+  container-type: inline-size;
+  background: var(--navy);
+}
+.coast-art > img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+.coast-print {
+  background:
+    linear-gradient(180deg, #05173699,transparent 45%, transparent 68%, #021431a1),
+    var(--illustration) var(--view) center/cover;
+  filter: hue-rotate(var(--tint));
+}
+.coast-art[data-wide=true] > .coast-print {
+  background: var(--illustration) 65% center/cover;
+}
+.print-lettering {
+  inset: 4%;
+  padding: 6% 5%;
+  text-align: center;
+  color: #fff9e5;
+  border: 1px solid #fff8d85c;
+  text-shadow: 0 1px 7px #081539b8;
+  font: 600 11cqw/1.36 var(--serif);
+}
+.print-star { color:#fff2bc; display:block; font-size: 7cqw; margin-bottom: 4cqw; }
+.print-title {
+  display:-webkit-box;
+  -webkit-line-clamp: 3;
+  -webkit-box-orient: vertical;
+  overflow:hidden;
+  overflow-wrap:anywhere;
+  text-wrap:balance;
+  white-space:normal;
+}
+.print-imprint { position:absolute; bottom:5%; left:0; right:0; font:italic 5.2cqw Georgia; letter-spacing:.07em; }
+.framed-print {
+  display:block;
+  position:absolute;
+  top:13%;
+  left:58%;
+  transform: translateX(-50%) rotate(5deg);
+  height:65%;
+  aspect-ratio:2/3;
+  border-radius: 4px;
+  box-shadow: -2px 0 #b9a99e,-6px 1px #eee9db,-8px 1px #786c66,0 20px 40px #09172399;
+}

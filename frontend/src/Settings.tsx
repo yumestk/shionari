@@ -25,7 +25,7 @@ const sliders = [
   { key: "brightness", label: "背景亮度", description: "调整背景图像的明暗，保留文字和封面的对比度。", min: 20 },
 ] as const;
 
-export function useAppearance() {
+export function useAppearance(beforeClose: () => Promise<boolean>) {
   const [value, setValue] = useState<Appearance>();
   const [defaults, setDefaults] = useState<Appearance>();
   const [loadError, setLoadError] = useState("");
@@ -34,7 +34,7 @@ export function useAppearance() {
   const [closeFailed, setCloseFailed] = useState(false);
   const closingNow = useRef(false);
   const current = useRef<Appearance>();
-  const [writes] = useState(() => new AppearanceWrites((next) => Native.SaveAppearance(next), setStatus));
+  const [writes] = useState(() => new AppearanceWrites<Appearance>((next) => Native.SaveAppearance(next), setStatus));
 
   function load() {
     setLoadError("");
@@ -51,7 +51,12 @@ export function useAppearance() {
       closingNow.current = true;
       setClosing(true);
       setCloseFailed(false);
-      void writes.flush().then(async (saved) => {
+      void Promise.all([writes.flush(), beforeClose()]).then(async ([saved, ready]) => {
+        if (!ready) {
+          closingNow.current = false;
+          setClosing(false);
+          return;
+        }
         if (saved) await Native.FinishAppearanceClose();
         else throw new Error("外观设置未保存");
       }).catch(() => {
@@ -62,7 +67,7 @@ export function useAppearance() {
     });
     load();
     return off;
-  }, [writes]);
+  }, [writes, beforeClose]);
 
   function change(patch: Partial<Appearance>) {
     if (closingNow.current || !current.current) return;

@@ -27,6 +27,8 @@ func init() {
 	application.RegisterEvent[[]string]("import:exe-drop")
 }
 
+var coastPreview string
+
 func main() {
 	if err := run(); err != nil {
 		log.Fatal(err)
@@ -75,7 +77,17 @@ func run() error {
 		log.Printf("open Shionari data: %v", err)
 	}
 
+	title := "Shionari（潮鳴り）"
+	var windows application.WindowsOptions
+	if coastPreview == "isolated" {
+		title = "Shionari · 潮鸣  |  海岸线 · 独立体验库"
+		if dataDir == "" {
+			return err
+		}
+		windows.WebviewUserDataPath = filepath.Join(dataDir, "WebView2")
+	}
 	app := application.New(application.Options{
+		Windows:    windows,
 		Name:       "Shionari",
 		ShouldQuit: service.canCloseAppearance,
 		Assets: application.AssetOptions{
@@ -88,9 +100,11 @@ func run() error {
 		},
 	})
 	service.window = app.Window.NewWithOptions(application.WebviewWindowOptions{
-		Title:            "Shionari（潮鳴り）",
-		Width:            860,
-		Height:           640,
+		Title:            title,
+		Width:            1200,
+		MinWidth:         800,
+		Height:           780,
+		MinHeight:        590,
 		URL:              "/",
 		EnableFileDrop:   true,
 		BackgroundType:   application.BackgroundTypeSolid,
@@ -123,6 +137,13 @@ func run() error {
 }
 
 func dataDirectory() (string, error) {
+	if coastPreview == "isolated" {
+		file, err := os.Executable()
+		if err != nil {
+			return "", err
+		}
+		return filepath.Join(filepath.Dir(file), "CoastLibrary"), nil
+	}
 	if override := os.Getenv("SHIONARI_DATA_DIR"); override != "" {
 		return filepath.Abs(override)
 	}

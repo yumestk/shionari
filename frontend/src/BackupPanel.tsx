@@ -152,8 +152,8 @@ export function BackupPanel({ disabled, flushAppearance }: {
           <dt>游玩会话</dt><dd>{state.preview.manifest.sessions} 条</dd>
           <dt>受管图片</dt><dd>封面 {state.preview.manifest.covers} 张，背景 {state.preview.manifest.backgrounds} 张</dd>
         </dl>
-        <p>恢复将完整替换当前作品资料、游玩记录和应用设置，不会与现有游戏库合并。游戏本体与游戏存档不会受到影响。</p>
-        <p className="settings-muted">恢复前会自动保留当前数据快照。换电脑后可能需要手动重设启动路径。Shionari 不会自动搜索或改写路径。</p>
+        <p>恢复将完整替换当前作品资料、游玩记录和外观设置，不会与现有游戏库合并。游戏本体与游戏存档不会受到影响。</p>
+        <p className="settings-muted">恢复前会自动保留当前 v8 数据快照。原手记仍在旧库目录中，恢复与回退均不会带入；主题和声音偏好保留在本机。换电脑后可能需要手动重设启动路径。Shionari 不会自动搜索或改写路径。</p>
         {state.error && <p role="alert">{state.error}</p>}
         <div className="row settings-actions">
           <button autoFocus type="button" onClick={cancel}>取消恢复</button>

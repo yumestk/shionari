@@ -44,7 +44,7 @@ type View =
 export type LibraryRequest = { kind: "add" } | { kind: "detail" | "edit"; id: string };
 
 export function Library({ visible, request, onImportSaved }: {
-  visible: boolean; request?: LibraryRequest; onImportSaved: () => void;
+  visible: boolean; request?: LibraryRequest; onImportSaved: (id?: string) => void;
 }) {
   const [list, setList] = useState<WorkSummary[]>([]);
   const [loading, setLoading] = useState(true);
@@ -168,7 +168,7 @@ export function Library({ visible, request, onImportSaved }: {
 
   function imported(result: ImportResult, active: boolean) {
     if (!result.work) return;
-    onImportSaved();
+    onImportSaved(active ? result.work.id : undefined);
     if (!active) {
       void reload();
       return;
@@ -412,7 +412,7 @@ export function Library({ visible, request, onImportSaved }: {
       <dialog ref={confirmation} aria-labelledby="delete-title" aria-describedby="delete-description"
         onClose={deleteIfConfirmed}>
         <h1 id="delete-title">删除作品档案</h1>
-        <p id="delete-description">确定删除「{target?.title}」？应用中的档案、受管封面及背景、游玩历史和累计时长将移除。游戏本体、原始图片和存档会保留。</p>
+        <p id="delete-description">确定删除「{target?.title}」？应用中的档案、受管封面及背景、游玩历史和累计时长将移除。游戏本体、原始图片、存档和独立手记文件会保留。</p>
         <form method="dialog" className="row">
           <button value="cancel">保留作品</button>
           <button className="danger" value="delete">确认删除</button>

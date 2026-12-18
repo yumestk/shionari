@@ -1,0 +1,195 @@
+.coast {
+  --tall: url("./art/tide-tall.jpg");
+  --wide: url("./art/tide-wide.jpg");
+  --folio: clamp(184px, 21.3vw, 360px);
+}
+
+.coast[data-style="amber"] {
+  --tall: url("./art/amber-tall.jpg");
+  --wide: url("./art/amber-wide.jpg");
+}
+
+.coast-sea {
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+  pointer-events: none;
+  overflow: hidden;
+  background: var(--dark, #051331);
+}
+
+.coast-sea[data-scene="surf"] {
+  background: var(--blue, #1747f7);
+}
+
+.coast-sea[data-amber="true"][data-scene="moon"] {
+  background:
+    linear-gradient(180deg, #14133585, transparent 28%, transparent 46%, #161b39b5 63%, #151936 80%),
+    var(--wide) center top / 100% 82% no-repeat,
+    var(--dark, #171c35);
+}
+
+.coast-sea canvas {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+
+.coast-sea[data-amber="true"] .sea-sky {
+  visibility: hidden;
+}
+
+.sea-water {
+  position: absolute;
+  inset: 54.5% 0 0;
+  contain: strict;
+  overflow: hidden;
+}
+
+.coast-sea[data-amber="true"] .sea-water {
+  opacity: .68;
+}
+
+.sea-water canvas {
+  width: 101%;
+  height: 101%;
+  animation: coast-tide 4s ease-in-out alternate infinite;
+}
+
+.sea-water canvas:nth-child(2) {
+  animation-delay: -3.5s;
+  animation-duration: 3.2s;
+}
+
+@keyframes coast-tide {
+  from { opacity: .19; transform: translate3d(-.9%, 0, 0) scaleY(.996); }
+  to { opacity: 1; transform: translate3d(0, .3%, 0) scaleY(1.01); }
+}
+
+.sea-rings {
+  position: absolute;
+  inset: 0;
+}
+
+.sea-rings i {
+  position: absolute;
+  left: 50%;
+  top: 20.88%;
+  width: 58vw;
+  height: 7.2vw;
+  margin: -3.6vw -29vw;
+  border: 1.6px solid #b9fbffb0;
+  box-shadow: 0 2px 5px #ceeaff50, inset 0 1px #dcffff30;
+  border-radius: 50%;
+  opacity: 0;
+}
+
+.coast-sea[data-scene="shelf"] {
+  background:
+    radial-gradient(ellipse at 4% 30%, var(--shade, #061f67), transparent 62%),
+    linear-gradient(120deg, var(--navy, #041547), var(--dark, #051331) 70%);
+}
+
+.sea-spray {
+  position: absolute;
+  inset: 0;
+  background: radial-gradient(#cdfbff44 .9px, transparent 1.2px) 0 0 / 5px 5px;
+  mask-image: linear-gradient(214deg, #0009, transparent 23%, transparent 63%, #0008);
+}
+
+.sea-curves {
+  position: absolute;
+  width: 83vw;
+  height: 80vh;
+  top: 66vh;
+  right: -18vw;
+  border-radius: 50%;
+  border: 1px solid #4ba6ff3d;
+  transform: rotate(-19deg);
+  box-shadow:
+    0 0 0 6px var(--dark), 0 0 0 7px #4ba6ff3b,
+    0 0 0 29px var(--dark), 0 0 0 30px #4ba6ff32,
+    0 0 0 35px var(--dark), 0 0 0 36px #4ba6ff2e,
+    0 0 0 71px var(--dark), 0 0 0 72px #4ba6ff29;
+}
+
+.sea-panorama {
+  position: absolute;
+  inset: 0 auto 0 0;
+  width: calc(var(--folio) + 1vw);
+  background:
+    linear-gradient(180deg, #06144e 0%, #092082 35%, transparent 63%, #04133888 92%, #041338),
+    var(--tall) 42% 100% / auto 68% no-repeat,
+    var(--navy, #041547);
+  clip-path: ellipse(99% 79% at 0 43%);
+}
+
+.coast-sea[data-amber="false"][data-scene="shelf"]::after {
+  content: "";
+  position: absolute;
+  top: -36%;
+  height: 161%;
+  left: calc(-1 * var(--folio) - 15px);
+  width: calc(2 * var(--folio) + 28px);
+  border-radius: 50%;
+  border-right: 3px solid var(--accent, #54ffe2);
+  box-shadow: 6px 0 #064bff, 10px 0 #0d4aff68, 24px 0 0 -15px #46ffe5;
+}
+
+.coast-sea[data-amber="false"] .sea-panorama::after {
+  content: "";
+  position: absolute;
+  width: 50%;
+  height: 7%;
+  top: 56%;
+  left: 34%;
+  opacity: 0;
+  transform-origin: left;
+  clip-path: polygon(0 50%, 100% 0, 100% 100%);
+  background: linear-gradient(90deg, #fffcd9e6, #fff6c200);
+  animation: coast-light 8s ease-in-out infinite;
+}
+
+@keyframes coast-light {
+  0%, 90%, 100% { opacity: 0; transform: rotate(14deg); }
+  40% { opacity: .75; transform: rotate(-6deg); }
+  69% { opacity: .1; transform: rotate(-21deg); }
+}
+
+.coast-sea[data-amber="true"][data-scene="shelf"] {
+  background: linear-gradient(130deg, #252541, #161b32);
+}
+
+.coast-sea[data-amber="true"] .sea-panorama {
+  inset: 0 0 auto;
+  width: 100%;
+  height: clamp(200px, 34vh, 375px);
+  clip-path: none;
+  background:
+    linear-gradient(90deg, #151632d6, transparent 64%),
+    linear-gradient(#1916395e, transparent 49%, var(--dark, #171c35) 97%),
+    var(--wide) 50% 53% / cover;
+}
+
+.coast-sea[data-amber="true"] .sea-curves {
+  opacity: .38;
+}
+
+.coast-sea[data-still="true"] .sea-water canvas,
+.coast-sea[data-still="true"][data-amber="false"] .sea-panorama::after {
+  animation: none;
+}
+
+@media (max-width: 930px) {
+  .coast { --folio: 19vw; }
+}
+
+@media (max-width: 740px) {
+  .coast { --folio: 130px; }
+}
+
+@media (max-width: 610px) {
+  .sea-panorama { width: 100%; clip-path: none; opacity: .35; background-size: 100% 100%, cover; }
+  .coast-sea[data-scene="shelf"]::after { display: none; }
+}
