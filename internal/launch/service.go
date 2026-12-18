@@ -278,7 +278,12 @@ func (s *Service) observe(ctx context.Context, run library.Launch) observation {
 	result.playClockUnavailable = result.state == Running && s.clock != nil && !now.valid
 	if result.state != Idle {
 		if run.Phase == "running" || s.timers[run.Token] != nil {
-			logPlayError(s.observePlay(ctx, run, result.state == Running, now))
+			err := s.observePlay(ctx, run, result.state == Running, now)
+			logPlayError(err)
+			if timer := s.timers[run.Token]; result.state == Running &&
+				(err != nil || (timer != nil && timer.claimed && timer.awaitingCheckpoint)) {
+				result.playClockUnavailable = true
+			}
 		}
 		return result
 	}

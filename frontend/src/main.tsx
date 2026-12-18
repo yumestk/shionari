@@ -68,11 +68,11 @@ function Shionari() {
       {page === "settings" && <Settings appearance={appearance} />}
     </main>
     </>}
-    {(failure || appearance.closeFailed) && <aside className="appearance-feedback" aria-label="设置保存">
-      <p role="alert">{failure || "无法完成关闭，请重试。"}</p>
+    {appearance.closeDialog}
+    {failure && <aside className="appearance-feedback" aria-label="设置保存">
+      <p role="alert">{failure}</p>
       <div className="row">
         <button type="button" onClick={appearance.retry}>重试保存</button>
-        {appearance.closeFailed && <button type="button" onClick={appearance.discardAndClose}>放弃未保存更改并退出</button>}
       </div>
     </aside>}
   </div>;

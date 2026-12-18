@@ -29,8 +29,16 @@ async function deliver(resolve: () => void) {
 
 const catalog = {
   works: [work],
+  sampleIds: [] as string[],
   saving: false,
   starts: 0,
+  launchState: "",
+  minimised: 0,
+  exits: 0,
+  failMinimise: false,
+  failExit: false,
+  failAppearance: false,
+  autoHistory: false,
   holdStatuses: false,
   releaseStatuses: () => statuses.resolve([]),
   requestClose: () => listeners.get("appearance:flush")?.forEach(notify => notify()),
@@ -45,9 +53,25 @@ declare global {
 }
 window.catalog = catalog;
 
+export const Window = {
+  async Minimise() {
+    if (catalog.failMinimise) throw Error("minimise failed");
+    catalog.minimised++;
+  },
+};
+
 export const App = {
   GetAppearance: () => request<Reply<"GetAppearance">>({ preferences, defaults: preferences }),
-  LaunchStatuses: () => request<Reply<"LaunchStatuses">>(catalog.holdStatuses ? statuses.promise : []),
+  SaveAppearance: () => request(catalog.failAppearance ? Promise.reject(Error("write failed")) : undefined),
+  async FinishAppearanceClose() {
+    if (catalog.failExit) throw Error("exit failed");
+    catalog.exits++;
+  },
+  LaunchStatuses: () => request<Reply<"LaunchStatuses">>(catalog.holdStatuses ? statuses.promise :
+    catalog.launchState ? [{
+      workId:work.id, state:catalog.launchState, installation:"ready", detail:"", recoveryKey:"",
+      recoveryRequiresRestart:false, lastPlayedAtUtcMs:null, playClockUnavailable:false,
+    }] : []),
   ChooseEXE: () => request({ hints:{path:"C:/fixture.exe"}, duplicates:[] }),
   InspectEXE: (path:string) => {
     if (!path.endsWith(".exe")) throw Error("invalid", {cause:{message:"请选择单个 .exe 文件。",field:"launchPath"}});
@@ -63,7 +87,9 @@ export const App = {
   },
   GetWork: (id: string) => request(catalog.works.find(item => item.id === id) ?? Promise.reject(Error("missing"))),
   GetPlayHistory: () => request<Reply<"GetPlayHistory">>({
-    totalMs: 0, manualMs: 0, settledMs: 0, historicalMs: null, history: [], manual: [],
+    totalMs: 0, manualMs: 0, settledMs: 0, historicalMs: null, manual: [],
+    history: catalog.autoHistory ? [{id:"1",startedAtUtcMs:1,confirmedAtUtcMs:1001,
+      closedAtUtcMs:1002,endReason:"job_empty",creditedMs:1000}] : [],
     current: null, firstPlayedAtUtcMs: null, lastPlayedAtUtcMs: null,
   }),
   GetProfile: () => request<Reply<"GetProfile">>({
@@ -89,6 +115,6 @@ export const App = {
 };
 
 export const Call = {
-  ByName: (name:string) => request(name === "main.App.SearchNotes" ? { "1:12": ["灯塔"] } :
+  ByName: (name:string) => request(name === "main.App.CoastSamples" ? catalog.sampleIds : name === "main.App.SearchNotes" ? { "1:12": ["灯塔"] } :
     name === "main.App.GetPlayTotals" ? { "1": 3_600_000, "2": 1_800_000 } : ""),
 };

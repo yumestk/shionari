@@ -269,3 +269,81 @@ test("both edit entries preserve the journal tab and shelf filter in amber", asy
   await expect(page.getByRole("searchbox")).toHaveValue("潮");
   await expect(page.locator(".shelf-tile strong")).toHaveText("潮鳴り · 夏");
 });
+
+test("close protection keeps the journal and the running session on cancel or minimise", async ({page}) => {
+  await button(page, "‹ 返回海岸").click();
+  await button(page, "翻开手记").click();
+  const note = page.getByRole("textbox", { name: "我的手记" });
+  await note.fill("海岸的风");
+  await page.evaluate(() => {
+    window.catalog.launchState = "running";
+    window.catalog.requestClose();
+    window.catalog.requestClose();
+  });
+  const prompt = page.getByRole("dialog", { name: "还有作品正在启动或运行" });
+  await expect(prompt).toHaveCount(1);
+  await expect(prompt.getByRole("button", { name:"取消" })).toBeFocused();
+  await page.keyboard.press("Escape");
+  await expect(note).toHaveValue("海岸的风");
+  await page.evaluate(() => { window.catalog.failMinimise = true; window.catalog.requestClose(); });
+  await button(page, "最小化到任务栏").click();
+  await expect(page.getByRole("heading", { name:"未能最小化窗口" })).toBeVisible();
+  await page.evaluate(() => { window.catalog.failMinimise = false; });
+  await button(page, "最小化到任务栏").click();
+  await expect(note).toHaveValue("海岸的风");
+  await expect(note).toBeEnabled();
+  expect(await page.evaluate(() => [window.catalog.minimised, window.catalog.exits, window.catalog.starts])).toEqual([1,0,0]);
+});
+
+test("close protection still checks launch state after discarding failed appearance writes", async ({page}) => {
+  await button(page, "‹ 返回海岸").click();
+  await page.getByTitle("偏好设置").click();
+  await page.evaluate(() => { window.catalog.failAppearance = true; window.catalog.launchState = "starting"; });
+  await button(page, "减弱动态").click();
+  await page.evaluate(() => window.catalog.requestClose());
+  await button(page, "放弃外观修改并退出").click();
+  await expect(button(page, "仍然退出")).toBeVisible();
+  expect(await page.evaluate(() => window.catalog.exits)).toBe(0);
+  await page.evaluate(() => { window.catalog.failExit = true; });
+  await button(page, "仍然退出").click();
+  await expect(page.getByRole("heading", { name:"未能完成关闭" })).toBeVisible();
+  await page.evaluate(() => { window.catalog.failExit = false; window.catalog.failAppearance = false; });
+  await button(page, "重试").click();
+  await button(page, "仍然退出").click();
+  expect(await page.evaluate(() => window.catalog.exits)).toBe(1);
+});
+
+test("close protection does not silently exit on a slow status check or block interrupted launches", async ({page}) => {
+  await page.evaluate(() => { window.catalog.holdStatuses = true; window.catalog.requestClose(); });
+  await expect(page.getByRole("heading", { name:"暂时无法确认运行状态" })).toBeVisible();
+  await page.evaluate(() => {
+    window.catalog.releaseStatuses();
+    window.catalog.holdStatuses = false;
+    window.catalog.launchState = "interrupted";
+  });
+  expect(await page.evaluate(() => window.catalog.exits)).toBe(0);
+  await button(page, "重新检查").click();
+  expect(await page.evaluate(() => window.catalog.exits)).toBe(1);
+});
+
+test("automatic history describes observed processes without claiming a successful launch", async ({page}) => {
+  await page.evaluate(() => { window.catalog.autoHistory = true; });
+  await button(page, "‹ 返回海岸").click();
+  await button(page, "翻开手记").click();
+  await button(page, "游玩记录").click();
+  await expect(page.getByText(/自动计时记录关联进程/)).toBeVisible();
+  await expect(page.getByText(/关联进程已结束/)).toBeVisible();
+  await expect(page.getByText(/正常退出/)).toHaveCount(0);
+});
+
+test("personal view keeps an imported title and can reveal all original samples", async ({page}) => {
+  await page.evaluate(async () => { window.catalog.sampleIds = ["1"]; await window.catalog.commit(); });
+  await button(page,"‹ 返回海岸").click();
+  await button(page,"游戏库").click();
+  await expect(page.locator(".shelf-tile strong")).toHaveText(["夏日"]);
+  await page.locator(".collection-scope").click();
+  await expect(page.locator(".shelf-tile strong")).toHaveCount(2);
+  await page.locator(".collection-scope").click();
+  await expect(page.locator(".shelf-tile strong")).toHaveText(["夏日"]);
+  expect(await page.evaluate(() => window.catalog.works.length)).toBe(2);
+});

@@ -4,7 +4,7 @@ import type { WorkSummary } from "../../bindings/github.com/yumestk/shionari/int
 import { AppearanceWrites, type AppearanceStatus } from "../appearance";
 import { progressLabels } from "../catalog";
 import { EditArchive, type ArchiveEditor } from "../PersonalArchive";
-import { usePlayHistory } from "../PlayHistory";
+import { usePlayHistory, playEndings, automaticTimeNote } from "../PlayHistory";
 import { civilLabel, localDate } from "../personal";
 import { summaryDuration } from "../playDisplay";
 import { duration, playDate } from "../playFormat";
@@ -255,7 +255,7 @@ export function Journal(props: JournalProps) {
                 </button>
                 <small role="status">
                   {note.status?.kind === "pending" ? "正在保存…" : note.status?.kind === "saved" ? "已保存 · " : ""}
-                  手记单独保存在本机，不含在 v8 备份中
+                  手记保存在本机，游戏库 ZIP 不含手记
                 </small>
               </div>
             </>}
@@ -297,12 +297,6 @@ export function Journal(props: JournalProps) {
   </dialog>;
 }
 
-const ending: Record<string, string> = {
-  manager_closed: "管理器关闭",
-  interrupted: "跟踪中断",
-  user_confirmed: "跟踪中断 · 人工解除",
-};
-
 function Records({ work, edit, disabled }: {
   work: WorkSummary; edit: (editor: ArchiveEditor) => void; disabled: boolean;
 }) {
@@ -319,13 +313,14 @@ function Records({ work, edit, disabled }: {
     </div>
     {error && <div role="alert">{error}</div>}
     <div className="j-records">
+      <small>{automaticTimeNote}</small>
       {history?.current && <p>本次已确认　{duration(history.current.creditedMs)}</p>}
       {!entries.length && !error && <p>{history ? "暂无带日期的游玩记录。" : "正在读取游玩记录…"}</p>}
       {entries.slice(0, limit).map((row, index) => {
         const record = row.kind === "manual" ? row.record : undefined;
         const credit = row.kind === "manual" ? row.record : row.session;
         const key = row.kind + ":" + credit.id;
-        const reason = row.kind === "auto" && ending[row.session.endReason ?? ""];
+        const reason = row.kind === "auto" && playEndings[row.session.endReason ?? ""];
         const controls = record && <>
           <button disabled={disabled} onClick={() => edit({ kind: "manual", record })}>编辑</button>
           <button disabled={disabled} onClick={() => edit({ kind: "delete", record })}>删除</button>

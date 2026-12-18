@@ -140,3 +140,22 @@
 .backup-preview dt { color: var(--color-muted); }
 .backup-result { margin-block-start: var(--space-4); }
 .backup-result .settings-path { margin-block: var(--space-2); }
+
+dialog.coast.close-tracking {
+  width: min(91vw, 33rem);
+  margin: auto;
+  padding: clamp(22px, 3.2vw, 36px);
+  overflow: auto;
+  font-size: clamp(14px, 1.15vw, 17px);
+}
+.close-tracking h2 { margin: 0; font: italic 700 1.55em/1.4 "Microsoft YaHei UI", sans-serif; color: var(--bright); }
+.close-tracking[data-style=amber] h2 { font: 600 1.55em/1.4 var(--serif); letter-spacing: .07em; }
+.close-tracking p { margin: .85em 0 1.6em; line-height: 1.85; color: var(--soft); }
+.close-tracking > div { display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: .6em; }
+.close-tracking button:not(.coast-primary) { padding: .6em .85em; border-radius: 3px; }
+.close-tracking button:not(.coast-primary):hover { background: var(--lift); color: var(--accent); }
+/* Keep the underlying page inert while checking without flashing on a quick exit. */
+.close-tracking[aria-busy=true], .close-tracking[aria-busy=true]::backdrop {
+  animation: close-check var(--motion-ui, 0ms) .22s backwards;
+}
+@keyframes close-check { from { opacity: 0; } }

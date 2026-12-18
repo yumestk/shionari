@@ -7,8 +7,10 @@ import { civilLabel, latestManual, localDate } from "./personal";
 import { problem } from "./WorkForm";
 import { duration, playDate, recentPlayDate } from "./playFormat";
 
-const endings: Record<string, string> = {
-  job_empty: "正常退出",
+export const automaticTimeNote = "自动计时记录关联进程的运行时间，可能包含启动、标题画面、错误提示和后台助手的等待时间。";
+
+export const playEndings: Record<string, string> = {
+  job_empty: "关联进程已结束",
   manager_closed: "管理器关闭",
   interrupted: "跟踪中断",
   user_confirmed: "跟踪中断 · 人工解除",
@@ -75,10 +77,11 @@ export function PlayHistory({ history, error, running, clockUnavailable, edit, r
         <dt>首次游玩</dt><dd>{first ? civilLabel(first) : firstAuto == null ? "暂无" : playDate(firstAuto)}</dd>
         <dt>最近游玩</dt><dd>{recent ? civilLabel(recent) : latestAuto == null ? "暂无" : recentPlayDate(latestAuto)}</dd>
       </dl>
+      {(running || history.current || automatic.length > 0) && <p className="settings-muted">{automaticTimeNote}</p>}
       {rows.length === 0 ? <p>暂无带日期的游玩记录。</p> :
         <ul className="history-list">{rows.map(row => row.kind === "automatic"
           ? <li key={`auto:${row.session.id}`}>
-            {playDate(row.session.startedAtUtcMs)} · {duration(row.session.creditedMs)} · 自动计时 · {endings[row.session.endReason ?? ""] ?? "已结算"}
+            {playDate(row.session.startedAtUtcMs)} · {duration(row.session.creditedMs)} · 自动计时 · {playEndings[row.session.endReason ?? ""] ?? "已结算"}
           </li>
           : <li className="archive-record" key={`manual:${row.record.id}`}>
             <span>{civilLabel(row.date)} · {duration(row.record.creditedMs)} · 手动补录</span>

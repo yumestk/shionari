@@ -27,13 +27,14 @@ type playSample struct {
 type playClock func() playSample
 
 type playTimer struct {
-	owner           library.PlayOwner
-	claimed, broken bool
-	last            playSample
-	start, sequence int64
-	revision        int64
-	elapsed, saved  time.Duration
-	lastWrite       time.Duration
+	owner              library.PlayOwner
+	claimed, broken    bool
+	awaitingCheckpoint bool
+	last               playSample
+	start, sequence    int64
+	revision           int64
+	elapsed, saved     time.Duration
+	lastWrite          time.Duration
 }
 
 func (timer *playTimer) checkpoint() *library.PlayCheckpoint {
@@ -79,6 +80,7 @@ func (s *Service) savePlay(ctx context.Context, timer *playTimer) error {
 		return err
 	}
 	timer.saved, timer.lastWrite = timer.elapsed, timer.last.uptime
+	timer.awaitingCheckpoint = false
 	timer.revision++
 	return nil
 }
@@ -106,6 +108,9 @@ func (s *Service) observePlay(ctx context.Context, run library.Launch, active bo
 		return nil
 	}
 	timer := s.timers[run.Token]
+	// A status read can reclaim the session immediately after a failed write.
+	// Keep the warning until a fresh checkpoint has actually reached storage.
+	recovering := timer != nil && timer.broken
 	if timer != nil && (timer.broken || !active || !now.valid) {
 		var point *library.PlayCheckpoint
 		if !timer.broken {
@@ -129,7 +134,10 @@ func (s *Service) observePlay(ctx context.Context, run library.Launch, active bo
 		}
 		var id [16]byte
 		rand.Read(id[:])
-		timer = &playTimer{owner: library.PlayOwner{ID: hex.EncodeToString(id[:]), Token: run.Token, ProcessIdentity: owner}}
+		timer = &playTimer{
+			owner:              library.PlayOwner{ID: hex.EncodeToString(id[:]), Token: run.Token, ProcessIdentity: owner},
+			awaitingCheckpoint: recovering,
+		}
 		s.timers[run.Token] = timer
 	}
 	if !timer.claimed {

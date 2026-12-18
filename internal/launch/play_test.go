@@ -280,6 +280,9 @@ func TestPlayCheckpointWriteFailureDiscardsUnconfirmedTime(t *testing.T) {
 		t.Fatal(err)
 	}
 	clock.advance(t, 5, s)
+	if !s.view[work.ID].playClockUnavailable {
+		t.Fatal("checkpoint failure did not mark timing unavailable")
+	}
 	if _, err := db.Exec(`DROP TRIGGER checkpoint_failure`); err != nil {
 		t.Fatal(err)
 	}
@@ -288,6 +291,18 @@ func TestPlayCheckpointWriteFailureDiscardsUnconfirmedTime(t *testing.T) {
 	if record.Current == nil || record.Current.CreditedMs != 0 || record.SettledMs != 5000 ||
 		*record.History[0].EndReason != library.PlayInterrupted {
 		t.Fatalf("failed write replayed time: %+v", record)
+	}
+	states, err := s.Statuses(t.Context())
+	if err != nil || len(states) != 1 || !states[0].PlayClockUnavailable || states[0].State != Running {
+		t.Fatalf("status read hid the write failure or released the launch: %+v %v", states, err)
+	}
+	clock.advance(t, 5, s)
+	states, err = s.Statuses(t.Context())
+	if err != nil || len(states) != 1 || states[0].PlayClockUnavailable || states[0].State != Running {
+		t.Fatalf("warning survived a healthy checkpoint: %+v %v", states, err)
+	}
+	if got := playHistory(t, lib, work.ID); got.Current == nil || got.Current.CreditedMs != 5000 || got.SettledMs != 5000 {
+		t.Fatalf("recovery counted unconfirmed time: %+v", got)
 	}
 }
 
