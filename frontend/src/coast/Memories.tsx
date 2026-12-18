@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState, type CSSProperties } from "react";
-import { Events } from "@wailsio/runtime";
+import { Call, Events } from "@wailsio/runtime";
 import { App as Native } from "../../bindings/github.com/yumestk/shionari";
 import type { Profile, ProfileDay, ProfileDayWork, WorkSummary } from "../../bindings/github.com/yumestk/shionari/internal/library";
 import { LatestRequest } from "../latest";
@@ -9,7 +9,7 @@ import { problem } from "../WorkForm";
 import { Artwork } from "./Artwork";
 import "./memories.css";
 
-function useFootprints(year: number, revision: number) {
+function useFootprints(year: number, revision: number, personal: boolean) {
   const [snapshot, setSnapshot] = useState<Profile>();
   const [failure, setFailure] = useState<{ year: number; message: string }>();
   const [attempt, setAttempt] = useState(0);
@@ -23,7 +23,7 @@ function useFootprints(year: number, revision: number) {
       const key = `${zone}/${new Date().toDateString()}`;
       if (ifDateChanged && lastDate === key) return;
       lastDate = key;
-      const request = Native.GetProfile(requested, zone);
+      const request = personal ? Call.ByName("main.App.PersonalProfile", requested, zone) : Native.GetProfile(requested, zone);
       const current = latest.track(request);
       void request.then((profile) => {
         if (!current()) return;
@@ -48,7 +48,7 @@ function useFootprints(year: number, revision: number) {
       window.removeEventListener("focus", onFocus);
       document.removeEventListener("visibilitychange", onFocus);
     };
-  }, [requested, attempt, revision]);
+  }, [requested, attempt, revision, personal]);
 
   return {
     profile: snapshot?.year === (year || snapshot?.currentYear) ? snapshot : undefined,
@@ -197,11 +197,12 @@ function Postcards({ cursor, days, latest, works, open, select }: {
   </div>;
 }
 
-export function Memories({ works, open, revision }: {
+export function Memories({ works, open, revision, personal }: {
+  personal: boolean;
   works: WorkSummary[]; open: (work: WorkSummary) => void; revision: number;
 }) {
   const [selection, setSelection] = useState<string>();
-  const { profile, error, retry } = useFootprints(selection ? Number(selection.slice(0, 4)) : 0, revision);
+  const { profile, error, retry } = useFootprints(selection ? Number(selection.slice(0, 4)) : 0, revision, personal);
   const cursor = selection?.length === 4 ? profile?.days?.at(-1)?.date ?? selection + "-12"
     : selection ?? profile?.today ?? "";
   const month = cursor.slice(0, 7);

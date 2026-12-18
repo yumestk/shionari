@@ -1,5 +1,5 @@
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
-import { Events } from "@wailsio/runtime";
+import { Call, Events } from "@wailsio/runtime";
 import { ImportView } from "../ImportView";
 import { App as Native } from "../../bindings/github.com/yumestk/shionari";
 import type { WorkSummary } from "../../bindings/github.com/yumestk/shionari/internal/library";
@@ -70,7 +70,11 @@ export function Coast({appearance, manage, settings, focusId, select, importRevi
   const [reduced,setReduced] = useState(() => matchMedia("(prefers-reduced-motion: reduce)").matches);
   const motion = appearance.value?.motion ?? "system";
   const still = motion === "off" || (motion === "system" && reduced);
-  const [works,setWorks] = useState<WorkSummary[]>();
+  const [catalog,setWorks] = useState<WorkSummary[]>();
+  const [samples,setSamples] = useState<Set<string>>(new Set());
+  const personal = samples.size > 0 && !prefs.showSamples;
+  const works = useMemo(() => personal ? catalog?.filter(w => !samples.has(w.id) || w.launchPath || w.vndb) : catalog,
+    [catalog, personal, samples]);
   const [revision,setRevision] = useState(0);
   const [error,setError] = useState("");
   const version = useRef(0);
@@ -109,12 +113,14 @@ export function Coast({appearance, manage, settings, focusId, select, importRevi
     let active = true;
     async function reload() {
       try {
-        let stamp, items;
+        let stamp, items, ids;
         do {
           stamp = version.current;
-          items = await Native.ListWorks();
+          [items, ids] = await Promise.all([Native.ListWorks(), Call.ByName("main.App.CoastSamples").catch(() => null)]);
           if (!active) return;
         } while (version.current !== stamp);
+        setSamples(new Set(Array.isArray(ids) ? ids : []));
+        if (ids === null) setMessage("无法区分体验作品，已显示全部藏书。");
         setWorks(items ?? []);
         setError("");
       } catch (failure) {
@@ -141,8 +147,8 @@ export function Coast({appearance, manage, settings, focusId, select, importRevi
   const books = sampled.length ? sampled : recent;
   const index = Math.max(0,books.findIndex(work => work.id === focusId));
   const current = books[index];
-  const book = journal && (works?.find(w => w.id === journal.work.id && w.createdAtUtcMs === journal.work.createdAtUtcMs) ?? journal.work);
-  const editingWork = editing && works?.find(w => w.id === editing.work.id && w.createdAtUtcMs === editing.work.createdAtUtcMs);
+  const book = journal && (catalog?.find(w => w.id === journal.work.id && w.createdAtUtcMs === journal.work.createdAtUtcMs) ?? journal.work);
+  const editingWork = editing && catalog?.find(w => w.id === editing.work.id && w.createdAtUtcMs === editing.work.createdAtUtcMs);
   function editWork(work:WorkSummary, path:boolean) {
     setEditing({work,path});
     cue("open");
@@ -188,6 +194,13 @@ export function Coast({appearance, manage, settings, focusId, select, importRevi
     setScene(next);
     setQuiet(false);
     if (next === "surf" || next === "moon") patch({mode:next});
+  }
+  function switchCollection() {
+    patch({showSamples:personal});
+    setRoaming(undefined);
+    setPinned(undefined);
+    cue("navigate");
+    setMessage(personal ? "已显示全部藏书，含体验作品" : "已收起体验作品，所有资料仍在库中");
   }
   function find() { go("library"); setSearch(n => n + 1); }
   function open(work:WorkSummary) {
@@ -288,6 +301,9 @@ export function Coast({appearance, manage, settings, focusId, select, importRevi
         <button aria-pressed={scene === "memories"} onClick={() => go("memories")}>足迹</button>
       </nav>
       <div className="coast-tools">
+        {samples.size > 0 && <button className="collection-scope" onClick={switchCollection}
+          title={personal ? "显示全部藏书，含 " + samples.size + " 部体验作品" : "收起体验作品"}
+          aria-pressed={!personal}>{personal ? "个人" : "全部"}<span aria-hidden="true">⌄</span></button>}
         <button title="查找作品 · Ctrl K" onClick={find}><Icon name="search"/></button>
         <button title="添加作品" aria-label="添加作品" className="add-work" onClick={() => setAdding(true)}>＋</button>
         <button title="偏好设置" onClick={() => panel.current?.showModal()}><Icon name="setting"/></button>
@@ -321,7 +337,7 @@ export function Coast({appearance, manage, settings, focusId, select, importRevi
       <button className="coast-primary" onClick={() => setAdding(true)}>＋　添加作品</button>
     </div> : scene === "library" ?
       <Shelf works={works} selected={focusId} open={open} focusSearch={search} reading={!!journal || !!editing} amber={amber} still={still}/> :
-      <Memories works={works} open={open} revision={revision}/>}
+      <Memories key={String(personal)} personal={personal} works={works} open={open} revision={revision}/>}
     <footer className="coast-footer">
       <button className="edition" onClick={() => { patch({amber:!amber}); cue("navigate"); }}><Crest/>{amber?"余晖":"潮线"} <kbd>V</kbd></button>
       {home && current && <>
@@ -416,6 +432,9 @@ export function Coast({appearance, manage, settings, focusId, select, importRevi
             audio.current.cue(kind,i,amber);
           }}>▷ {["水滴","翻书","邮戳","启程"][i]}</button>)}</div>
         <h3>资料与设置</h3>
+        {samples.size > 0 && <div className="pref-row collection-pref">
+          <button onClick={switchCollection} aria-pressed={!personal}>{personal ? "显示" : "收起"} {samples.size} 部体验作品</button>
+        </div>}
         <div className="pref-row"><button onClick={() => manage()}>管理作品</button><button onClick={settings}>外观与备份</button></div>
       </div>
     </dialog>

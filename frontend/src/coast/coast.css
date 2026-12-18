@@ -130,3 +130,7 @@ dialog.coast-options {
 .import-popup .work-form fieldset { padding:0; border:0 }
 .import-popup .work-form legend { display:none }
 .mem-print .coast-art>img, .j-print .coast-art>img { object-position:50% 28% }
+
+.coast-tools button.collection-scope { display:flex; align-items:center; gap:5px; font-size:14px; padding:0 12px; border-radius:20px; color:var(--accent) }
+.collection-scope span { margin-top:-4px }
+.collection-pref { margin-bottom:10px }

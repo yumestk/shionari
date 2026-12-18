@@ -9,6 +9,7 @@ import (
 	"slices"
 	"sort"
 	"strconv"
+	"strings"
 	"time"
 )
 
@@ -55,6 +56,19 @@ type ProfileRecent struct {
 // Profile aggregates persisted credit from a single read-only snapshot.
 // now and the display zone are supplied by the caller.
 func (l *Library) Profile(ctx context.Context, year int, zone *time.Location, now time.Time) (Profile, error) {
+	return l.profile(ctx, year, zone, now, false)
+}
+
+func (l *Library) PersonalProfile(ctx context.Context, year int, zone *time.Location, now time.Time) (Profile, error) {
+	return l.profile(ctx, year, zone, now, true)
+}
+
+type profileRead struct {
+	*sql.Tx
+	excludedIDs string
+}
+
+func (l *Library) profile(ctx context.Context, year int, zone *time.Location, now time.Time, personal bool) (Profile, error) {
 	today := now.In(zone)
 	if year == 0 {
 		year = today.Year()
@@ -71,14 +85,23 @@ func (l *Library) Profile(ctx context.Context, year int, zone *time.Location, no
 		return Profile{}, err
 	}
 	defer tx.Rollback()
-	if err := tx.QueryRowContext(ctx, `SELECT COUNT(*), COUNT(*) FILTER (WHERE progress='completed') FROM works`).
-		Scan(&result.WorkCount, &result.CompletedCount); err != nil {
+	read := profileRead{Tx: tx, excludedIDs: "[]"}
+	if personal {
+		ids, err := coastSamples(ctx, tx)
+		if err != nil {
+			return Profile{}, err
+		}
+		read.excludedIDs = "[" + strings.Join(ids, ",") + "]"
+	}
+	if err := tx.QueryRowContext(ctx, `SELECT COUNT(*), COUNT(*) FILTER (WHERE progress='completed'),
+        COALESCE(SUM(historical_play_ms),0) FROM works WHERE id NOT IN (SELECT value FROM json_each(?))`, read.excludedIDs).
+		Scan(&result.WorkCount, &result.CompletedCount, &result.HistoricalMs); err != nil {
 		return Profile{}, err
 	}
-	if err := result.readSpans(ctx, tx, zone); err != nil {
+	if err := result.readSpans(ctx, read, zone); err != nil {
 		return Profile{}, err
 	}
-	if err := result.readRecent(ctx, tx, zone); err != nil {
+	if err := result.readRecent(ctx, read, zone); err != nil {
 		return Profile{}, err
 	}
 	return result, tx.Commit()
@@ -89,12 +112,13 @@ type dayCredits struct {
 	works         map[string]ProfileDayWork
 }
 
-func (p *Profile) readSpans(ctx context.Context, tx *sql.Tx, zone *time.Location) error {
+func (p *Profile) readSpans(ctx context.Context, tx profileRead, zone *time.Location) error {
 	rows, err := tx.QueryContext(ctx, `
 		SELECT w.id, w.title, p.start_utc_ms, p.credited_ms
 		FROM play_sessions s JOIN play_spans p ON p.session_id=s.id
 		JOIN works w ON w.id=s.work_id WHERE s.closed_at_utc_ms IS NOT NULL
-	`)
+		AND w.id NOT IN (SELECT value FROM json_each(?))
+	`, tx.excludedIDs)
 	if err != nil {
 		return err
 	}
@@ -185,12 +209,10 @@ func creditDay(days map[string]*dayCredits, date, workID, title string, ms int64
 	bucket.works[workID] = credit
 }
 
-func (p *Profile) readManualDays(ctx context.Context, tx *sql.Tx, years map[int]bool, days map[string]*dayCredits) error {
-	if err := tx.QueryRowContext(ctx, "SELECT COALESCE(SUM(historical_play_ms),0) FROM works").Scan(&p.HistoricalMs); err != nil {
-		return err
-	}
+func (p *Profile) readManualDays(ctx context.Context, tx profileRead, years map[int]bool, days map[string]*dayCredits) error {
 	rows, err := tx.QueryContext(ctx, `SELECT m.played_date, m.credited_ms, w.id, w.title
-		FROM manual_play_records m JOIN works w ON w.id=m.work_id`)
+		FROM manual_play_records m JOIN works w ON w.id=m.work_id
+		WHERE w.id NOT IN (SELECT value FROM json_each(?))`, tx.excludedIDs)
 	if err != nil {
 		return err
 	}
@@ -223,18 +245,19 @@ func (p *Profile) readManualDays(ctx context.Context, tx *sql.Tx, years map[int]
 	return addPlayCredit(&p.TotalMs, p.HistoricalMs)
 }
 
-func (p *Profile) readRecent(ctx context.Context, tx *sql.Tx, zone *time.Location) error {
+func (p *Profile) readRecent(ctx context.Context, tx profileRead, zone *time.Location) error {
 	rows, err := tx.QueryContext(ctx, `
 		WITH recent AS (
 			SELECT s.id, s.work_id, s.last_confirmed_at_utc_ms, s.rowid AS ordinal
 			FROM play_sessions s WHERE s.closed_at_utc_ms IS NOT NULL
+			AND s.work_id NOT IN (SELECT value FROM json_each(?))
 			AND EXISTS (SELECT 1 FROM play_spans p WHERE p.session_id=s.id)
 			ORDER BY s.last_confirmed_at_utc_ms DESC, s.rowid DESC LIMIT 5
 		)
 		SELECT r.id, w.id, w.title, w.cover_ref, r.last_confirmed_at_utc_ms, SUM(p.credited_ms)
 		FROM recent r JOIN works w ON w.id=r.work_id JOIN play_spans p ON p.session_id=r.id
 		GROUP BY r.id ORDER BY r.last_confirmed_at_utc_ms DESC, r.ordinal DESC
-	`)
+	`, tx.excludedIDs)
 	if err != nil {
 		return err
 	}
@@ -252,7 +275,8 @@ func (p *Profile) readRecent(ctx context.Context, tx *sql.Tx, zone *time.Locatio
 		return err
 	}
 	manual, err := tx.QueryContext(ctx, `SELECT m.id,w.id,w.title,w.cover_ref,m.played_date,m.credited_ms
-		FROM manual_play_records m JOIN works w ON w.id=m.work_id ORDER BY m.played_date DESC,m.id DESC LIMIT 5`)
+		FROM manual_play_records m JOIN works w ON w.id=m.work_id
+		WHERE w.id NOT IN (SELECT value FROM json_each(?)) ORDER BY m.played_date DESC,m.id DESC LIMIT 5`, tx.excludedIDs)
 	if err != nil {
 		return err
 	}
