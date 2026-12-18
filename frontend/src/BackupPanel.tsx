@@ -104,7 +104,7 @@ export function BackupPanel({ disabled, flushAppearance }: {
 
   return <section className="settings-block" aria-labelledby="data-backup">
     <h3 id="data-backup">备份与恢复</h3>
-    <p className="settings-muted">备份包含作品资料、启动配置、封面与自定义背景、游玩记录及应用设置。游戏本体与存档不在备份范围内。</p>
+    <p className="settings-muted">备份包含作品资料、启动配置、封面与自定义背景、游玩记录及外观设置。游戏本体、存档、海岸主题和声音偏好不在备份范围内。手记单独保存在当前库的 journal.sqlite 中，恢复 v8 备份不会带入手记。</p>
     <div className="row settings-actions">
       <button type="button" disabled={disabled} onClick={event => choose("backup", event.currentTarget)}>创建备份</button>
       <button type="button" disabled={disabled} onClick={event => choose("restore", event.currentTarget)}>从备份恢复</button>

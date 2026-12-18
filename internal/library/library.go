@@ -74,7 +74,11 @@ func validateWork(input *WorkInput) error {
 			return InputError{Code: "INVALID_LAUNCH_PATH", Field: "launchPath", Message: "请输入有效的启动路径。"}
 		}
 	}
-	switch input.Progress {
+	return validateProgress(input.Progress)
+}
+
+func validateProgress(progress string) error {
+	switch progress {
 	case "unplayed", "playing", "completed", "on_hold":
 		return nil
 	default:
@@ -186,6 +190,17 @@ func saveLaunchPath(ctx context.Context, tx *sql.Tx, id int64, path *string) err
 }
 
 func (l *Library) SetFavorite(ctx context.Context, workID string, favorite bool) (WorkSummary, error) {
+	return l.changeField(ctx, workID, "UPDATE works SET favorite = ? WHERE id = ?", favorite)
+}
+
+func (l *Library) SetProgress(ctx context.Context, workID, progress string) (WorkSummary, error) {
+	if err := validateProgress(progress); err != nil {
+		return WorkSummary{}, err
+	}
+	return l.changeField(ctx, workID, "UPDATE works SET progress = ? WHERE id = ?", progress)
+}
+
+func (l *Library) changeField(ctx context.Context, workID, query string, value any) (WorkSummary, error) {
 	id, err := parseID(workID)
 	if err != nil {
 		return WorkSummary{}, err
@@ -195,7 +210,7 @@ func (l *Library) SetFavorite(ctx context.Context, workID string, favorite bool)
 		return WorkSummary{}, err
 	}
 	defer tx.Rollback()
-	if err := expectWork(tx.ExecContext(ctx, "UPDATE works SET favorite = ? WHERE id = ?", favorite, id)); err != nil {
+	if err := expectWork(tx.ExecContext(ctx, query, value, id)); err != nil {
 		return WorkSummary{}, err
 	}
 	work, err := getWork(ctx, tx, id)

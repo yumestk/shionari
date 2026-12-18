@@ -54,3 +54,12 @@ test("a failed commit stays unsaved, can be retried, and reset writes the defaul
   assert.equal(await writer.flush(), true);
   assert.deepEqual(durable, defaults);
 });
+
+test("clearing a journal saves an empty string and finishes closing", async () => {
+  const values: string[] = [];
+  const writes = new AppearanceWrites<string>(async value => { values.push(value); }, () => {});
+  writes.change("初稿");
+  writes.change("");
+  assert.equal(await writes.flush(), true);
+  assert.deepEqual(values, [""]);
+});
