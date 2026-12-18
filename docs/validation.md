@@ -1,5 +1,11 @@
 # Windows 验收交接
 
+## 2026-12-18 · Phase 7D
+
+固定源码 `1e59e49` 的 Windows 结论为 **NO-GO**。W1 可关闭，W2 原关窗故障在候选版可关闭，W3 仍阻断。入口转为无窗助手后仍累计，启动器交接和历史小窗口存在漏计。7A 未通过，7B 受测迁移和写入隔离通过，7C 核心窗口路径有条件通过。保留普通版 v8，不启用候选协议。
+
+[验收裁决及开发交接](qa/phase7d-windows/README.md) · [复现步骤](qa/phase7d-windows/reproduce.md) · [原生实测记录](qa/phase7d-windows/evidence/) · [离线核对](qa/phase7d-windows/audit.py)
+
 ## Phase 0.5 实机验收
 
 验收日期为 2026-11-29。目标机为 Windows 11 家庭中文版 x64，25H2，OS Build 26200.9974。系统级 EdgeUpdate 注册的 WebView2 Runtime 版本为 158.0.4370.45。Job Object 在普通用户 PowerShell 中完成复测。桌面交互使用普通用户会话。受限 PowerShell 的失败单独记录。交互返回值通过 Computer Use 可访问性树取得。

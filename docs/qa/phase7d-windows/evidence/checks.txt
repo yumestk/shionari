@@ -1,0 +1,162 @@
+[test]
+ℹ tests 22
+ℹ pass 22
+ℹ fail 0
+ℹ skipped 0
+[ui]
+13 passed (1.6m)
+[schema-v8]
+lf f327c1776696fe4682f8636a3ff25ba4c68e8cd7ac8f217d17ebf2b1e0e14809 PASS
+crlf 05a28fb7a1c53ea5b134f2ee29dbc14359bef3180ac18bb57524560e1270409e PASS
+mixed da5168ae4922597c25f18d4af31e6385497a5faac4e6e3a1eb9461ffc0715b32 PASS
+[schema-v9]
+lf 657f1854d4a2e31eaa12ea4c26b91020db74f9b03ebeb506ea55d854cde1008c PASS
+crlf f40bad4ce128cd1fb8e69fc31f8058eef4547e42b326ce862342bcb431f368ae PASS
+mixed 15caa8b1268afc522a671519080d2efa7f61f00f4fca65a64d785ab5bba253dd PASS
+[normal]
+ok  	github.com/yumestk/shionari	41.584s
+ok  	github.com/yumestk/shionari/internal/backup	56.448s
+ok  	github.com/yumestk/shionari/internal/exe	42.483s
+ok  	github.com/yumestk/shionari/internal/launch	59.220s
+ok  	github.com/yumestk/shionari/internal/library	42.610s
+ok  	github.com/yumestk/shionari/internal/storage	44.293s
+ok  	github.com/yumestk/shionari/internal/vndb	44.079s
+ok  	github.com/yumestk/shionari/internal/windowlife	33.692s
+ok  	github.com/yumestk/shionari/internal/windowlife/desktop	40.896s
+[full]
+--- PASS: TestPhase7DirectoryRequiresExplicitFixture (0.09s)
+ok  	github.com/yumestk/shionari	6.920s
+--- PASS: TestPhase7StopAllStages (0.13s)
+--- PASS: TestPhase7HandoffAndRetarget (0.08s)
+--- PASS: TestPhase7StaleAuthorityCannotSettle (0.08s)
+ok  	github.com/yumestk/shionari/internal/windowlife/desktop	41.602s
+--- PASS: TestCloseAndWake (0.00s)
+--- PASS: TestFlushFailureConsumesTicket (0.00s)
+--- PASS: TestTrayUnavailable (0.00s)
+--- PASS: TestIdleRelease (0.00s)
+--- PASS: TestHiddenQuitFailureCanRetry (0.00s)
+ok  	github.com/yumestk/shionari/internal/windowlife	42.299s
+ok  	github.com/yumestk/shionari/internal/exe	43.071s
+--- PASS: TestSettlementAcrossConnections (0.50s)
+ok  	github.com/yumestk/shionari/internal/library	43.667s
+ok  	github.com/yumestk/shionari/internal/storage	47.338s
+ok  	github.com/yumestk/shionari/internal/vndb	47.680s
+--- PASS: TestNativeBindingEvidence (0.06s)
+--- PASS: TestCandidateDirectEntryAndStop (0.06s)
+--- PASS: TestCandidateChildRecovery (0.10s)
+--- PASS: TestCandidateRejectsClockBelowPriorCheckpoint (0.06s)
+--- PASS: TestCandidateReplayHandoff (0.16s)
+--- PASS: TestCandidateSampleDuringClaimAndRetarget (0.05s)
+--- PASS: TestPhase7History (7.24s)
+--- PASS: TestPhase7Cutover (0.71s)
+--- PASS: TestPhase7UpgradeRollback (6.38s)
+--- PASS: TestPhase7OpenBoundaries (0.04s)
+--- PASS: TestPhase7PreZIPHistory (0.33s)
+--- PASS: TestPhase7RejectTransientAuthority (0.14s)
+--- PASS: TestPhase7UpgradeRejectsAliases (0.24s)
+--- PASS: TestPhase7UpgradeProcessExit/after-zip (0.37s)
+--- PASS: TestPhase7UpgradeProcessExit/after-commit (0.45s)
+--- PASS: TestPhase7UpgradeProcessExit (0.82s)
+--- PASS: TestPhase7LeaseAndSQLite (0.09s)
+--- PASS: TestLeaseAndRestoreCrashInSeparateProcesses/separate_instance_holds_database (0.07s)
+--- PASS: TestLeaseAndRestoreCrashInSeparateProcesses/forced-exit-during-backup (0.36s)
+--- PASS: TestLeaseAndRestoreCrashInSeparateProcesses/forced-exit-generation-installed (0.30s)
+--- PASS: TestLeaseAndRestoreCrashInSeparateProcesses/forced-exit-before-commit (0.28s)
+--- PASS: TestLeaseAndRestoreCrashInSeparateProcesses/forced-exit-after-commit-from-v7 (0.24s)
+--- PASS: TestLeaseAndRestoreCrashInSeparateProcesses/forced-exit-after-commit-from-v8 (0.30s)
+--- PASS: TestLeaseAndRestoreCrashInSeparateProcesses (1.62s)
+ok  	github.com/yumestk/shionari/internal/backup	77.181s
+direct_windows_test.go:125: automatically bound root=<pid>, Job members=1, checkpoint=5199 ms, settled=5199 ms
+--- PASS: TestNativeDirectEntry (20.19s)
+direct_windows_test.go:47: manager did not exit independently of the game
+direct_windows_test.go:32: fixture did not exit through the gate
+--- FAIL: TestNativeDirectEntry (73.90s)
+--- PASS: TestClockRollbackAtSettlement (0.14s)
+--- PASS: TestClockDiscontinuityDoesNotBlockOtherLaunches (0.06s)
+--- PASS: TestResumeAfterSleepWithClockCorrection (0.05s)
+--- PASS: TestNativeTreeAndIsolation (1.42s)
+--- PASS: TestNativeX86 (1.08s)
+--- PASS: TestNativeFailureAndCleanup (1.26s)
+--- PASS: TestNativePIDIdentity (0.00s)
+--- SKIP: TestNativeManagerHelper (0.00s)
+--- PASS: TestNativeManagerExit (2.39s)
+--- PASS: TestNativeNamedReopen (1.30s)
+--- PASS: TestNativePlayClockSmoke (0.11s)
+--- PASS: TestPlayClockAndJobLifetime (0.16s)
+--- PASS: TestExplicitQuitDrainsThenStopsOnce (0.04s)
+--- PASS: TestRecoveryBlockedByCurrentEvidence (0.29s)
+--- PASS: TestRecoveryFreshEvidenceAndReasons (0.05s)
+--- PASS: TestRecoverySerializesTwoInstancesAndRejectsLateCallbacks (0.05s)
+--- PASS: TestNativeLostJobRecovery (1.63s)
+--- PASS: TestNativePlayCheckpoint (6.61s)
+--- PASS: TestRecoveryAndFailedLaunch (0.06s)
+--- PASS: TestStaleClockCannotMaskLostTarget (0.05s)
+--- PASS: TestKnownChildPreventsRelease (0.12s)
+[launch]
+--- PASS: TestNativeBindingEvidence (0.02s)
+--- PASS: TestCandidateDirectEntryAndStop (0.05s)
+--- PASS: TestCandidateChildRecovery (0.07s)
+--- PASS: TestCandidateRejectsClockBelowPriorCheckpoint (0.05s)
+--- PASS: TestCandidateReplayHandoff (0.11s)
+--- PASS: TestCandidateSampleDuringClaimAndRetarget (0.05s)
+direct_windows_test.go:125: automatically bound root=<pid>, Job members=1, checkpoint=5197 ms, settled=5197 ms
+--- PASS: TestNativeDirectEntry (7.23s)
+direct_windows_test.go:47: manager did not exit independently of the game
+direct_windows_test.go:32: fixture did not exit through the gate
+--- FAIL: TestNativeDirectEntry (62.12s)
+--- PASS: TestClockRollbackAtSettlement (0.13s)
+--- PASS: TestClockDiscontinuityDoesNotBlockOtherLaunches (0.07s)
+--- PASS: TestResumeAfterSleepWithClockCorrection (0.05s)
+--- PASS: TestNativeTreeAndIsolation (1.42s)
+--- PASS: TestNativeX86 (1.15s)
+--- PASS: TestNativeFailureAndCleanup (1.22s)
+--- PASS: TestNativePIDIdentity (0.00s)
+--- SKIP: TestNativeManagerHelper (0.00s)
+--- PASS: TestNativeManagerExit (2.67s)
+--- PASS: TestNativeNamedReopen (1.27s)
+--- PASS: TestNativePlayClockSmoke (0.11s)
+--- PASS: TestPlayClockAndJobLifetime (0.11s)
+--- PASS: TestExplicitQuitDrainsThenStopsOnce (0.05s)
+--- PASS: TestRecoveryBlockedByCurrentEvidence (0.32s)
+--- PASS: TestRecoveryFreshEvidenceAndReasons (0.06s)
+--- PASS: TestRecoverySerializesTwoInstancesAndRejectsLateCallbacks (0.07s)
+--- PASS: TestNativeLostJobRecovery (1.40s)
+--- PASS: TestNativePlayCheckpoint (5.97s)
+--- PASS: TestRecoveryAndFailedLaunch (0.04s)
+--- PASS: TestStaleClockCannotMaskLostTarget (0.04s)
+--- PASS: TestKnownChildPreventsRelease (0.13s)
+[one]
+direct_windows_test.go:125: automatically bound root=<pid>, Job members=1, checkpoint=5198 ms, settled=5198 ms
+--- PASS: TestNativeDirectEntry (7.22s)
+direct_windows_test.go:47: manager did not exit independently of the game
+direct_windows_test.go:32: fixture did not exit through the gate
+--- FAIL: TestNativeDirectEntry (61.24s)
+[gui]
+direct_windows_test.go:125: automatically bound root=<pid>, Job members=1, checkpoint=5200 ms, settled=5200 ms
+--- PASS: TestNativeDirectEntry (7.26s)
+--- PASS: TestNativeDirectEntry (13.67s)
+ok  	github.com/yumestk/shionari/internal/launch	14.709s
+[no-pipe]
+direct_windows_test.go:131: automatically bound root=<pid>, Job members=1, checkpoint=5198 ms, settled=5198 ms
+--- PASS: TestNativeDirectEntry (7.20s)
+--- PASS: TestNativeDirectEntry (13.35s)
+direct_windows_test.go:131: automatically bound root=<pid>, Job members=1, checkpoint=5199 ms, settled=5199 ms
+--- PASS: TestNativeDirectEntry (7.20s)
+--- PASS: TestNativeDirectEntry (13.40s)
+ok  	github.com/yumestk/shionari/internal/launch	29.071s
+[overlay]
+ok  	github.com/yumestk/shionari	1.361s
+ok  	github.com/yumestk/shionari/internal/backup	27.536s
+ok  	github.com/yumestk/shionari/internal/exe	1.791s
+ok  	github.com/yumestk/shionari/internal/launch	34.883s
+ok  	github.com/yumestk/shionari/internal/library	3.254s
+ok  	github.com/yumestk/shionari/internal/storage	3.976s
+ok  	github.com/yumestk/shionari/internal/vndb	3.936s
+ok  	github.com/yumestk/shionari/internal/windowlife	1.827s
+ok  	github.com/yumestk/shionari/internal/windowlife/desktop	1.252s
+[full additional]
+--- PASS: TestMaintenanceDrainsRequestsAndRejectsNewMutations (0.04s)
+--- PASS: TestSchemaSQLLineEndings (0.00s)
+--- PASS: TestHistoricalSchemaLineEndings (4.73s)
+--- PASS: TestRejectInvalidArchivesBeforeInstallation (1.26s)
+--- PASS: TestReservationAcrossInstancesAndMutations (0.08s)

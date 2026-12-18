@@ -1,0 +1,15 @@
+{"run":"tray2","event":"unminimize","visible":true,"manager":true,"game":true,"ledger":[[1,296,5496,null,5200]],"launches":[[1,0,1,588137212,true]]}
+{"run":"tray2","event":"hidden","visible":false,"manager":true,"game":true,"ledger":[[1,296,5496,null,5200]],"launches":[[1,0,1,588137212,true]]}
+{"run":"tray2","event":"left","visible":true,"manager":true,"game":true,"ledger":[[1,296,5496,null,5200]],"launches":[[1,0,1,588137212,true]]}
+{"run":"tray2","event":"tray-quit","visible":false,"manager":false,"game":true,"ledger":[[1,296,10696,"manager_closed",10400]],"launches":[[1,1,2,588142412,true]]}
+{"run":"locked","event":"unminimize","visible":true,"manager":true,"game":true,"ledger":[[1,150,5413,null,5263]],"launches":[[1,0,1,588179842,true]]}
+{"run":"locked","event":"hidden","visible":false,"manager":true,"game":true,"ledger":[[1,150,5413,null,5263]],"launches":[[1,0,1,588179842,true]]}
+{"run":"locked","event":"left","visible":true,"manager":true,"game":true,"ledger":[[1,150,5413,null,5263]],"launches":[[1,0,1,588179842,true]]}
+{"run":"locked","event":"alt-f4","visible":false,"manager":true,"game":true,"ledger":[[1,150,5413,null,5263]],"launches":[[1,0,1,588179842,true]]}
+{"run":"locked","event":"locked","visible":true,"manager":true,"game":true,"ledger":[[1,150,5413,null,5263]],"launches":[[1,0,1,588179842,true]]}
+{"run":"locked","event":"tray-quit","visible":false,"manager":false,"game":true,"ledger":[[1,150,5413,"interrupted",5263],[1,31389,31389,"manager_closed",0]],"launches":[[1,1,2,588179842,true]]}
+{"run":"locks","event":"maintenance","alive":true,"visible":true,"dialog":true}
+{"run":"locks","event":"edit","pref":[[1,50,70,"on"]]}
+{"run":"locks","event":"save","visible":true,"skip":true}
+{"run":"locks","event":"save","alive":false}
+{"run":"locks","event":"save","pref":[]}

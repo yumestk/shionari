@@ -1,0 +1,25 @@
+{"run":"upgrade","event":"upgrade","src":"v7-lf","old":"b2315ac9c009bc597bd63261d9454517e88eb1eb40bcfe7e035d26e114beffe1","new":"5ded684fed86b3d9886c20122f6b85f1cbc8e1febc0c9439bf609d82beb97efb","rollback_src":7,"back_in_W1":"5ded684fed86b3d9886c20122f6b85f1cbc8e1febc0c9439bf609d82beb97efb","works":2,"covers":2,"spans":1,"seq":[["works",2]]}
+{"run":"upgrade","event":"upgrade","src":"v7-crlf","old":"b2315ac9c009bc597bd63261d9454517e88eb1eb40bcfe7e035d26e114beffe1","new":"5ded684fed86b3d9886c20122f6b85f1cbc8e1febc0c9439bf609d82beb97efb","rollback_src":7,"back_in_W1":"5ded684fed86b3d9886c20122f6b85f1cbc8e1febc0c9439bf609d82beb97efb","works":2,"covers":2,"spans":1,"seq":[["works",2]]}
+{"run":"upgrade","event":"upgrade","src":"v8-lf","old":"a735e9ead3bc3d90b3f247ea1b67d51cd58bb05f9ff0c570e52ab40e99e334dc","new":"a735e9ead3bc3d90b3f247ea1b67d51cd58bb05f9ff0c570e52ab40e99e334dc","rollback_src":8,"back_in_W1":"a735e9ead3bc3d90b3f247ea1b67d51cd58bb05f9ff0c570e52ab40e99e334dc","works":2,"covers":2,"spans":1,"seq":[["manual_play_records",1],["works",2]]}
+{"run":"upgrade","event":"upgrade","src":"v8-crlf","old":"a735e9ead3bc3d90b3f247ea1b67d51cd58bb05f9ff0c570e52ab40e99e334dc","new":"a735e9ead3bc3d90b3f247ea1b67d51cd58bb05f9ff0c570e52ab40e99e334dc","rollback_src":8,"back_in_W1":"a735e9ead3bc3d90b3f247ea1b67d51cd58bb05f9ff0c570e52ab40e99e334dc","works":2,"covers":2,"spans":1,"seq":[["manual_play_records",1],["works",2]]}
+{"run":"export","event":"export","src":"v7-lf","exe":"normal","version":8,"digest":"5ded684fed86b3d9886c20122f6b85f1cbc8e1febc0c9439bf609d82beb97efb"}
+{"run":"export","event":"export","src":"v7-lf","exe":"QA","version":9,"digest":"5ded684fed86b3d9886c20122f6b85f1cbc8e1febc0c9439bf609d82beb97efb"}
+{"run":"export","event":"export","src":"v7-crlf","exe":"normal","version":8,"digest":"5ded684fed86b3d9886c20122f6b85f1cbc8e1febc0c9439bf609d82beb97efb"}
+{"run":"export","event":"export","src":"v7-crlf","exe":"QA","version":9,"digest":"5ded684fed86b3d9886c20122f6b85f1cbc8e1febc0c9439bf609d82beb97efb"}
+{"run":"export","event":"export","src":"v8-lf","exe":"normal","version":8,"digest":"a735e9ead3bc3d90b3f247ea1b67d51cd58bb05f9ff0c570e52ab40e99e334dc"}
+{"run":"export","event":"export","src":"v8-lf","exe":"QA","version":9,"digest":"a735e9ead3bc3d90b3f247ea1b67d51cd58bb05f9ff0c570e52ab40e99e334dc"}
+{"run":"export","event":"export","src":"v8-crlf","exe":"normal","version":8,"digest":"a735e9ead3bc3d90b3f247ea1b67d51cd58bb05f9ff0c570e52ab40e99e334dc"}
+{"run":"export","event":"export","src":"v8-crlf","exe":"QA","version":9,"digest":"a735e9ead3bc3d90b3f247ea1b67d51cd58bb05f9ff0c570e52ab40e99e334dc"}
+{"run":"restore","event":"GUI-restore","src":"v8-lf","version":9,"equal":true}
+{"run":"restore","event":"v9-GUI","v9_roundtrip":true,"W1_rejected_v9":true,"W1_recovered_rollback":true}
+{"run":"restore","event":"GUI-restore","src":"v7-lf","version":9,"equal":true}
+{"run":"restore","event":"GUI-restore","src":"v7-crlf","version":9,"equal":true}
+{"run":"restore","event":"GUI-restore","src":"v8-crlf","version":9,"equal":true}
+{"run":"cut","event":"marker","exit":1,"db":false}
+{"run":"cut","event":"writer","exit":"UI","version":8,"intact":true,"rollbacks":0}
+{"run":"cut","event":"busy","exit":"UI","version":8,"intact":true,"rollbacks":0}
+{"run":"cut","event":"stale","error":"no such table: works","version":9}
+{"run":"cut","event":"share","exit":"UI","version":8,"intact":true,"rollbacks":0}
+{"run":"cut","event":"hard","exit":"UI","version":8,"intact":true,"rollbacks":0}
+{"run":"cut","event":"zip","exit":"UI","version":8,"intact":true,"rollbacks":0}
+{"run":"junction","event":"junction","version":8,"before_match":true}

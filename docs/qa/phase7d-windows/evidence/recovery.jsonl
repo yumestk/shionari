@@ -1,0 +1,17 @@
+{"run":"recover","event":"hold","point":"killed","job_error":0,"ledger":[[1,205,5405,null,5200]],"launches":[[1,0,1,587735768,true]]}
+{"run":"recover","event":"hold","point":"reopened","restart":7751,"ledger":[[1,205,5405,"interrupted",5200],[1,8226,13654,null,5427]],"launches":[[1,0,1,587744017,true]]}
+{"run":"recover","event":"hold","point":"killed","job_error":0,"ledger":[[1,205,5405,"interrupted",5200],[1,8226,13654,null,5427]],"launches":[[1,0,1,587744017,true]]}
+{"run":"recover","event":"hold","point":"reopened","restart":17349,"ledger":[[1,205,5405,"interrupted",5200],[1,8226,13654,"interrupted",5427],[1,17808,22822,null,5013]],"launches":[[1,0,1,587753185,true]]}
+{"run":"recover","event":"hold","point":"game-ended","life":24633,"ledger":[[1,205,5405,"interrupted",5200],[1,8226,13654,"interrupted",5427],[1,17808,24554,"job_empty",6746]],"launches":[]}
+{"run":"recover","event":"lost","point":"killed","job_error":2,"ledger":[[1,935,6135,null,5200]],"launches":[[1,0,1,587766638,true]]}
+{"run":"recover","event":"lost","point":"reopened","restart":8489,"ledger":[[1,935,6135,"interrupted",5200],[1,8950,13962,null,5012]],"launches":[[1,0,1,587774465,true]]}
+{"run":"recover","event":"lost","point":"game-ended","life":15997,"ledger":[[1,935,6135,"interrupted",5200],[1,8950,15681,"interrupted",6731]],"launches":[[1,0,1,587776185,true]]}
+{"run":"recover","event":"mismatch","point":"killed","job_error":0,"ledger":[[1,907,6106,null,5199]],"launches":[[1,0,1,587792958,true]]}
+{"run":"recover","event":"mismatch","point":"reopened","restart":8487,"ledger":[[1,907,6106,"interrupted",5199]],"launches":[[1,0,1,587792958,false]]}
+{"run":"recover","event":"mismatch","point":"game-ended","life":15994,"ledger":[[1,907,6106,"interrupted",5199]],"launches":[]}
+{"run":"replace","event":"still-alive","unlock":false,"live":true,"ledger":[[1,10923,16121,"interrupted",5197],[1,16874,16874,null,0]],"launches":[[1,0,1,588318642,true]]}
+{"run":"replace","event":"replaced","unlock":false,"live":true,"old_life":21578,"new_instance":true,"ledger":[[1,10923,16121,"interrupted",5197],[1,16874,16874,"interrupted",0]],"launches":[[1,0,1,588318642,true]]}
+{"run":"multi","event":"two","live":[1,2],"ledger":[[1,363,5562,null,5199],[2,4264,9462,null,5198]],"launches":[[1,0,1,587998802,true],[2,0,1,588002701,true]]}
+{"run":"multi","event":"quit","live":[1,2],"ledger":[[1,363,10762,"manager_closed",10398],[2,4264,9462,"manager_closed",5198]],"launches":[[1,1,2,588004001,true],[2,1,2,588002701,true]]}
+{"run":"multi","event":"third","live":[1,2,3],"ledger":[[1,363,10762,"manager_closed",10398],[2,4264,9462,"manager_closed",5198],[3,20209,25404,null,5195]],"launches":[[1,1,2,588004001,true],[2,1,2,588002701,true],[3,0,1,588018643,true]]}
+{"run":"multi","event":"end","live":[],"ledger":[[1,363,10762,"manager_closed",10398],[2,4264,9462,"manager_closed",5198],[3,20209,25404,"job_empty",5195]],"launches":[[1,1,2,588004001,true],[2,1,2,588002701,true]]}
