@@ -39,3 +39,5 @@ func move(source, destination string, replace bool) error {
 	}
 	return moveNew(source, destination)
 }
+
+func checkSpace(string) error { return nil }

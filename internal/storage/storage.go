@@ -45,6 +45,12 @@ func OpenReadOnly(path string) (*sql.DB, error) {
 	return open(path, "mode=ro&_pragma=trusted_schema(0)&_pragma=busy_timeout(5000)")
 }
 
+// OpenSnapshot allows SQLite to settle journals on an isolated copy only.
+// It never creates or migrates a database.
+func OpenSnapshot(path string) (*sql.DB, error) {
+	return open(path, "mode=rw&_pragma=trusted_schema(0)&_pragma=busy_timeout(5000)")
+}
+
 func OpenImmutable(path string) (*sql.DB, error) {
 	return open(path, "mode=ro&immutable=1&_pragma=trusted_schema(0)")
 }

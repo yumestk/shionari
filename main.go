@@ -13,6 +13,7 @@ import (
 	"github.com/yumestk/shionari/internal/backup"
 	"github.com/yumestk/shionari/internal/launch"
 	"github.com/yumestk/shionari/internal/library"
+	"github.com/yumestk/shionari/internal/notice"
 	"github.com/yumestk/shionari/internal/storage"
 	"github.com/yumestk/shionari/internal/vndb"
 )
@@ -31,6 +32,10 @@ var coastPreview string
 
 func main() {
 	if err := run(); err != nil {
+		if coastPreview == "beta" {
+			notice.Message("未能打开日用库，已停止启动。请关闭其他潮鸣窗口和游戏，确认程序仍在原目录，并检查磁盘空间。请保留所有数据文件。\n\n"+err.Error(), true)
+			os.Exit(1)
+		}
 		log.Fatal(err)
 	}
 }
@@ -40,7 +45,34 @@ func run() error {
 	ctx := context.Background()
 	dataDir, err := dataDirectory()
 	service.dataDir = dataDir
-	if err == nil {
+	var portable *backup.PortableSession
+	if coastPreview == "beta" {
+		if err != nil {
+			return err
+		}
+		exe, err := os.Executable()
+		if err != nil {
+			return err
+		}
+		build, err := backup.FileDigest(exe)
+		if err != nil {
+			return err
+		}
+		base := filepath.Dir(dataDir)
+		if backup.CanCreatePortable(base) {
+			if !notice.ConfirmNew() {
+				return nil
+			}
+			portable, err = backup.CreatePortable(base, build)
+		} else {
+			portable, err = backup.PreparePortable(base, build)
+		}
+		if err != nil {
+			return err
+		}
+		defer portable.Close()
+	}
+	if err == nil && portable == nil {
 		err = os.MkdirAll(dataDir, 0700)
 	}
 	var active string
@@ -62,6 +94,11 @@ func run() error {
 		err = openErr
 		if err == nil {
 			defer db.Close()
+			if portable != nil {
+				if err := portable.Ready(); err != nil {
+					return err
+				}
+			}
 			service.db = db
 			service.library = library.New(db, active)
 			if err := service.library.CleanCovers(context.Background()); err != nil {
@@ -70,6 +107,9 @@ func run() error {
 		}
 	}
 	if err != nil {
+		if portable != nil {
+			return err
+		}
 		// Keep the window available to explain the failure while leaving the library closed.
 		if service.startupIssue == "" && dataDir != "" {
 			service.startupIssue = "无法打开 Shionari 数据。请检查数据目录权限及回退备份。数据目录：" + dataDir
@@ -79,7 +119,10 @@ func run() error {
 
 	title := "Shionari（潮鳴り）"
 	var windows application.WindowsOptions
-	if coastPreview == "isolated" {
+	if portable != nil {
+		title = "Shionari · 潮鸣  |  " + strings.TrimSpace(version) + " · 个人收藏馆"
+		windows.WebviewUserDataPath = filepath.Join(dataDir, "WebView2")
+	} else if coastPreview == "isolated" {
 		title = "Shionari · 潮鸣  |  海岸线 · 独立体验库"
 		if dataDir == "" {
 			return err
@@ -137,10 +180,13 @@ func run() error {
 }
 
 func dataDirectory() (string, error) {
-	if coastPreview == "isolated" {
+	if coastPreview == "isolated" || coastPreview == "beta" {
 		file, err := os.Executable()
 		if err != nil {
 			return "", err
+		}
+		if coastPreview == "beta" {
+			return filepath.Join(filepath.Dir(file), backup.PortableData), nil
 		}
 		return filepath.Join(filepath.Dir(file), "CoastLibrary"), nil
 	}

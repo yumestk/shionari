@@ -104,13 +104,17 @@ export function BackupPanel({ disabled, flushAppearance }: {
 
   return <section className="settings-block" aria-labelledby="data-backup">
     <h3 id="data-backup">备份与恢复</h3>
-    <p className="settings-muted">备份包含作品资料、启动配置、封面与自定义背景、游玩记录及外观设置。游戏本体、存档、海岸主题和声音偏好不在备份范围内。手记单独保存在当前库的 journal.sqlite 中，恢复 v8 备份不会带入手记。</p>
+    <p>Windows 便携 Beta 请先退出潮鸣，再双击程序旁的「潮鸣备份.exe」。完整备份包含手记、图片与本机偏好，保存在 ShionariBackups。将日期文件夹拖到备份工具上，可恢复到独立目录。</p>
+    <h4>游戏库 ZIP</h4>
+    <p>游戏库 ZIP（v8）包含作品资料、启动配置、封面与自定义背景、游玩记录（含手动补录），以及背景模糊、亮度和动效设置。</p>
+    <p><strong>ZIP 不含手记。</strong>手记保存在当前库的 journal.sqlite 中。要一并留存，请先退出潮鸣，再另行复制整个本地数据目录。</p>
+    <p className="settings-muted">海岸主题、首页浏览模式和声音偏好只保存在本机。游戏本体和游戏存档也不在 ZIP 内。</p>
     <div className="row settings-actions">
       <button type="button" disabled={disabled} onClick={event => choose("backup", event.currentTarget)}>创建备份</button>
       <button type="button" disabled={disabled} onClick={event => choose("restore", event.currentTarget)}>从备份恢复</button>
     </div>
     {backedUp && <div className="backup-result">
-      <p role="status">{backedUp.warning || "已创建并校验备份。"}</p>
+      <p role="status">{backedUp.warning || "已创建并校验游戏库 ZIP。该文件不含手记。"}</p>
       <p className="settings-path">{backedUp.path}</p>
       <button type="button" onClick={() => void openLocation()}>打开备份所在目录</button>
     </div>}
@@ -137,6 +141,7 @@ export function BackupPanel({ disabled, flushAppearance }: {
       </>}
       {state?.kind === "overwrite" && <>
         <h2 id="backup-dialog-title">覆盖已有备份？</h2>
+        <p>此路径下的原文件将被替换。新 ZIP 不含手记、海岸主题、首页浏览模式或声音偏好。</p>
         <p className="settings-path">{state.choice.path}</p>
         <div className="row settings-actions">
           <button autoFocus type="button" onClick={cancel}>取消</button>
@@ -149,21 +154,23 @@ export function BackupPanel({ disabled, flushAppearance }: {
           <dt>创建时间</dt><dd>{new Date(state.preview.manifest.createdAt).toLocaleString("zh-CN")}</dd>
           <dt>来源应用版本</dt><dd>{state.preview.manifest.appVersion}</dd>
           <dt>作品数量</dt><dd>当前 {state.preview.currentWorks} 部，备份 {state.preview.manifest.works} 部</dd>
-          <dt>游玩会话</dt><dd>{state.preview.manifest.sessions} 条</dd>
+          <dt>游玩会话</dt><dd>{state.preview.manifest.sessions} 条（不计手动补录）</dd>
           <dt>受管图片</dt><dd>封面 {state.preview.manifest.covers} 张，背景 {state.preview.manifest.backgrounds} 张</dd>
         </dl>
-        <p>恢复将完整替换当前作品资料、游玩记录和外观设置，不会与现有游戏库合并。游戏本体与游戏存档不会受到影响。</p>
-        <p className="settings-muted">恢复前会自动保留当前 v8 数据快照。原手记仍在旧库目录中，恢复与回退均不会带入；主题和声音偏好保留在本机。换电脑后可能需要手动重设启动路径。Shionari 不会自动搜索或改写路径。</p>
+        <p><strong>恢复会切换到备份中的游戏库，不会合并。</strong>作品资料、启动配置、图片、游玩记录及背景与动效设置将以备份为准。</p>
+        <p>若恢复的是 v7 旧备份，个人评分、通关日期、无日期历史累计和手动补录将为空。</p>
+        <p><strong>恢复后看不到原手记。</strong>手记仍保留在旧库目录中。恢复前自动创建的回退 ZIP 也不含手记，回退后不会自动找回。</p>
+        <p className="settings-muted">本机的海岸主题、首页浏览模式和声音偏好保持不变。游戏本体和存档不受影响。换电脑后可能需要手动重设启动路径。</p>
         {state.error && <p role="alert">{state.error}</p>}
         <div className="row settings-actions">
           <button autoFocus type="button" onClick={cancel}>取消恢复</button>
-          <button type="button" className="danger" onClick={() => restore(state.preview)}>确认完整替换</button>
+          <button type="button" className="danger" onClick={() => restore(state.preview)}>确认替换游戏库</button>
         </div>
       </>}
       {state?.kind === "restored" && <>
         <h2 id="backup-dialog-title">恢复已提交</h2>
         <p role="status">{state.result.warning || "退出并重新启动 Shionari，即可查看恢复后的数据。"}</p>
-        <p>恢复前的回退备份</p>
+        <p>恢复前的游戏库回退 ZIP 不含手记。原手记仍保存在旧库目录的 journal.sqlite 中。</p>
         <p className="settings-path">{state.result.rollbackPath}</p>
         {state.error && <p role="alert">{state.error}</p>}
         <div className="row settings-actions">

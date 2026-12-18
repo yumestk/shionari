@@ -58,3 +58,36 @@ func longPath(path string) (*uint16, error) {
 	}
 	return windows.UTF16PtrFromString(path)
 }
+
+func checkSpace(root string) error {
+	path, err := windows.UTF16PtrFromString(root)
+	if err != nil {
+		return err
+	}
+	var free uint64
+	if err = windows.GetDiskFreeSpaceEx(path, &free, nil, nil); err != nil {
+		return err
+	}
+	var size uint64
+	err = filepath.WalkDir(root, func(_ string, d os.DirEntry, e error) error {
+		if e != nil {
+			return e
+		}
+		if d.IsDir() {
+			return nil
+		}
+		info, e := d.Info()
+		if e != nil {
+			return e
+		}
+		size += uint64(info.Size()) + 4096
+		return nil
+	})
+	if err != nil {
+		return err
+	}
+	if free < 2*size+(16<<20) {
+		return errors.New("初次升级需要分别保留完整备份与日用库，当前磁盘可用空间不足。")
+	}
+	return nil
+}
