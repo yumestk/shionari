@@ -63,3 +63,19 @@ func (app *App) SetProgress(ctx context.Context, id, progress string) (library.W
 	}
 	return w, operationError(err, "无法保存游玩进度。")
 }
+
+func (app *App) SearchNotes(ctx context.Context, query string) (map[string][]string, error) {
+	leave, err := app.dataRequest()
+	if err != nil {
+		return nil, err
+	}
+	defer leave()
+	if app.library == nil || app.backups.Active == "" {
+		return nil, app.unavailable()
+	}
+	if len(query) > 4096 {
+		return nil, appError{Code: "INVALID_QUERY", Message: "请缩短搜索词。"}
+	}
+	matches, err := storage.SearchNotes(ctx, app.backups.Active, query)
+	return matches, operationError(err, "手记暂时无法检索。")
+}

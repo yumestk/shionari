@@ -6,6 +6,7 @@ import (
 	"errors"
 	"os"
 	"path/filepath"
+	"strings"
 )
 
 var ErrNoteConflict = errors.New("note has changed")
@@ -60,4 +61,43 @@ func Journal(ctx context.Context, active, id string, created int64, expected, ne
 		}
 	}
 	return *next, tx.Commit()
+}
+
+func SearchNotes(ctx context.Context, active, query string) (map[string][]string, error) {
+	matches := make(map[string][]string)
+	terms := strings.Fields(strings.ToLower(query))
+	if len(terms) == 0 {
+		return matches, nil
+	}
+	path := filepath.Join(active, "journal.sqlite")
+	if info, err := os.Lstat(path); errors.Is(err, os.ErrNotExist) {
+		return matches, nil
+	} else if err != nil {
+		return nil, err
+	} else if !info.Mode().IsRegular() {
+		return nil, errors.New("invalid journal path")
+	}
+	db, err := open(path, "mode=ro&_pragma=trusted_schema(0)&_pragma=busy_timeout(5000)")
+	if err != nil {
+		return nil, err
+	}
+	defer db.Close()
+	rows, err := db.QueryContext(ctx, "SELECT work_id || ':' || created, body FROM notes WHERE body <> ''")
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	for rows.Next() {
+		var key, body string
+		if err := rows.Scan(&key, &body); err != nil {
+			return nil, err
+		}
+		body = strings.ToLower(body)
+		for _, term := range terms {
+			if strings.Contains(body, term) {
+				matches[key] = append(matches[key], term)
+			}
+		}
+	}
+	return matches, rows.Err()
 }

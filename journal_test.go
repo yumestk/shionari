@@ -34,7 +34,10 @@ func TestCoastJournal(t *testing.T) {
 	if text, err := a.ReadNote(ctx, id, created); err != nil || text != "" {
 		t.Fatal(text, err)
 	}
-	const note = "潮風\n夏末。"
+	if matches, err := a.SearchNotes(ctx, "test"); err != nil || len(matches) != 0 {
+		t.Fatal(matches, err)
+	}
+	const note = "潮風\n夏末。Coast 100%"
 	if err := a.SaveNote(ctx, id, created, "", note); err != nil {
 		t.Fatal(err)
 	}
@@ -61,6 +64,15 @@ func TestCoastJournal(t *testing.T) {
 	current, err := b.SetProgress(ctx, id, "playing")
 	if err != nil || current.Progress != "playing" || !current.Favorite || current.Synopsis != w.Synopsis {
 		t.Fatal(current, err)
+	}
+	matches, err := b.SearchNotes(ctx, "夏末 coast 潮_ 不匹配")
+	if err != nil || len(matches) != 1 {
+		t.Fatal(matches, err)
+	}
+	for _, terms := range matches {
+		if len(terms) != 2 || terms[0] != "夏末" || terms[1] != "coast" {
+			t.Fatal(terms)
+		}
 	}
 	if err := b.SaveNote(ctx, id, created, note, ""); err != nil {
 		t.Fatal(err)

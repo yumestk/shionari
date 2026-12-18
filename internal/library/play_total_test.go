@@ -26,6 +26,10 @@ func TestPlayTotalMatchesHistory(t *testing.T) {
 		if err != nil {
 			t.Fatal(err)
 		}
+		totals, err := lib.PlayTotals(ctx)
+		if err != nil || len(totals) != 2 || totals[w.ID] != want || totals[other.ID] != 90000 {
+			t.Fatal(totals, err)
+		}
 		got, err := lib.PlayTotal(ctx, w.ID)
 		if err != nil || got != want || got != history.TotalMs {
 			t.Fatalf("total=%d history=%d expected=%d err=%v", got, history.TotalMs, want, err)
