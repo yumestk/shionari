@@ -70,4 +70,7 @@ export const App = {
   },
 };
 
-export const Call = { ByName: () => request("") };
+export const Call = {
+  ByName: (name:string) => request(name === "main.App.SearchNotes" ? { "1:12": ["灯塔"] } :
+    name === "main.App.GetPlayTotals" ? { "1": 3_600_000, "2": 1_800_000 } : ""),
+};

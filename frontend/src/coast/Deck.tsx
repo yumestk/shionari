@@ -30,6 +30,7 @@ export function MoonDeck({ books, index, pick, open, still }: Props) {
   const drag = useRef<{ start: number; position: number; last: number; time: number; speed: number; moved: boolean }>();
   const suppress = useRef(0);
   const count = books.length;
+  const order = books.map(book => book.id).join(',');
 
   function layout() {
     const span = Math.min(innerWidth * .233, innerHeight * .39);
@@ -74,7 +75,7 @@ export function MoonDeck({ books, index, pick, open, still }: Props) {
       window.removeEventListener("resize", layout);
       cancelAnimationFrame(spring.current.frame);
     };
-  }, [index, count, still]);
+  }, [index, count, still, order]);
 
   function release(event: PointerEvent) {
     const active = drag.current;

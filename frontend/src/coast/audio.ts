@@ -8,6 +8,7 @@ export class CoastAudio {
   private ocean?: AudioBufferSourceNode;
 
   constructor() {
+    this.effects.gain.value = 0;
     this.effects.connect(this.context.destination);
     this.waves.gain.value = 0;
     this.waves.connect(this.context.destination);

@@ -1,5 +1,5 @@
 import { App } from "../bindings/github.com/yumestk/shionari";
-import { Events } from "@wailsio/runtime";
+import { Call, Events } from "@wailsio/runtime";
 
 declare const __SMOKE_DATA__: string;
 
@@ -30,6 +30,10 @@ async function smoke() {
       }
       await new Promise(requestAnimationFrame);
     }
+    const matches = await Call.ByName("main.App.SearchNotes", "潮声");
+    if (matches[work.id + ":" + work.createdAtUtcMs]?.[0] !== "潮声") throw Error("Missing note match");
+    const totals = await Call.ByName("main.App.GetPlayTotals");
+    if (totals[work.id] !== 0) throw Error("Unexpected total");
     await App.SetFavorite(work.id, false);
   } else {
     await waitForText("h1", "添加第一部作品");

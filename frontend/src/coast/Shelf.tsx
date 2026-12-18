@@ -1,6 +1,8 @@
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import type { WorkSummary } from "../../bindings/github.com/yumestk/shionari/internal/library";
 import { progressLabels, selectWorks, type Sort } from "../catalog";
+import { Call } from "@wailsio/runtime";
+import { summaryDuration } from "../playDisplay";
 import { Artwork } from "./Artwork";
 import "./shelf.css";
 
@@ -9,13 +11,15 @@ interface ShelfProps {
   selected?: string;
   open: (work: WorkSummary) => void;
   focusSearch: number;
+  reading: boolean;
   amber: boolean;
   still: boolean;
 }
 
 const progress = { all: "全部", ...progressLabels };
-const orders: Record<Sort, string> = {
-  recent: "最近添加", played: "最近游玩", rating: "个人评分", title: "作品名称",
+type Order = Sort | "total";
+const orders: Record<Order, string> = {
+  recent: "最近添加", played: "最近游玩", rating: "个人评分", title: "作品名称", total: "累计时长",
 };
 const normalize = (text: string) => text.normalize("NFKC").toLowerCase().trim();
 
@@ -77,22 +81,55 @@ function useShelfWindow(count: number, amber: boolean, compact: boolean) {
   return { pane, grid, layout, scroll, start, end, height: Math.ceil(count / columns) * stride };
 }
 
-export function Shelf({ works, selected, open, focusSearch, amber, still }: ShelfProps) {
+type Matches = Record<string, string[]>;
+function useNoteMatches(query: string, reading: boolean) {
+  const [result, setResult] = useState<{ query:string; matches?:Matches; failed?:boolean }>();
+  useEffect(() => {
+    if (!query || reading) return;
+    let active = true;
+    const timer = setTimeout(() => {
+      void Call.ByName("main.App.SearchNotes", query).then((matches:Matches) => {
+        if (active) setResult({query, matches});
+      }, () => { if (active) setResult({query, failed:true}); });
+    }, 135);
+    return () => { active = false; clearTimeout(timer); };
+  }, [query, reading]);
+  return result?.query === query ? result : undefined;
+}
+
+export function Shelf({ works, selected, open, focusSearch, reading, amber, still }: ShelfProps) {
   const search = useRef<HTMLInputElement>(null);
   const [query, setQuery] = useState("");
   const [filter, setFilter] = useState("all");
   const [liked, setLiked] = useState(false);
-  const [sort, setSort] = useState<Sort>("recent");
+  const [sort, setSort] = useState<Order>("recent");
+  const [totals, setTotals] = useState<Record<string,number>>();
+  const [unavailable, setUnavailable] = useState(false);
+  useEffect(() => {
+    if (sort !== "total") { setUnavailable(false); return; }
+    let active = true;
+    void Call.ByName("main.App.GetPlayTotals").then((values:Record<string,number>) => {
+      if (active) { setTotals(values); setUnavailable(false); }
+    }, () => { if (active) { setUnavailable(true); setTotals(undefined); } });
+    return () => { active = false; };
+  }, [sort, works]);
+  const needle = normalize(query);
+  const notes = useNoteMatches(needle, reading);
   const [compact, setCompact] = useState(false);
   const [cursor, setCursor] = useState<string>();
   const focusTarget = useRef<number>();
-  const sorted = useMemo(() => selectWorks(works, "", "all", sort), [works, sort]);
+  const sorted = useMemo(() => {
+    const list = selectWorks(works, "", "all", sort === "total" ? "recent" : sort);
+    if (sort === "total" && totals) list.sort((a,b) => (totals[b.id] ?? 0) - (totals[a.id] ?? 0));
+    return list;
+  }, [works, sort, totals]);
   const index = useMemo(() => new Map(works.map(work => [work.id, searchText(work)])), [works]);
   const results = useMemo(() => {
-    const terms = normalize(query).split(/\s+/);
+    const terms = needle.split(/\s+/);
     return sorted.filter(work => (!liked || work.favorite) && (filter === "all" || filter === work.progress)
-      && terms.every(term => index.get(work.id)!.includes(term)));
-  }, [sorted, query, filter, liked, index]);
+      && terms.every(term => index.get(work.id)!.includes(term) ||
+        notes?.matches?.[work.id + ":" + work.createdAtUtcMs]?.includes(term)));
+  }, [sorted, needle, filter, liked, index, notes]);
 
   const { pane, grid, layout, scroll, start, end, height } = useShelfWindow(results.length, amber, compact);
   const { columns, stride, visible } = layout;
@@ -175,11 +212,13 @@ export function Shelf({ works, selected, open, focusSearch, amber, still }: Shel
     </div>
     <div className="shelf-frame">
       <div className="shelf-bar">
+        {notes?.failed && <span role="alert">暂时无法检索手记，以下仅按作品资料匹配。</span>}
+        {unavailable && <span role="alert">暂时无法获取时长，以下按最近添加排列。</span>}
         <div className="shelf-head">
           <label>
             <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M16 16L22 22M18 10A8 8 0 1 1 2 10A8 8 0 1 1 18 10"/></svg>
-            <input ref={search} type="search" placeholder="作品、会社、别名…" spellCheck={false}
-              aria-label="查找作品、会社、别名" value={query} onChange={event => setQuery(event.target.value)}
+            <input ref={search} type="search" placeholder="作品、会社、别名、手记…" spellCheck={false}
+              aria-label="查找作品、会社、别名、手记" value={query} onChange={event => setQuery(event.target.value)}
               onKeyDown={event => {
                 if (event.nativeEvent.isComposing || event.ctrlKey) return;
                 if (event.key === "Escape") event.currentTarget.blur();
@@ -192,7 +231,7 @@ export function Shelf({ works, selected, open, focusSearch, amber, still }: Shel
                 }
               }} />
           </label>
-          <select aria-label="排序" value={sort} onChange={event => setSort(event.target.value as Sort)}>
+          <select aria-label="排序" value={sort} onChange={event => setSort(event.target.value as Order)}>
             {Object.entries(orders).map(([key, label]) => <option key={key} value={key}>{label}</option>)}
           </select>
         </div>
@@ -209,7 +248,8 @@ export function Shelf({ works, selected, open, focusSearch, amber, still }: Shel
         <div ref={grid} className="shelf-grid" style={{ height }}>
           {tiles.map(i => {
             const work = results[i];
-            const meta = work.personalRating != null ? "★ " + (work.personalRating / 10).toFixed(1)
+            const meta = sort === "total" && totals?.[work.id] != null ? summaryDuration(totals[work.id])
+              : work.personalRating != null ? "★ " + (work.personalRating / 10).toFixed(1)
               : work.vndb?.developers?.join("、") || work.vndb?.released?.slice(0, 4);
             return <button key={work.id} data-tile={i} className="shelf-tile" title={work.title}
               tabIndex={i === tabStop ? 0 : -1} aria-current={active === i}
@@ -225,7 +265,7 @@ export function Shelf({ works, selected, open, focusSearch, amber, still }: Shel
           })}
         </div>
         {!results.length && <div className="shelf-empty">
-          {works.length ? <>这里没有匹配的藏书。
+          {needle && !notes ? "正在检索手记…" : works.length ? <>这里没有匹配的藏书。
             <button onClick={() => { setLiked(false); setFilter("all"); setQuery(""); search.current?.focus(); }}>清除筛选</button>
           </> : "还没有入藏作品。点击右上角的 ＋，添加第一部作品。"}
         </div>}

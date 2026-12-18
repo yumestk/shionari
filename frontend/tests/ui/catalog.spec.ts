@@ -171,3 +171,51 @@ test("a library refresh cannot unmount the open draft of a removed work", async 
   await expect(page.locator(".coast-caption h1")).toHaveText("夏日");
   await expect(note).toHaveValue("尚未合上的一页");
 });
+
+test("roaming can reach older works and Space never activates the focused launch action", async ({page}) => {
+  await button(page, "‹ 返回海岸").click();
+  await page.evaluate(() => {
+    const original = window.catalog.works[0];
+    for (let i = 3; i <= 22; i++) {
+      window.catalog.works.push({...original, id:String(i), createdAtUtcMs:i+100, title:"藏书" + i});
+    }
+    Math.random = () => 0;
+    return window.catalog.commit();
+  });
+  const title = page.locator(".coast-caption h1");
+  await expect(title).toHaveText("藏书22");
+  await button(page, "月汐").click();
+  await page.locator(".roam").click();
+  await expect(title).toHaveText("潮鳴り");
+  const selected = page.getByRole("option", {selected:true});
+  await expect(selected).toHaveCSS("z-index","100");
+  const bounds = await selected.boundingBox();
+  expect(Math.abs(bounds!.x + bounds!.width / 2 - page.viewportSize()!.width / 2)).toBeLessThan(2);
+  await page.locator(".roam").click();
+  await expect(title).toHaveText("藏书22");
+  const action = page.locator(".coast-actions .coast-primary");
+  await action.focus();
+  await page.keyboard.press("Space");
+  await expect(page.locator(".coast")).toHaveAttribute("data-quiet", "true");
+  await page.keyboard.press("Escape");
+  await action.focus();
+  await page.keyboard.press("ArrowRight");
+  await expect(page.getByRole("option", {selected:true})).toBeFocused();
+  await page.keyboard.press("Space");
+  await expect(page.locator(".coast")).toHaveAttribute("data-quiet", "true");
+});
+
+test("search joins note words and metadata and sorts by actual credited time", async ({page}) => {
+  await page.evaluate(() => window.catalog.commit());
+  await button(page, "‹ 返回海岸").click();
+  await page.keyboard.press("Control+k");
+  const search = page.getByRole("searchbox");
+  const titles = page.locator(".shelf-tile strong");
+  await expect(titles).toHaveText(["夏日", "潮鳴り"]);
+  await page.getByRole("combobox", {name:"排序"}).selectOption("total");
+  await expect(titles).toHaveText(["潮鳴り", "夏日"]);
+  await search.fill("潮 灯塔");
+  await expect(titles).toHaveText(["潮鳴り"]);
+  await search.fill("夏日 灯塔");
+  await expect(page.getByText("这里没有匹配的藏书。")).toBeVisible();
+});

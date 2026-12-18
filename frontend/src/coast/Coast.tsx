@@ -86,6 +86,7 @@ export function Coast({appearance, manage, settings, focusId, select, importRevi
   const [error,setError] = useState("");
   const version = useRef(0);
   const [attempt,setAttempt] = useState(0);
+  const [roaming,setRoaming] = useState<string[]>();
   const [pinned,setPinned] = useState(focusId);
   const [journal,setJournal] = useState<{work:WorkSummary; origin:DOMRect|null}>();
   const [message,setMessage] = useState("");
@@ -143,8 +144,14 @@ export function Coast({appearance, manage, settings, focusId, select, importRevi
   })), [works,launchStates]);
   const extra = pinned && !ranked.some(w => w.id === pinned) ? works?.find(w => w.id === pinned) : undefined;
   const recent = extra ? [extra, ...ranked.slice(0, 9)] : ranked;
-  const index = Math.max(0,recent.findIndex(work => work.id === focusId));
-  const current = recent[index];
+  const sampled = useMemo(() => {
+    if (!roaming) return [];
+    const byId = new Map(works?.map(work => [work.id, work]));
+    return roaming.map(id => byId.get(id)).filter((work): work is WorkSummary => !!work);
+  }, [roaming, works]);
+  const books = sampled.length ? sampled : recent;
+  const index = Math.max(0,books.findIndex(work => work.id === focusId));
+  const current = books[index];
   const book = journal && (works?.find(w => w.id === journal.work.id && w.createdAtUtcMs === journal.work.createdAtUtcMs) ?? journal.work);
   const state = current && launchStates[current.id];
   const play = launchPresentation(state);
@@ -157,9 +164,11 @@ export function Coast({appearance, manage, settings, focusId, select, importRevi
     return work.progress === "unplayed" ? "开始故事" : "继续故事";
   }
   const pick = (i:number) => {
-    if (!recent.length) return;
-    const next = (i + recent.length) % recent.length;
-    select(recent[next].id);
+    if (!books.length) return;
+    const next = (i + books.length) % books.length;
+    const focused = document.activeElement;
+    if (focused instanceof HTMLElement && focused.closest(".coast-actions")) focused.blur();
+    select(books[next].id);
     cue("drop",next);
   };
 
@@ -215,7 +224,20 @@ export function Coast({appearance, manage, settings, focusId, select, importRevi
     finally { await refreshLaunches(); setBusy(false); }
   }
   function random() {
-    if (recent.length > 1) pick(index + 1 + Math.floor(Math.random() * (recent.length - 1)));
+    if (!works?.length) return;
+    const ids = works.map(work => work.id);
+    if (roaming) {
+      setRoaming(undefined);
+      select(recent[0].id);
+    } else {
+      for (let i = 0; i < Math.min(ids.length,10); i++) {
+        const j = i + Math.floor(Math.random() * (ids.length - i));
+        [ids[i],ids[j]] = [ids[j],ids[i]];
+      }
+      setRoaming(ids.slice(0,10));
+      select(ids[0]);
+    }
+    cue("drop",0);
   }
 
   useEffect(() => {
@@ -228,12 +250,12 @@ export function Coast({appearance, manage, settings, focusId, select, importRevi
       if (k === "v" && !event.repeat) { patch({amber: !amber}); cue("navigate"); return; }
       if (!home || !current) return;
       if (k === "escape") { setQuiet(false); return; }
-      if (k === " " && !(event.target instanceof HTMLButtonElement)) {
+      if (k === " " || event.code === "Space") {
         event.preventDefault(); if (!event.repeat) setQuiet(!quiet);
       } else if (k.startsWith("arrow") || k === "home" || k === "end") {
         event.preventDefault();
-        pick(k === "home" ? 0 : k === "end" ? recent.length - 1 : index + (["arrowright","arrowdown"].includes(k) ? 1 : -1));
-        if (document.activeElement?.matches('[role=option]')) requestAnimationFrame(() =>
+        pick(k === "home" ? 0 : k === "end" ? books.length - 1 : index + (["arrowright","arrowdown"].includes(k) ? 1 : -1));
+        requestAnimationFrame(() =>
           document.querySelector<HTMLElement>('.showcase [aria-selected=true]')?.focus({preventScroll:true}));
       } else if (k === "enter" && !event.repeat && !(event.target instanceof HTMLButtonElement)) open(current);
     }
@@ -277,7 +299,7 @@ export function Coast({appearance, manage, settings, focusId, select, importRevi
       <button onClick={settings}>数据管理</button></div>
     : !works ? <p className="first-work">正在打开藏书…</p>
     : home ? current ? <main key={scene} className="showcase">
-      <Deck books={recent} index={index} pick={pick} open={open} still={still}/>
+      <Deck books={books} index={index} pick={pick} open={open} still={still}/>
       <div className="coast-caption">
         <div className="caption-copy" key={current.id}>
           <h1 title={current.title}>{current.title}</h1>
@@ -299,7 +321,7 @@ export function Coast({appearance, manage, settings, focusId, select, importRevi
       <h1>添加第一部作品</h1>
       <button className="coast-primary" onClick={() => setAdding(true)}>＋　添加作品</button>
     </div> : scene === "library" ?
-      <Shelf works={works} selected={focusId} open={open} focusSearch={search} amber={amber} still={still}/> :
+      <Shelf works={works} selected={focusId} open={open} focusSearch={search} reading={!!journal} amber={amber} still={still}/> :
       <Memories works={works} open={open} revision={revision}/>}
     <footer className="coast-footer">
       <button className="edition" onClick={() => { patch({amber:!amber}); cue("navigate"); }}><Crest/>{amber?"余晖":"潮线"} <kbd>V</kbd></button>
@@ -308,8 +330,8 @@ export function Coast({appearance, manage, settings, focusId, select, importRevi
           <button aria-pressed={scene === "moon"} onClick={() => go("moon")}>月汐</button>
           <button aria-pressed={scene === "surf"} onClick={() => go("surf")}>破浪</button>
         </div>
-        <span className="book-count">{String(index+1).padStart(2,"0")}　/　{String(recent.length).padStart(2,"0")}</span>
-        {recent.length > 1 && <button className="roam" onClick={random}>✧　随机漫游</button>}
+        <span className="book-count">{String(index+1).padStart(2,"0")}　/　{String(books.length).padStart(2,"0")}</span>
+        {(roaming || books.length > 1) && <button className="roam" onClick={random}>✧　{roaming ? "回到近期" : "随机漫游"}</button>}
       </>}
       <div className="coast-tools">
         <button title="交互音效" aria-pressed={sound} onClick={() => {
@@ -340,6 +362,7 @@ export function Coast({appearance, manage, settings, focusId, select, importRevi
               if (!active || !result.work) { setAttempt(n => n+1); return; }
               saved(result.work);
               setAdding(false);
+              setRoaming(undefined);
               setPinned(result.work.id);
               select(result.work.id);
               go(mode);
