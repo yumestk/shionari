@@ -15,7 +15,14 @@ import "./profile.css";
 import "./settings.css";
 
 import { Coast } from "./coast/Coast";
+import { preferences } from "./coast/preferences";
+import "./coast/management.css";
 import { flushJournal } from "./coast/Journal";
+import { editorReadyToClose } from "./coast/WorkEditor";
+
+async function beforeClose() {
+  return editorReadyToClose() && flushJournal();
+}
 
 const pages = [
   { id: "home", label: "首页" },
@@ -28,7 +35,7 @@ function Shionari() {
   const [page, setPage] = useState<(typeof pages)[number]["id"]>("home");
   const [request, setRequest] = useState<LibraryRequest>();
   const [importRevision, setImportRevision] = useState(0);
-  const appearance = useAppearance(flushJournal);
+  const appearance = useAppearance(beforeClose);
   const [coast, setCoast] = useState(true);
   const [focus, setFocus] = useState<string>();
   const failure = appearance.status?.kind === "error"
@@ -39,7 +46,8 @@ function Shionari() {
     setPage("library");
   }
 
-  return <div className={`app-shell app-shell-${page}`} data-motion={appearance.value?.motion ?? "system"}
+  return <div className={`app-shell app-shell-${page}`} data-management={coast ? undefined : preferences().amber ? "amber" : "surf"}
+    data-motion={appearance.value?.motion ?? "system"}
     style={appearance.value && backgroundStyle(appearance.value) as CSSProperties}>
     {coast ? <Coast importRevision={importRevision} appearance={appearance} focusId={focus} select={setFocus}
       manage={next => { setRequest(next); setPage("library"); setCoast(false); }}

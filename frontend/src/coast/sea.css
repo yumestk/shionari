@@ -1,10 +1,10 @@
-.coast {
+.coast, .app-shell[data-management] {
   --tall: url("./art/tide-tall.jpg");
   --wide: url("./art/tide-wide.jpg");
   --folio: clamp(184px, 21.3vw, 360px);
 }
 
-.coast[data-style="amber"] {
+.coast[data-style="amber"], .app-shell[data-management=amber] {
   --tall: url("./art/amber-tall.jpg");
   --wide: url("./art/amber-wide.jpg");
 }

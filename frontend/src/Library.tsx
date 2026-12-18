@@ -1,12 +1,14 @@
-import { Cover, PrimaryButton } from "./visual";
+import { PrimaryButton } from "./visual";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { useLaunchStatuses } from "./useLaunchStatuses";
 import { App as Native } from "../bindings/github.com/yumestk/shionari";
-import type { WorkInput, WorkSummary } from "../bindings/github.com/yumestk/shionari/internal/library";
+import type { WorkSummary } from "../bindings/github.com/yumestk/shionari/internal/library";
 import type { ImportResult } from "../bindings/github.com/yumestk/shionari";
 import { WorkDetail } from "./WorkDetail";
 import { ImportView } from "./ImportView";
-import { problem, WorkForm } from "./WorkForm";
+import { problem } from "./WorkForm";
+import { WorkEditor } from "./coast/WorkEditor";
+import { Artwork } from "./coast/Artwork";
 import { categories, selectWorks, type Category, type Sort } from "./catalog";
 
 import type { Status as LaunchStatus } from "../bindings/github.com/yumestk/shionari/internal/launch";
@@ -38,7 +40,7 @@ function LaunchControl({ state, title, start, recheck, recover, busy, detailed =
 
 type View =
   | { kind: "grid" | "add" }
-  | { kind: "detail" | "associate"; id: string }
+  | { kind: "detail"; id: string }
   | { kind: "edit"; original: WorkSummary };
 
 export type LibraryRequest = { kind: "add" } | { kind: "detail" | "edit"; id: string };
@@ -61,13 +63,11 @@ export function Library({ visible, request, onImportSaved }: {
   const [allExited, setAllExited] = useState(false);
   const [windowsRestarted, setWindowsRestarted] = useState(false);
   const recoveryDialog = useRef<HTMLDialogElement>(null);
-  const [target, setTarget] = useState<WorkSummary>();
   const actionInFlight = useRef(false);
   const listRequest = useRef(0);
   const listRevision = useRef(0);
   const handledRequest = useRef<LibraryRequest | undefined>(undefined);
   const heading = useRef<HTMLHeadingElement>(null);
-  const confirmation = useRef<HTMLDialogElement>(null);
   const selectedId = view.kind === "edit" ? view.original.id : "id" in view ? view.id : undefined;
   const current = selectedId === undefined ? undefined : list.find((work) => work.id === selectedId);
   const removed = selectedId !== undefined && !current;
@@ -156,16 +156,6 @@ export function Library({ visible, request, onImportSaved }: {
     }, "无法读取作品，请重试。");
   }
 
-  function save(input: WorkInput) {
-    void run(async () => {
-      if (!selected) return;
-      const work = await Native.UpdateWork(selected.id, input);
-      put(work);
-      show({ kind: "detail", id: work.id });
-      setStatus("已保存作品。");
-    }, "保存结果未确认。请回到游戏库刷新后核对。");
-  }
-
   function imported(result: ImportResult, active: boolean) {
     if (!result.work) return;
     onImportSaved(active ? result.work.id : undefined);
@@ -175,7 +165,7 @@ export function Library({ visible, request, onImportSaved }: {
     }
     put(result.work);
     show({ kind: "detail", id: result.work.id });
-    setStatus(result.coverWarning || (view.kind === "associate" ? "已关联 VNDB 资料。" : "已添加作品。"));
+    setStatus(result.coverWarning || "已添加作品。");
   }
 
   function toggleFavorite(work: WorkSummary) {
@@ -184,19 +174,6 @@ export function Library({ visible, request, onImportSaved }: {
       setStatus(work.favorite ? "已取消收藏。" : "已收藏作品。");
       if (work.favorite && category === "favorite" && view.kind === "grid") heading.current?.focus();
     }, "无法更新收藏，请重试。");
-  }
-
-  function editImage(work: WorkSummary, kind: "cover" | "background", remove = false) {
-    const label = kind === "cover" ? "封面" : "背景";
-    void run(async () => {
-      const action = kind === "cover"
-        ? (remove ? Native.RemoveCover : Native.ChooseCover)
-        : (remove ? Native.RemoveBackground : Native.ChooseBackground);
-      const updated = await action(work.id);
-      if (!updated) return;
-      put(updated);
-      setStatus(remove ? `已移除${label}。` : `已保存${label}。`);
-    }, `无法更新${label}，请重试。`);
   }
 
   function start(work: WorkSummary) {
@@ -236,35 +213,12 @@ export function Library({ visible, request, onImportSaved }: {
     }, "无法解除占位，请重新检查。");
   }
 
-  function confirmDelete(work: WorkSummary) {
-    setTarget(work);
-    const dialog = confirmation.current!;
-    dialog.returnValue = "";
-    dialog.showModal();
-    dialog.querySelector("button")?.focus();
-  }
-
-  function deleteIfConfirmed() {
-    const confirmed = confirmation.current?.returnValue === "delete";
-    if (!confirmed || !target) return;
-    void run(async () => {
-      await Native.DeleteWork(target.id);
-      listRevision.current += 1;
-      setList((current) => current.filter((work) => work.id !== target.id));
-      show({ kind: "grid" });
-      heading.current?.focus();
-      setStatus("已删除作品档案。");
-    }, "无法删除作品，请重试。");
-  }
-
   const title = view.kind === "add" ? "添加作品"
-    : view.kind === "edit" ? "编辑作品"
-    : view.kind === "associate" ? "关联 VNDB 资料"
     : view.kind === "detail" ? selected?.title ?? "作品详情" : "游戏库";
 
   return (
     <section hidden={!visible} className={`library-view library-${view.kind}`}
-      aria-labelledby={view.kind === "detail" && selected ? "detail-title" : "library-heading"}>
+      aria-labelledby={view.kind === "edit" ? "edit-heading" : view.kind === "detail" && selected ? "detail-title" : "library-heading"}>
       {view.kind === "grid" ? <div className="library-top">
         <div className="library-title">
           <h2 ref={heading} id="library-heading" tabIndex={-1}>游戏库</h2>
@@ -287,7 +241,7 @@ export function Library({ visible, request, onImportSaved }: {
       </div>}
       {view.kind !== "edit" && <p role="alert" className="feedback">{error?.message}</p>}
 
-      {removed && <div className="row">
+      {removed && view.kind !== "edit" && <div className="row">
         <p role="alert">这部作品已移除。</p>
         <button type="button" onClick={backToGrid}>返回游戏库</button>
       </div>}
@@ -322,7 +276,7 @@ export function Library({ visible, request, onImportSaved }: {
                 const canStart = play.canStart && !busy && !launchError;
                 return <li className="work-card" key={work.id}>
                   <button className="card-open" type="button" disabled={busy} onClick={() => open(work.id, "detail")}>
-                    <Cover reference={work.coverRef} lazy />
+                    <span className="cover library-art"><Artwork work={work} lazy /></span>
                     <strong title={work.title}>{work.title}</strong>
                     {sort === "rating" && work.personalRating != null && <small className="archive-source" aria-label={`个人评分 ${(work.personalRating / 10).toFixed(1)}`}>{(work.personalRating / 10).toFixed(1)}</small>}
                   </button>
@@ -344,36 +298,24 @@ export function Library({ visible, request, onImportSaved }: {
         </>
       )}
 
-      {view.kind === "edit" && selected && (
-        <WorkForm key={selected.id} work={selected} error={error} busy={busy} removed={removed} save={save}
-          pathLocked={launchPresentation(launchStates[selected.id]).locked}
-          cancel={() => show({ kind: "detail", id: selected.id })}>
-          <fieldset className="edit-media">
-            <legend>封面和背景</legend>
-            <div className="edit-images">
-              <Cover reference={selected.coverRef} />
-              {selected.backgroundRef && <img src={`/${selected.backgroundRef}`} className="edit-background-preview"
-                alt="自定义背景预览" onError={(event) => { event.currentTarget.hidden = true; }} key={selected.backgroundRef} />}
-            </div>
-            <div className="row">
-              <button type="button" onClick={() => editImage(selected, "cover")}>{selected.coverRef ? "更换封面" : "添加封面"}</button>
-              {selected.coverRef && <button type="button" onClick={() => editImage(selected, "cover", true)}>移除封面</button>}
-              <button type="button" onClick={() => editImage(selected, "background")}>{selected.backgroundRef ? "更换高清背景" : "设置高清背景"}</button>
-              {selected.backgroundRef && <button type="button" onClick={() => editImage(selected, "background", true)}>移除背景</button>}
-            </div>
-          </fieldset>
-          <div className="row edit-secondary">
-            <button type="button" onClick={() => show({ kind: "associate", id: selected.id })}>关联 VNDB</button>
-            <button type="button" className="danger" disabled={launchPresentation(launchStates[selected.id]).locked || !!launchError}
-              onClick={() => confirmDelete(selected)}>删除作品</button>
-          </div>
-        </WorkForm>
+      {visible && view.kind === "edit" && selected && (
+        <WorkEditor key={selected.id} work={selected} removed={removed}
+          locked={launchPresentation(launchStates[selected.id]).locked} launchError={launchError}
+          updated={put} close={updated => {
+            if (removed) return backToGrid();
+            show({ kind:"detail", id:selected.id });
+            if (updated) { put(updated); setStatus("已保存作品。"); }
+          }}
+          deleted={() => {
+            listRevision.current++;
+            setList(items => items.filter(item => item.id !== selected.id));
+            show({kind:"grid"});
+            setStatus("已删除作品档案。");
+          }} />
       )}
 
-      {visible && (view.kind === "add" || (view.kind === "associate" && selected)) && (
-        <ImportView key={selected?.id ?? "new"} work={selected} onSaved={imported}
-          onOpen={(id) => open(id, "detail")}
-          onCancel={() => selected ? show({ kind: "detail", id: selected.id }) : backToGrid()} />
+      {visible && view.kind === "add" && (
+        <ImportView onSaved={imported} onOpen={id => open(id, "detail")} onCancel={backToGrid} />
       )}
 
       {visible && view.kind === "detail" && selected && (
@@ -406,16 +348,6 @@ export function Library({ visible, request, onImportSaved }: {
             <button className="danger" value="release"
               disabled={!allExited || (review?.requiresRestart && !windowsRestarted)}>确认解除占位</button>
           </div>
-        </form>
-      </dialog>
-
-      <dialog ref={confirmation} aria-labelledby="delete-title" aria-describedby="delete-description"
-        onClose={deleteIfConfirmed}>
-        <h1 id="delete-title">删除作品档案</h1>
-        <p id="delete-description">确定删除「{target?.title}」？应用中的档案、受管封面及背景、游玩历史和累计时长将移除。游戏本体、原始图片、存档和独立手记文件会保留。</p>
-        <form method="dialog" className="row">
-          <button value="cancel">保留作品</button>
-          <button className="danger" value="delete">确认删除</button>
         </form>
       </dialog>
     </section>

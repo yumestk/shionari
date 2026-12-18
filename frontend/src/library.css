@@ -133,11 +133,6 @@
 .history-list { list-style: none; padding: 0; }
 .history-list li { border-block-start: 1px solid var(--color-control); padding-block: var(--space-2); }
 
-.library-edit .work-form { max-inline-size: 49rem; }
-.edit-images { display: flex; gap: var(--space-3); align-items: stretch; margin-block: var(--space-2); }
-.edit-images .cover { inline-size: 5rem; flex: none; }
-.edit-background-preview { inline-size: min(15rem, 47%); border-radius: var(--radius-cover); object-fit: cover; }
-.edit-secondary { padding-block-end: var(--space-4); }
 @media (hover: none) {
   .card-actions { opacity: 1; pointer-events: auto; }
 }

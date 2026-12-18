@@ -56,7 +56,7 @@ test("late import keeps the new draft and the committed work", async ({ page }) 
   await page.evaluate(() => window.catalog.commit());
   await expect(title(page)).toHaveValue("新草稿");
   await button(page, "取消导入").click();
-  await expect(page.getByText("夏日", { exact: true })).toBeVisible();
+  await expect(button(page, "夏日")).toBeVisible();
 });
 
 test("an older list cannot hide a committed import", async ({ page }) => {
@@ -67,10 +67,10 @@ test("an older list cannot hide a committed import", async ({ page }) => {
   await button(page, "取消导入").click();
   await page.waitForFunction(() => window.catalog.held);
   await page.evaluate(() => window.catalog.commit());
-  await expect(page.getByText("夏日", { exact: true })).toBeVisible();
+  await expect(button(page, "夏日")).toBeVisible();
   await page.evaluate(() => window.catalog.release());
   await page.getByRole("searchbox", { name: "按名称搜索" }).fill("夏日");
-  await expect(page.getByText("夏日", { exact: true })).toBeVisible();
+  await expect(button(page, "夏日")).toBeVisible();
 });
 
 test("an open empty Home shows the imported work without navigating", async ({ page }) => {
@@ -124,7 +124,7 @@ for (const view of ["detail", "edit", "associate"]) {
       await expect(button(page, "保存作品")).toBeDisabled();
     }
     await button(page, /返回游戏库/).click();
-    await expect(page.getByText("夏日", { exact: true })).toBeVisible();
+    await expect(button(page, "夏日")).toBeVisible();
     await expect(page.getByText("潮鳴り", { exact: true })).toHaveCount(0);
   });
 }
@@ -218,4 +218,54 @@ test("search joins note words and metadata and sorts by actual credited time", a
   await expect(titles).toHaveText(["潮鳴り"]);
   await search.fill("夏日 灯塔");
   await expect(page.getByText("这里没有匹配的藏书。")).toBeVisible();
+});
+
+test("path editing stays on the coast and never launches the game on save", async ({page}) => {
+  await button(page, "‹ 返回海岸").click();
+  await button(page, "月汐").click();
+  await button(page, "设置启动路径").click();
+  const editor = page.getByRole("dialog", {name:"设置启动路径"});
+  const path = editor.getByRole("textbox", {name:/启动文件/});
+  await expect(path).toBeFocused();
+  await path.fill("wrong.txt");
+  await button(page,"保存作品").click();
+  await expect(editor.getByRole("alert")).toContainText(".exe");
+  await page.evaluate(() => window.catalog.requestClose());
+  await expect(editor.getByRole("alert")).toContainText("未保存");
+  await expect(path).toHaveValue("wrong.txt");
+  await button(page, "选择 EXE").click();
+  await expect(path).toHaveValue("C:/fixture.exe");
+  await page.evaluate(() => { window.catalog.works[0].favorite = true; });
+  await button(page, "保存作品").click();
+  await expect(editor).toHaveCount(0);
+  await expect(page.locator(".coast")).toHaveAttribute("data-scene","moon");
+  await expect(page.locator(".coast-caption h1")).toHaveText("潮鳴り");
+  await expect(page.locator(".app-header")).toHaveCount(0);
+  expect(await page.evaluate(() => window.catalog.works[0])).toMatchObject({launchPath:"C:/fixture.exe", favorite:true});
+  expect(await page.evaluate(() => window.catalog.starts)).toBe(0);
+});
+
+test("both edit entries preserve the journal tab and shelf filter in amber", async ({page}) => {
+  await button(page, "‹ 返回海岸").click();
+  await page.keyboard.press("v");
+  await page.keyboard.press("Control+k");
+  await page.getByRole("searchbox").fill("潮");
+  await page.getByRole("searchbox").press("Enter");
+  await button(page, "作品资料").click();
+  await button(page, "设置启动路径").click();
+  await expect(page.locator(".work-editor")).toHaveAttribute("data-style","amber");
+  await page.keyboard.press("Escape");
+  await expect(button(page,"作品资料")).toHaveAttribute("aria-pressed","true");
+  await button(page,"编辑作品").click();
+  await title(page).fill("潮鳴り · 夏");
+  await page.evaluate(() => { window.catalog.holdStatuses = true; });
+  await button(page,"保存作品").click();
+  await expect(page.locator("#journal-title")).toHaveText("潮鳴り · 夏");
+  await expect(button(page,"作品资料")).toHaveAttribute("aria-pressed","true");
+  await expect(page.locator(".j-play")).toBeDisabled();
+  await page.evaluate(() => window.catalog.releaseStatuses());
+  await expect(page.locator(".j-play")).toBeEnabled();
+  await button(page,"合上手记").click();
+  await expect(page.getByRole("searchbox")).toHaveValue("潮");
+  await expect(page.locator(".shelf-tile strong")).toHaveText("潮鳴り · 夏");
 });

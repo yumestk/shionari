@@ -13,6 +13,8 @@ import { problem } from "../WorkForm";
 import { Sea } from "./Sea";
 import { MoonDeck, SurfDeck } from "./Deck";
 import { Shelf } from "./Shelf";
+import { WorkEditor } from "./WorkEditor";
+import { defaults, preferences, preferenceKey, type Scene } from "./preferences";
 import { Journal } from "./Journal";
 import { Memories } from "./Memories";
 import { CoastAudio, type Cue } from "./audio";
@@ -39,20 +41,6 @@ function Crest() {
   </svg>;
 }
 
-const preferenceKey = "shionari.coast.1";
-type Mode = "moon" | "surf";
-type Scene = Mode | "library" | "memories";
-const defaults = { amber:false, mode:"surf" as Mode, sound:false, ambient:false, level:45, foam:33 };
-function preferences() {
-  try {
-    const value = JSON.parse(localStorage.getItem(preferenceKey) || "{}");
-    const volume = (n: unknown, fallback: number) => typeof n === "number" && n >= 0 && n <= 100 ? n : fallback;
-    return { amber:value.amber === true, mode:value.mode === "moon" ? "moon" as const : "surf" as const,
-      sound:value.sound === true, ambient:value.ambient === true,
-      level:volume(value.level,45), foam:volume(value.foam,33) };
-  } catch { return defaults; }
-}
-
 interface Props {
   appearance: ReturnType<typeof useAppearance>;
   manage: (request?:LibraryRequest) => void;
@@ -69,6 +57,7 @@ export function Coast({appearance, manage, settings, focusId, select, importRevi
   const home = scene === "moon" || scene === "surf";
   const [quiet,setQuiet] = useState(false);
   const [search,setSearch] = useState(0);
+  const [editing, setEditing] = useState<{ work: WorkSummary; path: boolean }>();
   const [adding, setAdding] = useState(false);
   const popup = useRef<HTMLDialogElement>(null);
   useLayoutEffect(() => {
@@ -153,13 +142,23 @@ export function Coast({appearance, manage, settings, focusId, select, importRevi
   const index = Math.max(0,books.findIndex(work => work.id === focusId));
   const current = books[index];
   const book = journal && (works?.find(w => w.id === journal.work.id && w.createdAtUtcMs === journal.work.createdAtUtcMs) ?? journal.work);
+  const editingWork = editing && works?.find(w => w.id === editing.work.id && w.createdAtUtcMs === editing.work.createdAtUtcMs);
+  function editWork(work:WorkSummary, path:boolean) {
+    setEditing({work,path});
+    cue("open");
+    void refreshLaunches();
+  }
+  function needsPath(work:WorkSummary) {
+    const status = launchStates[work.id];
+    return !launchPresentation(status).locked && (!work.launchPath || status?.installation === "invalid");
+  }
   const state = current && launchStates[current.id];
   const play = launchPresentation(state);
   function playLabel(work:WorkSummary) {
     const status = launchStates[work.id];
     const presentation = launchPresentation(status);
     if (presentation.locked) return presentation.label;
-    if (!work.launchPath || status?.installation === "invalid") return "设置启动路径";
+    if (needsPath(work)) return "设置启动路径";
     if (launchError || !presentation.canStart) return "查看作品详情";
     return work.progress === "unplayed" ? "开始故事" : "继续故事";
   }
@@ -213,10 +212,10 @@ export function Coast({appearance, manage, settings, focusId, select, importRevi
   }
   async function launch(work:WorkSummary) {
     if (busy) return;
+    if (needsPath(work)) return editWork(work,true);
     setJournal(undefined);
     const status = launchStates[work.id];
     if (status && status.state !== "idle") return manage({kind:"detail",id:work.id});
-    if (!work.launchPath || status?.installation === "invalid") return manage({kind:"edit",id:work.id});
     if (!launchPresentation(status).canStart || launchError) return manage({kind:"detail",id:work.id});
     setBusy(true);
     try { await Native.StartGame(work.id); cue("launch"); }
@@ -242,7 +241,7 @@ export function Coast({appearance, manage, settings, focusId, select, importRevi
 
   useEffect(() => {
     function key(event:KeyboardEvent) {
-      if (adding || journal || panel.current?.open || event.isComposing || event.defaultPrevented || event.altKey ||
+      if (adding || editing || journal || panel.current?.open || event.isComposing || event.defaultPrevented || event.altKey ||
         (event.target instanceof HTMLElement && event.target.matches("input,select,textarea,[contenteditable=true]"))) return;
       const k = event.key.toLowerCase();
       if (event.ctrlKey && k === "k") { event.preventDefault(); find(); return; }
@@ -268,7 +267,7 @@ export function Coast({appearance, manage, settings, focusId, select, importRevi
     data-motion={still ? "off" : "on"} data-quiet={quiet}
     onClickCapture={event => { if (quiet) { event.stopPropagation(); setQuiet(false); } }}
     onWheel={event => {
-      if (adding || journal || !home || panel.current?.open || event.ctrlKey || !current) return;
+      if (adding || editing || journal || !home || panel.current?.open || event.ctrlKey || !current) return;
       const delta = Math.abs(event.deltaX) > Math.abs(event.deltaY) ? event.deltaX : event.deltaY;
       if (Math.abs(delta) < 3 || performance.now() - wheelTime.current < 148) return;
       wheelTime.current = performance.now();
@@ -312,8 +311,8 @@ export function Coast({appearance, manage, settings, focusId, select, importRevi
         <div className="coast-actions">
           <button className="heart" disabled={busy} aria-label="收藏" aria-pressed={current.favorite} onClick={favorite}><Icon name="heart"/></button>
           <button className="journal-link" disabled={busy} onClick={() => open(current)}><Icon name="book"/>翻开手记</button>
-          <button className="coast-primary" disabled={busy} onClick={() => launch(current)}>
-            {play.canStart && !launchError && "▶　"}{playLabel(current)}
+          <button className="coast-primary" disabled={busy} onClick={event => { if (event.detail < 2) void launch(current); }}>
+            {play.canStart && !needsPath(current) && !launchError && "▶　"}{playLabel(current)}
           </button>
         </div>
       </div>
@@ -321,7 +320,7 @@ export function Coast({appearance, manage, settings, focusId, select, importRevi
       <h1>添加第一部作品</h1>
       <button className="coast-primary" onClick={() => setAdding(true)}>＋　添加作品</button>
     </div> : scene === "library" ?
-      <Shelf works={works} selected={focusId} open={open} focusSearch={search} reading={!!journal} amber={amber} still={still}/> :
+      <Shelf works={works} selected={focusId} open={open} focusSearch={search} reading={!!journal || !!editing} amber={amber} still={still}/> :
       <Memories works={works} open={open} revision={revision}/>}
     <footer className="coast-footer">
       <button className="edition" onClick={() => { patch({amber:!amber}); cue("navigate"); }}><Crest/>{amber?"余晖":"潮线"} <kbd>V</kbd></button>
@@ -346,10 +345,32 @@ export function Coast({appearance, manage, settings, focusId, select, importRevi
       </div>
     </footer>
     {message && <div className="coast-notice" role="alert">{message}</div>}
-    {journal && book && <Journal key={book.id} work={book} origin={journal.origin} saved={saved} windowClosing={appearance.closing}
-      playLabel={playLabel(book)} clockUnavailable={!!launchStates[book.id]?.playClockUnavailable}
-      close={() => setJournal(undefined)} manage={() => manage({kind:"detail",id:book.id})}
+    {journal && book && <Journal key={"journal-" + book.id} work={book} origin={journal.origin} saved={saved} windowClosing={appearance.closing}
+      playLabel={playLabel(book)} playBusy={busy} clockUnavailable={!!launchStates[book.id]?.playClockUnavailable}
+      close={() => setJournal(undefined)} manage={() => editWork(book,false)} settingPath={needsPath(book)}
       play={() => launch(book)} sound={cue}/>}
+    {editing && <WorkEditor key={"edit-" + editing.work.id} work={editingWork ?? editing.work} removed={!editingWork}
+      focusPath={editing.path} amber={amber} locked={launchPresentation(launchStates[editing.work.id]).locked}
+      launchError={launchError} updated={saved}
+      close={updated => {
+        setEditing(undefined);
+        if (updated) {
+          saved(updated);
+          cue("save");
+          setBusy(true);
+          void refreshLaunches().finally(() => setBusy(false));
+          if (!journal) setMessage("已保存　" + updated.title);
+        } else cue("close");
+      }}
+      deleted={() => {
+        version.current++;
+        setWorks(list => list?.filter(item => item.id !== editing.work.id));
+        setRevision(n => n+1);
+        setEditing(undefined);
+        setJournal(undefined);
+        void refreshLaunches();
+        setMessage("作品已移出游戏库。");
+      }} />}
     <dialog className="coast-options import-popup" ref={popup} aria-labelledby="library-heading"
       onCancel={event => { event.preventDefault(); if (!popup.current?.querySelector("fieldset:disabled")) setAdding(false); }}>
       {adding && <>

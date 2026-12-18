@@ -2,6 +2,7 @@ import { App } from "../bindings/github.com/yumestk/shionari";
 import { Call, Events } from "@wailsio/runtime";
 
 declare const __SMOKE_DATA__: string;
+declare const __SMOKE_EXE__: string;
 
 async function waitForText(selector: string, text: string, label?: string) {
   for (;;) {
@@ -34,6 +35,17 @@ async function smoke() {
     if (matches[work.id + ":" + work.createdAtUtcMs]?.[0] !== "潮声") throw Error("Missing note match");
     const totals = await Call.ByName("main.App.GetPlayTotals");
     if (totals[work.id] !== 0) throw Error("Unexpected total");
+    if (__SMOKE_EXE__) {
+      if (work.launchPath !== __SMOKE_EXE__) throw Error("Path missing after restart");
+      (await waitForText(".j-tabs button:enabled", "作品资料")).click();
+      await waitForText(".j-detail p", __SMOKE_EXE__);
+      (await waitForText(".j-detail button:enabled", "编辑作品")).click();
+      await waitForText(".work-editor h2", "编辑作品");
+      if (document.querySelector<HTMLInputElement>("#edit-path")?.value !== __SMOKE_EXE__) throw Error("Wrong editor path");
+      document.querySelector<HTMLButtonElement>(".edit-cancel")!.click();
+      while (document.querySelector(".work-editor")) await new Promise(requestAnimationFrame);
+      await waitForText(".j-tabs [aria-pressed=true]", "作品资料");
+    }
     await App.SetFavorite(work.id, false);
   } else {
     await waitForText("h1", "添加第一部作品");
@@ -59,6 +71,18 @@ async function smoke() {
     body.dispatchEvent(new Event("input", { bubbles:true }));
     document.querySelector<HTMLButtonElement>(".j-close")!.click();
     while (document.querySelector(".journal-sheet")) await new Promise(requestAnimationFrame);
+    if (__SMOKE_EXE__) {
+      (await waitForText(".coast-actions button:enabled", "设置启动路径")).click();
+      await waitForText(".work-editor h2", "设置启动路径");
+      const input = document.querySelector<HTMLInputElement>("#edit-path")!;
+      Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, "value")!.set!.call(input, __SMOKE_EXE__);
+      input.dispatchEvent(new Event("input", { bubbles:true }));
+      await new Promise(requestAnimationFrame);
+      document.querySelector<HTMLButtonElement>(".work-editor [type=submit]")!.click();
+      while (document.querySelector(".work-editor")) await new Promise(requestAnimationFrame);
+      await waitForText(".coast-caption h1", "合成作品");
+      if ((await App.GetWork(result.work.id)).launchPath !== __SMOKE_EXE__) throw Error("Path not saved");
+    }
   }
   await App.FinishAppearanceClose();
 }

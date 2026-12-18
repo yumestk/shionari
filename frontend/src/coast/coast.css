@@ -1,4 +1,4 @@
-.coast {
+.coast, .app-shell[data-management] {
   --serif:Georgia,'Noto Serif SC',STSong,SimSun,serif;
   --smooth:cubic-bezier(.18,.88,.24,1);
   --gap:clamp(22px,3.6vw,75px);
@@ -6,11 +6,13 @@
   --accent:#54ffe2; --blue:#1747f7; --navy:#041547; --dark:#051331; --shade:#061f67;
   --bright:#eafcff; --soft:#bbd3ff; --slope:-11deg;
   --ink:var(--accent); --dim:var(--soft); --line:#d5efff40; --glass:#081c4c80; --lift:#ccf8ff0d;
+}
+.coast {
   color:var(--bright);
   position:fixed; inset:0; background:var(--dark); overflow:hidden; isolation:isolate;
   font:14px 'Segoe UI','Microsoft YaHei UI',sans-serif; user-select:none;
 }
-.coast[data-style=amber] {
+.coast[data-style=amber], .app-shell[data-management=amber] {
   --accent:#ffdda0; --blue:#bf6061; --navy:#242442; --dark:#171c35; --shade:#373457;
   --bright:#fff6e0; --soft:#e2d7e0; --slope:-5deg;
 }

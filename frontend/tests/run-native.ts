@@ -10,11 +10,13 @@ const dir = mkdtempSync(join(tmpdir(), "shionari-"));
 const data = join(dir, "data");
 const outDir = join(dir, "web");
 const binary = join(dir, process.platform === "win32" ? "smoke.exe" : "smoke");
+const exe = process.platform === "win32" ? join(dir, "游戏 目录", "fixture.exe") : "";
 const overlay = join(dir, "overlay.json");
 
 try {
+  if (exe) execFileSync("go", ["build", "-o", exe, "./cmd/launch-fixture"], { cwd:"..", stdio:"inherit" });
   await build({
-    define: { __SMOKE_DATA__: JSON.stringify(data) },
+    define: { __SMOKE_DATA__: JSON.stringify(data), __SMOKE_EXE__: JSON.stringify(exe) },
     plugins: [{
       name: "native-smoke",
       transformIndexHtml: {
@@ -42,6 +44,9 @@ try {
     const journal = new DatabaseSync(join(data, "journal.sqlite"), { readOnly:true });
     try {
       assert.equal(db.prepare("PRAGMA user_version").get()?.user_version, 8);
+      if (exe) assert.equal(db.prepare("SELECT exe_path FROM launch_configs").get()?.exe_path, exe);
+      assert.equal(db.prepare("SELECT COUNT(*) AS n FROM launches").get()?.n, 0);
+      assert.equal(db.prepare("SELECT COUNT(*) AS n FROM play_sessions").get()?.n, 0);
       const work = db.prepare("SELECT title, favorite FROM works").get();
       assert.equal(work?.title, "合成作品");
       assert.equal(work?.favorite, favorite);
@@ -50,6 +55,7 @@ try {
       journal.close();
       db.close();
     }
+    if (exe) console.log("PASS Windows path, zero launches and sessions");
     console.log(favorite ? "PASS import and profile refresh" : "PASS restart and readback");
   }
 } finally {

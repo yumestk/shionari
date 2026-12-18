@@ -9,6 +9,7 @@ function request<T>(value: T | Promise<T>) {
 const preferences = { blur: 50, brightness: 70, motion: "off" };
 const saved = Promise.withResolvers<void>();
 const stale = Promise.withResolvers<void>();
+const statuses = Promise.withResolvers<Reply<"LaunchStatuses">>();
 const listeners = new Map<string, Set<() => void>>();
 
 export const Events = {
@@ -29,6 +30,10 @@ async function deliver(resolve: () => void) {
 const catalog = {
   works: [work],
   saving: false,
+  starts: 0,
+  holdStatuses: false,
+  releaseStatuses: () => statuses.resolve([]),
+  requestClose: () => listeners.get("appearance:flush")?.forEach(notify => notify()),
   holdNextRead: false,
   held: false,
   failReads: false,
@@ -42,7 +47,20 @@ window.catalog = catalog;
 
 export const App = {
   GetAppearance: () => request<Reply<"GetAppearance">>({ preferences, defaults: preferences }),
-  LaunchStatuses: () => request<Reply<"LaunchStatuses">>([]),
+  LaunchStatuses: () => request<Reply<"LaunchStatuses">>(catalog.holdStatuses ? statuses.promise : []),
+  ChooseEXE: () => request({ hints:{path:"C:/fixture.exe"}, duplicates:[] }),
+  InspectEXE: (path:string) => {
+    if (!path.endsWith(".exe")) throw Error("invalid", {cause:{message:"请选择单个 .exe 文件。",field:"launchPath"}});
+    return request({hints:{path},duplicates:[]});
+  },
+  StartGame: () => { catalog.starts++; return request(undefined); },
+  UpdateWork: (id:string, input:Parameters<typeof Native.UpdateWork>[1]) => {
+    const index = catalog.works.findIndex(item => item.id === id);
+    const result = {...catalog.works[index], ...input};
+    catalog.works[index] = result;
+    listeners.get("profile:changed")?.forEach(notify => notify());
+    return request(result);
+  },
   GetWork: (id: string) => request(catalog.works.find(item => item.id === id) ?? Promise.reject(Error("missing"))),
   GetPlayHistory: () => request<Reply<"GetPlayHistory">>({
     totalMs: 0, manualMs: 0, settledMs: 0, historicalMs: null, history: [], manual: [],

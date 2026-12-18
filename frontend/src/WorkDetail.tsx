@@ -6,7 +6,7 @@ import { progressLabels } from "./catalog";
 import { summaryDuration } from "./playDisplay";
 import { PlayHistory, usePlayHistory } from "./PlayHistory";
 import { EditArchive, PersonalArchive, type ArchiveEditor } from "./PersonalArchive";
-import { Cover } from "./visual";
+import { Artwork } from "./coast/Artwork";
 
 const tabs = [{ id: "summary", label: "作品简介" }, { id: "personal", label: "个人档案" }, { id: "history", label: "游玩记录" }] as const;
 
@@ -29,7 +29,7 @@ export function WorkDetail({ work, busy, running, clockUnavailable, back, edit, 
         <button className="library-quiet" type="button" disabled={busy} onClick={edit}>编辑作品</button>
       </div>
       <div className="detail-intro">
-        <div className="detail-poster"><Cover reference={work.coverRef} /></div>
+        <div className="detail-poster"><span className="cover library-art"><Artwork work={work} /></span></div>
         <div className="detail-lede">
           <h2 ref={headingRef} id="detail-title" tabIndex={-1}>{work.title}</h2>
           {(studio || release) && <p className="detail-meta">{[studio, release].filter(Boolean).join("　·　")}</p>}

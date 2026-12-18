@@ -20,6 +20,8 @@ type JournalProps = {
   origin: DOMRect | null;
   windowClosing?: boolean;
   playLabel: string;
+  playBusy: boolean;
+  settingPath: boolean;
   clockUnavailable: boolean;
   saved: (work: WorkSummary) => void;
   close: () => void;
@@ -166,7 +168,7 @@ export function Journal(props: JournalProps) {
     return () => { activeFlush = undefined; };
   });
 
-  async function leave(next: () => void, discard = false) {
+  async function leave(next: () => void, discard = false, overlay = false) {
     if (windowClosing || editor || exiting.current) return;
     exiting.current = true;
     setLeaving(true);
@@ -176,6 +178,10 @@ export function Journal(props: JournalProps) {
       return;
     }
     next();
+    if (overlay) {
+      exiting.current = false;
+      setLeaving(false);
+    }
   }
 
   function update(change: () => PromiseLike<WorkSummary>) {
@@ -259,7 +265,7 @@ export function Journal(props: JournalProps) {
               <p>{work.synopsis.trim() || "尚未填写简介。"}</p>
               <small>启动位置</small>
               <p>{work.launchPath || "未关联"}</p>
-              <button disabled={blocked} className="j-ghost" onClick={() => void leave(manage)}>管理作品</button>
+              <button disabled={blocked} className="j-ghost" onClick={() => void leave(manage, false, true)}>编辑作品</button>
             </div>}
           </div>
           {note.status?.kind === "error" && <div className="j-error" role="alert">
@@ -279,8 +285,8 @@ export function Journal(props: JournalProps) {
               <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21C9 18 2 13.5 2 8a5.5 5.5 0 0 1 10-3 5.5 5.5 0 0 1 10 3c0 5.5-7 10-10 13Z" /></svg>
             </button>
             <button className="j-ghost" disabled={blocked} onClick={personal}>个人档案</button>
-            <button className="j-play" disabled={blocked} onClick={() => void leave(play)}>
-              {work.launchPath && <svg viewBox="0 0 20 20" aria-hidden="true"><path fill="currentColor" d="M4 3 17 10 4 17Z" /></svg>}
+            <button className="j-play" disabled={blocked || props.playBusy} onClick={event => { if (event.detail < 2) void leave(play, false, props.settingPath); }}>
+              {work.launchPath && !props.settingPath && <svg viewBox="0 0 20 20" aria-hidden="true"><path fill="currentColor" d="M4 3 17 10 4 17Z" /></svg>}
               {playLabel}
             </button>
           </div>
