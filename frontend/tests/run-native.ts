@@ -3,12 +3,13 @@ import { mkdtempSync, readdirSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join, relative, resolve } from "node:path";
 import { build } from "vite";
+import { DatabaseSync } from "node:sqlite";
 import assert from "node:assert/strict";
 
 const dir = mkdtempSync(join(tmpdir(), "shionari-"));
 const data = join(dir, "data");
 const outDir = join(dir, "web");
-const binary = join(dir, "smoke");
+const binary = join(dir, process.platform === "win32" ? "smoke.exe" : "smoke");
 const overlay = join(dir, "overlay.json");
 
 try {
@@ -35,12 +36,22 @@ try {
 
   for (const favorite of [1, 0]) {
     execFileSync(binary, [], {
-      env: { ...process.env, SHIONARI_DATA_DIR: data }, stdio: "inherit", timeout: 20000, killSignal: "SIGKILL",
+      env: { ...process.env, SHIONARI_DATA_DIR: data, WEBVIEW2_USER_DATA_FOLDER: join(dir, "webview") }, stdio: "inherit", timeout: 40000, killSignal: "SIGKILL",
     });
-    const rows = execFileSync("sqlite3", ["-readonly", join(data, "shionari.sqlite"), "SELECT title,favorite FROM works"]);
-    assert.equal(rows.toString().trim(), "合成作品|" + favorite);
+    const db = new DatabaseSync(join(data, "shionari.sqlite"), { readOnly:true });
+    const journal = new DatabaseSync(join(data, "journal.sqlite"), { readOnly:true });
+    try {
+      assert.equal(db.prepare("PRAGMA user_version").get()?.user_version, 8);
+      const work = db.prepare("SELECT title, favorite FROM works").get();
+      assert.equal(work?.title, "合成作品");
+      assert.equal(work?.favorite, favorite);
+      assert.equal(journal.prepare("SELECT body FROM notes").get()?.body, "潮声。");
+    } finally {
+      journal.close();
+      db.close();
+    }
     console.log(favorite ? "PASS import and profile refresh" : "PASS restart and readback");
   }
 } finally {
-  rmSync(dir, { recursive: true, force: true });
+  rmSync(dir, { recursive: true, force: true, maxRetries:6, retryDelay:250 });
 }

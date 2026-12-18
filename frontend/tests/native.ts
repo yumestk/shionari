@@ -20,8 +20,21 @@ async function smoke() {
     const [work] = works;
     await waitForText("h1", "合成作品");
     if (!work.favorite) throw Error("Favorite missing after restart");
+    (await waitForText("button", "翻开手记")).click();
+    await waitForText("h2", "合成作品");
+    for (;;) {
+      const body = document.querySelector<HTMLTextAreaElement>(".journal-sheet textarea");
+      if (body && !body.disabled) {
+        if (body.value !== "潮声。") throw Error("Note missing after restart");
+        break;
+      }
+      await new Promise(requestAnimationFrame);
+    }
     await App.SetFavorite(work.id, false);
   } else {
+    await waitForText("h1", "添加第一部作品");
+    document.querySelector<HTMLButtonElement>(".coast-header button[title=偏好设置]")!.click();
+    (await waitForText("button", "管理作品")).click();
     (await waitForText("nav button", "个人档案")).click();
     await waitForText("dd", "0 部", "作品总数");
     const changed = new Promise<void>(resolve => Events.On("profile:changed", () => resolve()));
@@ -32,6 +45,16 @@ async function smoke() {
     await changed;
     await waitForText("dd", "1 部", "作品总数");
     await App.SetFavorite(result.work.id, true);
+    (await waitForText("button", "‹ 返回海岸")).click();
+    await waitForText("h1", "合成作品");
+    (await waitForText("button", "翻开手记")).click();
+    await waitForText("h2", "合成作品");
+    while (!document.querySelector(".journal-sheet textarea:enabled")) await new Promise(requestAnimationFrame);
+    const body = document.querySelector<HTMLTextAreaElement>(".journal-sheet textarea")!;
+    Object.getOwnPropertyDescriptor(HTMLTextAreaElement.prototype, "value")!.set!.call(body, "潮声。");
+    body.dispatchEvent(new Event("input", { bubbles:true }));
+    document.querySelector<HTMLButtonElement>(".j-close")!.click();
+    while (document.querySelector(".journal-sheet")) await new Promise(requestAnimationFrame);
   }
   await App.FinishAppearanceClose();
 }

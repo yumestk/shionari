@@ -69,3 +69,5 @@ export const App = {
     return { work: added, duplicates: [], coverWarning: "" };
   },
 };
+
+export const Call = { ByName: () => request("") };

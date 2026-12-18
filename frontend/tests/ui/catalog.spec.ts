@@ -11,7 +11,7 @@ test.beforeAll(async () => {
     configFile: false, logLevel: "error",
     define: { "process.env.NODE_ENV": JSON.stringify("production") },
     resolve: { alias: [
-      { find: /^\.\.\/bindings\/github\.com\/yumestk\/shionari$/, replacement: mock },
+      { find: /^(?:\.\.\/)+bindings\/github\.com\/yumestk\/shionari$/, replacement: mock },
       { find: /^@wailsio\/runtime$/, replacement: mock },
     ] },
     build: { write: false, lib: { entry: "src/main.tsx", formats: ["iife"], name: "Shionari" } },
@@ -35,7 +35,8 @@ test.beforeEach(async ({ page }) => {
   await page.setContent('<!doctype html><html lang="zh"><body><div id="root"></div></body></html>');
   await page.addStyleTag({ content: css });
   await page.addScriptTag({ content: script });
-  await button(page, "游戏库").click();
+  await page.getByTitle("偏好设置").click();
+  await button(page, "管理作品").click();
   await button(page, "添加作品").click();
   await button(page, "手动添加").click();
   await title(page).fill("夏日");
@@ -143,4 +144,30 @@ test("a pending list cannot overwrite a newer work detail", async ({ page }) => 
   await expect(refreshed).toBeVisible();
   await page.evaluate(() => window.catalog.release());
   await expect(refreshed).toBeVisible();
+});
+
+test("the coast follows a late import without taking focus from a new journal", async ({page}) => {
+  await button(page, "‹ 返回海岸").click();
+  await button(page, "翻开手记").click();
+  const note = page.getByRole("textbox", { name: "我的手记" });
+  await note.fill("灯塔");
+  await page.evaluate(() => window.catalog.commit());
+  await expect(note).toHaveValue("灯塔");
+  await expect(page.locator("#journal-title")).toHaveText("潮鳴り");
+  await button(page, "合上手记").click();
+  await button(page, "游戏库").click();
+  await expect(page.locator(".shelf-tile strong")).toHaveText(["夏日", "潮鳴り"]);
+});
+
+test("a library refresh cannot unmount the open draft of a removed work", async ({page}) => {
+  await button(page, "‹ 返回海岸").click();
+  await button(page, "翻开手记").click();
+  const note = page.getByRole("textbox", { name: "我的手记" });
+  await note.fill("尚未合上的一页");
+  await page.evaluate(() => {
+    window.catalog.works = [];
+    return window.catalog.commit();
+  });
+  await expect(page.locator(".coast-caption h1")).toHaveText("夏日");
+  await expect(note).toHaveValue("尚未合上的一页");
 });
